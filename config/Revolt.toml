@@ -1,0 +1,49 @@
+# Stoatchat configuration for Docker Compose networking
+# Override values via Revolt.overrides.toml or environment variables
+
+[database]
+mongodb = "mongodb://database:27017"
+redis = "redis://redis:6379/"
+
+[rabbit]
+host = "rabbit"
+
+[hosts]
+app = "http://localhost:14701"
+api = "http://localhost:14702"
+events = "ws://localhost:14703"
+autumn = "http://localhost:14704"
+january = "http://localhost:14705"
+voso_legacy = ""
+voso_legacy_ws = ""
+
+[hosts.livekit]
+worldwide = "ws://localhost:14706"
+
+[api]
+
+[api.smtp]
+host = "maildev"
+username = "smtp"
+password = "smtp"
+from_address = "development@revolt.chat"
+reply_to = "support@revolt.chat"
+port = 25
+use_tls = false
+use_starttls = false
+
+[api.livekit]
+
+[api.livekit.nodes.worldwide]
+url = "http://livekit:7880"
+lat = 0.0
+lon = 0.0
+key = "worldwide"
+secret = "ZjCofRlfm6GGtjlifmNpCDkcQbEIIVC0"
+
+[files.s3]
+endpoint = "http://minio:9000"
+region = "minio"
+access_key_id = "minioautumn"
+secret_access_key = "minioautumn"
+default_bucket = "revolt-uploads"
