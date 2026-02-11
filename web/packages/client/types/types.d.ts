@@ -4,9 +4,30 @@ import { Setter } from "solid-js";
 import type { Placement } from "@floating-ui/dom";
 import type { Channel, Client, ServerMember, ServerRole, User } from "stoat.js";
 
+interface ScreenSource {
+  id: string;
+  name: string;
+  thumbnail: string;
+  appIcon: string | null;
+  display_id: string;
+}
+
 declare global {
   interface Window {
     __TAURI__: object;
+    native?: {
+      versions: {
+        node: () => string;
+        chrome: () => string;
+        electron: () => string;
+        desktop: () => string;
+      };
+      minimise: () => void;
+      maximise: () => void;
+      close: () => void;
+      setBadgeCount: (count: number) => void;
+      getScreenSources?: () => Promise<ScreenSource[]>;
+    };
   }
 }
 

@@ -19,6 +19,15 @@
         reverse_proxy web:8080
     }
 
+    handle /gifbox/* {
+        reverse_proxy gifbox:14706
+    }
+
+    handle /livekit* {
+        uri strip_prefix /livekit
+        reverse_proxy livekit:7880
+    }
+
     handle {
         reverse_proxy web:8080
     }

@@ -29,14 +29,14 @@ voso_legacy_ws = ""
 # Public urls for livekit nodes
 # each entry here should have a corresponding entry under `api.livekit.nodes`
 [hosts.livekit]
-worldwide = "ws://local.revolt.chat:14706"
+worldwide = "ws://local.revolt.chat:7880"
 
 [api]
 
 [api.smtp]
 # Email server configuration for verification
 # Defaults to no email verification (host field is empty)
-host = "localhost"
+host = ""
 username = "smtp"
 password = "smtp"
 from_address = "development@revolt.chat"

@@ -35,6 +35,11 @@ EXPOSE 5173 9229
 CMD [ "pnpm", "dev:web" ]
 
 FROM docker.io/nginx:${NGINX_VERSION}-alpine${ALPINE_VERSION} AS prod
+ARG YQ_VERSION="v4.44.6"
+ARG TARGETARCH
+RUN wget -qO /usr/local/bin/yq \
+    "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${TARGETARCH}" && \
+    chmod +x /usr/local/bin/yq
 COPY --from=build /usr/src/app/packages/client/dist /usr/share/nginx/html
 COPY conf/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker-entrypoint.sh /docker-entrypoint.sh

@@ -398,7 +398,7 @@ msgstr ""
 #: src/interface/channels/AgeGate.tsx:109
 #: components/modal/modals/MFAFlow.tsx:136
 #: components/auth/src/flows/FlowLogin.tsx:99
-#: components/auth/src/flows/FlowCreate.tsx:93
+#: components/auth/src/flows/FlowCreate.tsx:92
 #: components/auth/src/flows/FlowCheck.tsx:47
 msgid "Back"
 msgstr ""
@@ -490,6 +490,12 @@ msgstr ""
 msgid "By creating this server, you agree to the <0>Acceptable Use Policy</0>."
 msgstr ""
 
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:83
+msgid "Camera access was denied. Check your browser permissions."
+msgstr ""
+
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:26
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:54
 #: components/modal/modals/SignOutSessions.tsx:28
 #: components/modal/modals/ServerIdentity.tsx:75
 #: components/modal/modals/ReportContent.tsx:149
@@ -611,6 +617,10 @@ msgstr "Kontroléier deng E-Mail-Boîte!"
 
 #: components/modal/modals/Onboarding.tsx:40
 msgid "Choose username"
+msgstr ""
+
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:51
+msgid "Choose what to share"
 msgstr ""
 
 #: src/interface/navigation/servers/UserMenu.tsx:242
@@ -823,7 +833,7 @@ msgstr "Eng nei Roll erstellen"
 msgid "Create a webhook"
 msgstr ""
 
-#: components/auth/src/flows/FlowCreate.tsx:79
+#: components/auth/src/flows/FlowCreate.tsx:78
 msgid "Create an account"
 msgstr "Ee Kont uleeën"
 
@@ -1219,6 +1229,15 @@ msgstr ""
 msgid "Failed to send"
 msgstr ""
 
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:156
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:171
+msgid "Failed to start screen sharing."
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:87
+msgid "Failed to toggle camera."
+msgstr ""
+
 #: components/auth/src/flows/FlowVerify.tsx:90
 msgid "Failed to verify!"
 msgstr ""
@@ -1354,7 +1373,7 @@ msgstr ""
 msgid "Hear other people and see their video"
 msgstr ""
 
-#: components/auth/src/flows/FlowCreate.tsx:80
+#: components/auth/src/flows/FlowCreate.tsx:79
 msgid "Hello!"
 msgstr "Hallo!"
 
@@ -1581,6 +1600,10 @@ msgstr ""
 msgid "Load file ({0})"
 msgstr ""
 
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:64
+msgid "Loading sources..."
+msgstr ""
+
 #: components/auth/src/flows/FlowHome.tsx:68
 msgid "Log In"
 msgstr ""
@@ -1747,8 +1770,8 @@ msgstr ""
 msgid "Minimise to Tray"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:32
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:50
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:46
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:64
 msgid "Missing permission"
 msgstr ""
 
@@ -1853,6 +1876,10 @@ msgstr ""
 
 #: components/modal/modals/ServerIdentity.tsx:97
 msgid "Nickname"
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:85
+msgid "No camera found on this device."
 msgstr ""
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx:106
@@ -2115,7 +2142,7 @@ msgstr ""
 msgid "Reduced"
 msgstr ""
 
-#: components/auth/src/flows/FlowCreate.tsx:97
+#: components/auth/src/flows/FlowCreate.tsx:96
 msgid "Register"
 msgstr "Registréieren"
 
@@ -2282,6 +2309,14 @@ msgstr "Opgeslagen notities"
 msgid "Scams or fraud"
 msgstr ""
 
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:154
+msgid "Screen sharing was cancelled or denied."
+msgstr ""
+
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:69
+msgid "Screen sources"
+msgstr ""
+
 #: components/modal/modals/AddBot.tsx:134
 msgid "Search for groups..."
 msgstr ""
@@ -2424,9 +2459,23 @@ msgstr ""
 msgid "Several people are typing…"
 msgstr "E puer Leit schreiwen…"
 
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:28
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:56
+msgid "Share"
+msgstr ""
+
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:353
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:354
 msgid "Share camera or screen in voice call"
+msgstr ""
+
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:48
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:106
+msgid "Share system audio"
+msgstr ""
+
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:24
+msgid "Share your screen"
 msgstr ""
 
 #: components/app/interface/settings/user/Native.tsx:125
@@ -2486,6 +2535,14 @@ msgstr ""
 msgid "Spellchecker"
 msgstr ""
 
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:100
+msgid "Start camera"
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:132
+msgid "Start screen sharing"
+msgstr ""
+
 #: components/ui/components/features/voice/callCard/VoiceCallCardPreview.tsx:28
 msgid "Start the call"
 msgstr ""
@@ -2516,6 +2573,14 @@ msgstr ""
 
 #: components/auth/src/flows/FlowHome.tsx:57
 msgid "Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime."
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:100
+msgid "Stop camera"
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:132
+msgid "Stop screen sharing"
 msgstr ""
 
 #: components/app/interface/settings/user/Feedback.tsx:62
@@ -2560,6 +2625,10 @@ msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:75
 msgid "System"
+msgstr ""
+
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:57
+msgid "System audio sharing may not be available on all platforms."
 msgstr ""
 
 #: components/modal/modals/ReportContent.tsx:144
@@ -3001,6 +3070,11 @@ msgstr ""
 msgid "You don't have permission to send messages in this channel."
 msgstr "Dir hutt keng Erlaabnis fir Messagen an dësem Kanal ze schécken."
 
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:96
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:128
+msgid "You don't have permission to share video"
+msgstr ""
+
 #: components/i18n/errors.ts:36
 msgid "You have this user blocked."
 msgstr ""
@@ -3057,6 +3131,10 @@ msgstr ""
 
 #: components/auth/src/flows/FlowVerify.tsx:107
 msgid "Your account has been verified!"
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:122
+msgid "Your browser doesn't support screen sharing"
 msgstr ""
 
 #: components/i18n/errors.ts:56

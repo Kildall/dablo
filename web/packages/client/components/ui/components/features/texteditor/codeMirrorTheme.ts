@@ -26,6 +26,10 @@ export const baseTheme = EditorView.theme({
     },
   ".cm-scroller": {
     fontFamily: "inherit",
+    overflowX: "hidden",
+  },
+  ".cm-placeholder": {
+    whiteSpace: "nowrap",
   },
 });
 

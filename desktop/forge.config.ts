@@ -78,13 +78,17 @@ if (!process.env.PLATFORM) {
           // default arguments found by running
           // DEBUG=electron-installer-flatpak* pnpm make
           "--socket=x11",
+          "--socket=wayland",
           "--share=ipc",
           "--device=dri",
           "--socket=pulseaudio",
           "--filesystem=home",
+          "--filesystem=xdg-run/pipewire-0",
           "--env=TMPDIR=/var/tmp",
           "--share=network",
           "--talk-name=org.freedesktop.Notifications",
+          "--talk-name=org.freedesktop.portal.Desktop",
+          "--talk-name=org.freedesktop.portal.ScreenCast",
           // add Unity talk name for badges
           "--talk-name=com.canonical.Unity",
         ],

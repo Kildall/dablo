@@ -6,6 +6,7 @@ import started from "electron-squirrel-startup";
 import { autoLaunch } from "./native/autoLaunch";
 import { config } from "./native/config";
 import { initDiscordRpc } from "./native/discordRpc";
+import { initScreenCapture } from "./native/screenCapture";
 import { initTray } from "./native/tray";
 import { BUILD_URL, createMainWindow, mainWindow } from "./native/window";
 
@@ -39,6 +40,7 @@ if (acquiredLock) {
 
     // create window and application contexts
     createMainWindow();
+    initScreenCapture();
     initTray();
     initDiscordRpc();
 

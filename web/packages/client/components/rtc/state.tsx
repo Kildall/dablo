@@ -16,6 +16,8 @@ import { useState } from "@revolt/state";
 import { Voice as VoiceSettings } from "@revolt/state/stores/Voice";
 import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 
+import { ToastContainer } from "@revolt/ui/components/design";
+
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
 
@@ -105,16 +107,16 @@ class Voice {
       this.#setDeafen(false);
       this.#setVideo(false);
       this.#setScreenshare(false);
-
-      if (this.speakingPermission)
-        room.localParticipant
-          .setMicrophoneEnabled(true)
-          .then((track) => this.#setMicrophone(typeof track !== "undefined"));
     });
 
     room.addListener("connected", () => this.#setState("CONNECTED"));
 
     room.addListener("disconnected", () => this.#setState("DISCONNECTED"));
+
+    room.addListener("localTrackUnpublished", () => {
+      this.#setVideo(room.localParticipant.isCameraEnabled);
+      this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+    });
 
     if (!auth) {
       auth = await channel.joinCall("worldwide");
@@ -123,6 +125,12 @@ class Voice {
     await room.connect(auth.url, auth.token, {
       autoSubscribe: false,
     });
+
+    if (this.speakingPermission) {
+      room.localParticipant
+        .setMicrophoneEnabled(true)
+        .then((track) => this.#setMicrophone(typeof track !== "undefined"));
+    }
   }
 
   disconnect() {
@@ -153,24 +161,57 @@ class Voice {
     this.#setMicrophone(room.localParticipant.isMicrophoneEnabled);
   }
 
-  async toggleCamera() {
+  async toggleCamera(): Promise<{ success: boolean; error?: string }> {
     const room = this.room();
-    if (!room) throw "invalid state";
-    await room.localParticipant.setCameraEnabled(
-      !room.localParticipant.isCameraEnabled,
-    );
-
-    this.#setVideo(room.localParticipant.isCameraEnabled);
+    if (!room) return { success: false, error: "not_connected" };
+    try {
+      await room.localParticipant.setCameraEnabled(
+        !room.localParticipant.isCameraEnabled,
+      );
+      this.#setVideo(room.localParticipant.isCameraEnabled);
+      return { success: true };
+    } catch (e) {
+      this.#setVideo(room.localParticipant.isCameraEnabled);
+      if (e instanceof Error && e.name === "NotAllowedError") {
+        return { success: false, error: "permission_denied" };
+      }
+      if (e instanceof Error && e.name === "NotFoundError") {
+        return { success: false, error: "no_device" };
+      }
+      return { success: false, error: "unknown" };
+    }
   }
 
-  async toggleScreenshare() {
+  async toggleScreenshare(
+    options?: { audio?: boolean; sourceId?: string },
+  ): Promise<{ success: boolean; error?: string }> {
     const room = this.room();
-    if (!room) throw "invalid state";
-    await room.localParticipant.setScreenShareEnabled(
-      !room.localParticipant.isScreenShareEnabled,
-    );
-
-    this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+    if (!room) return { success: false, error: "not_connected" };
+    try {
+      if (options?.sourceId) {
+        await room.localParticipant.setScreenShareEnabled(true, {
+          audio: options?.audio,
+          video: {
+            mandatory: {
+              chromeMediaSourceId: options.sourceId,
+            },
+          } as any,
+        });
+      } else {
+        await room.localParticipant.setScreenShareEnabled(
+          !room.localParticipant.isScreenShareEnabled,
+          options ? { audio: options.audio } : undefined,
+        );
+      }
+      this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+      return { success: true };
+    } catch (e) {
+      this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+      if (e instanceof Error && e.name === "NotAllowedError") {
+        return { success: false, error: "permission_denied" };
+      }
+      return { success: false, error: "unknown" };
+    }
   }
 
   getConnectedUser(userId: string) {
@@ -183,6 +224,10 @@ class Voice {
 
   get speakingPermission() {
     return !!this.channel()?.havePermission("Speak");
+  }
+
+  get videoPermission() {
+    return !!this.channel()?.havePermission("Video");
   }
 }
 
@@ -202,6 +247,7 @@ export function VoiceContext(props: { children: JSX.Element }) {
         <InRoom>
           <RoomAudioManager />
         </InRoom>
+        <ToastContainer />
       </RoomContext.Provider>
     </voiceContext.Provider>
   );

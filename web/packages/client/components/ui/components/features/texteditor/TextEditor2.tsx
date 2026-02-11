@@ -244,6 +244,7 @@ export function TextEditor2(props: Props) {
 
 const editor = css({
   flexGrow: 1,
+  minWidth: 0,
   alignSelf: "center",
 
   color: "var(--md-sys-color-on-surface)",

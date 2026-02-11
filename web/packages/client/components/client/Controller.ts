@@ -151,7 +151,7 @@ class Lifecycle {
         },
         captcha: {} as never,
         email: true,
-        invite_only: true,
+        invite_only: false,
         livekit: {
           enabled: false,
           nodes: [],

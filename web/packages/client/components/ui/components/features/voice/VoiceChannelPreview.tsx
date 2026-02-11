@@ -81,14 +81,23 @@ function ParticipantLive() {
 
   const isSpeaking = useIsSpeaking(participant);
 
+  const isCameraActive = () => {
+    const pub = participant.getTrackPublication(Track.Source.Camera);
+    return !!pub && !pub.isMuted;
+  };
+  const isScreenshareActive = () => {
+    const pub = participant.getTrackPublication(Track.Source.ScreenShare);
+    return !!pub && !pub.isMuted;
+  };
+
   return (
     <CommonUser
       userId={participant.identity}
       speaking={isSpeaking()}
       muted={isMuted()}
       deafened={false}
-      camera={false}
-      screenshare={false}
+      camera={isCameraActive()}
+      screenshare={isScreenshareActive()}
       isLive
     />
   );

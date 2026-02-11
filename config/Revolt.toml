@@ -18,12 +18,12 @@ voso_legacy = ""
 voso_legacy_ws = ""
 
 [hosts.livekit]
-worldwide = "ws://localhost:14706"
+worldwide = "ws://localhost/livekit"
 
 [api]
 
 [api.smtp]
-host = "maildev"
+host = ""
 username = "smtp"
 password = "smtp"
 from_address = "development@revolt.chat"
@@ -40,6 +40,14 @@ lat = 0.0
 lon = 0.0
 key = "worldwide"
 secret = "ZjCofRlfm6GGtjlifmNpCDkcQbEIIVC0"
+
+[features.limits.new_user]
+video_resolution = [3840, 2160]
+video_aspect_ratio = [0.0, 0.0]
+
+[features.limits.default]
+video_resolution = [3840, 2160]
+video_aspect_ratio = [0.0, 0.0]
 
 [files.s3]
 endpoint = "http://minio:9000"
