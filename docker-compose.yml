@@ -248,6 +248,8 @@ services:
     command: --config /etc/livekit.yml
     volumes:
       - ./config/livekit.yml:/etc/livekit.yml:ro
+    ports:
+      - "3478:3478/udp"
     depends_on:
       redis:
         condition: service_healthy
