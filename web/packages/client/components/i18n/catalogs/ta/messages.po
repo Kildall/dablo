@@ -490,7 +490,7 @@ msgstr ""
 msgid "By creating this server, you agree to the <0>Acceptable Use Policy</0>."
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:83
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:87
 msgid "Camera access was denied. Check your browser permissions."
 msgstr ""
 
@@ -1229,12 +1229,12 @@ msgstr ""
 msgid "Failed to send"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:156
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:171
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:174
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:189
 msgid "Failed to start screen sharing."
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:87
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:91
 msgid "Failed to toggle camera."
 msgstr ""
 
@@ -1388,6 +1388,10 @@ msgstr ""
 #. placeholder {0}: link()
 #: components/modal/modals/CreateInvite.tsx:77
 msgid "Here is your new invite code: <0>{0}</0>"
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:148
+msgid "Hide messages"
 msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:172
@@ -1770,8 +1774,8 @@ msgstr ""
 msgid "Minimise to Tray"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:46
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:64
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:50
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:68
 msgid "Missing permission"
 msgstr ""
 
@@ -1878,7 +1882,7 @@ msgstr ""
 msgid "Nickname"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:85
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:89
 msgid "No camera found on this device."
 msgstr ""
 
@@ -2309,7 +2313,7 @@ msgstr "சேமிக்கப்பட்ட குறிப்புகள�
 msgid "Scams or fraud"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:154
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:172
 msgid "Screen sharing was cancelled or denied."
 msgstr ""
 
@@ -2482,6 +2486,10 @@ msgstr ""
 msgid "Show corrections and suggestions as you type."
 msgstr ""
 
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:148
+msgid "Show messages"
+msgstr ""
+
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:362
 msgid "Show send message button"
 msgstr ""
@@ -2535,11 +2543,11 @@ msgstr ""
 msgid "Spellchecker"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:100
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:104
 msgid "Start camera"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:132
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:136
 msgid "Start screen sharing"
 msgstr ""
 
@@ -2575,11 +2583,11 @@ msgstr ""
 msgid "Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime."
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:100
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:104
 msgid "Stop camera"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:132
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:136
 msgid "Stop screen sharing"
 msgstr ""
 
@@ -3066,12 +3074,12 @@ msgstr ""
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: components/ui/components/features/messaging/composition/MessageBox.tsx:217
+#: components/ui/components/features/messaging/composition/MessageBox.tsx:221
 msgid "You don't have permission to send messages in this channel."
 msgstr "இந்தச் சேனலில் செய்திகளை அனுப்ப உங்களுக்கு அனுமதி இல்லை."
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:96
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:128
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:100
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:132
 msgid "You don't have permission to share video"
 msgstr ""
 
@@ -3133,7 +3141,7 @@ msgstr ""
 msgid "Your account has been verified!"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:122
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:126
 msgid "Your browser doesn't support screen sharing"
 msgstr ""
 
