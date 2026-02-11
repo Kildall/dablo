@@ -1,0 +1,275 @@
+services:
+  # --- Infrastructure ---
+
+  database:
+    image: mongo
+    volumes:
+      - mongo-data:/data/db
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test: mongosh --eval "db.adminCommand('ping')" --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - stoat
+
+  redis:
+    image: eqalpha/keydb
+    healthcheck:
+      test: keydb-cli ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - stoat
+
+  rabbit:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: rabbituser
+      RABBITMQ_DEFAULT_PASS: rabbitpass
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - stoat
+
+  minio:
+    image: minio/minio
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: minioautumn
+      MINIO_ROOT_PASSWORD: minioautumn
+    volumes:
+      - minio-data:/data
+    ports:
+      - "14009:9000"
+      - "14010:9001"
+    restart: always
+    networks:
+      - stoat
+
+  createbuckets:
+    image: minio/mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "while ! /usr/bin/mc ready minio; do
+        /usr/bin/mc alias set minio http://minio:9000 minioautumn minioautumn;
+        echo 'Waiting minio...' && sleep 1;
+      done; /usr/bin/mc mb minio/revolt-uploads; exit 0;"
+    networks:
+      - stoat
+
+  maildev:
+    image: maildev/maildev
+    ports:
+      - "14025:25"
+      - "14080:8080"
+    environment:
+      MAILDEV_SMTP_PORT: 25
+      MAILDEV_WEB_PORT: 8080
+      MAILDEV_INCOMING_USER: smtp
+      MAILDEV_INCOMING_PASS: smtp
+    networks:
+      - stoat
+
+  # --- Backend ---
+
+  api:
+    build:
+      context: ./server
+      target: api
+    ports:
+      - "14702:14702"
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  events:
+    build:
+      context: ./server
+      target: events
+    ports:
+      - "14703:14703"
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  autumn:
+    build:
+      context: ./server
+      target: autumn
+    ports:
+      - "14704:14704"
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      createbuckets:
+        condition: service_completed_successfully
+    networks:
+      - stoat
+
+  january:
+    build:
+      context: ./server
+      target: january
+    ports:
+      - "14705:14705"
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  gifbox:
+    build:
+      context: ./server
+      target: gifbox
+    ports:
+      - "14706:14706"
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    networks:
+      - stoat
+
+  crond:
+    build:
+      context: ./server
+      target: crond
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  pushd:
+    build:
+      context: ./server
+      target: pushd
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  voice-ingress:
+    build:
+      context: ./server
+      target: voice-ingress
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  # --- Frontend ---
+
+  web:
+    build:
+      context: ./web
+      target: prod
+    ports:
+      - "14701:8080"
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:14702}
+      VITE_WS_URL: ${VITE_WS_URL:-ws://localhost:14703}
+      VITE_MEDIA_URL: ${VITE_MEDIA_URL:-http://localhost:14704}
+      VITE_PROXY_URL: ${VITE_PROXY_URL:-http://localhost:14705}
+    networks:
+      - stoat
+
+  # --- Voice ---
+
+  livekit:
+    build:
+      context: ./livekit
+    command: --config /etc/livekit.yml
+    ports:
+      - "7880:7880"
+    volumes:
+      - ./config/livekit.yml:/etc/livekit.yml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - stoat
+
+  # --- Proxy ---
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./config/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - events
+      - web
+    networks:
+      - stoat
+
+volumes:
+  mongo-data:
+  rabbit-data:
+  minio-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  stoat:
+    driver: bridge

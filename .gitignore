@@ -1,0 +1,29 @@
+# Rust
+target/
+
+# Node.js
+node_modules/
+dist/
+out/
+.vite/
+
+# Docker data
+.data/
+
+# Environment
+.env
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+
+# IDEs
+.idea/
+
+# Vercel
+.vercel/
+
+# LiveKit config (only example committed via config/)
+livekit.yml
