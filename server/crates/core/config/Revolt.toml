@@ -244,11 +244,11 @@ voice_quality = 16000
 # Whether the user can use video streams in voice calls
 video = true
 
-# Mamimum resolution (width, height) of video streams in voice calls
-video_resolution = [1080, 720]
+# Maximum resolution (width, height) of video streams in voice calls
+video_resolution = [3840, 2160]
 
-# Minimum and maximum aspect ratio of video streams in voice calls
-video_aspect_ratio = [0.3, 2.5]
+# Minimum and maximum aspect ratio of video streams in voice calls (set equal to disable check)
+video_aspect_ratio = [0.0, 0.0]
 
 [features.limits.new_user.file_upload_size_limit]
 # Maximum file size limits (in bytes)
@@ -283,11 +283,11 @@ voice_quality = 16000
 # Whether the user can use video streams in voice calls
 video = true
 
-# Mamimum resolution (width, height) of video streams in voice calls
-video_resolution = [1080, 720]
+# Maximum resolution (width, height) of video streams in voice calls
+video_resolution = [3840, 2160]
 
-# Minimum and maximum aspect ratio of video streams in voice calls
-video_aspect_ratio = [0.3, 2.5]
+# Minimum and maximum aspect ratio of video streams in voice calls (set equal to disable check)
+video_aspect_ratio = [0.0, 0.0]
 
 [features.limits.default.file_upload_size_limit]
 # Maximum file size limits (in bytes)

@@ -95,12 +95,14 @@ interface Props {
 const Base = styled("div", {
   base: {
     flexGrow: 1,
+    minWidth: 0,
 
     paddingInlineEnd: "var(--gap-md)",
     paddingBlock: "var(--gap-sm)",
     borderStartRadius: "var(--borderRadius-xl)",
 
     display: "flex",
+    overflow: "hidden",
     background: "var(--md-sys-color-surface-container-high)",
     color: "var(--md-sys-color-on-surface)",
   },
@@ -208,7 +210,9 @@ export function MessageBox(props: Props) {
                 onPreviousContext={props.onEditLastMessage}
                 autoCompleteSearchSpace={props.autoCompleteSearchSpace}
               />
-              <Show when={props.sendingAllowed}>{props.actionsEnd}</Show>
+              <Show when={props.sendingAllowed}>
+                {props.actionsEnd}
+              </Show>
             </>
           }
         >

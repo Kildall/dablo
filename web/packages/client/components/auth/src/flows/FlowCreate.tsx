@@ -1,4 +1,5 @@
 import { Trans } from "@lingui-solid/solid/macro";
+import { createResource } from "solid-js";
 
 import { CONFIGURATION } from "@revolt/common";
 import { useNavigate } from "@revolt/routing";
@@ -6,7 +7,7 @@ import { Button, Row, iconSize } from "@revolt/ui";
 
 import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?component-solid";
 
-import { useApi, useClient } from "../../../client";
+import { useApi } from "../../../client";
 
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
@@ -17,11 +18,11 @@ import { Fields, Form } from "./Form";
  */
 export default function FlowCreate() {
   const api = useApi();
-  const client = useClient();
   const navigate = useNavigate();
 
-  // Check if invite-only mode is enabled
-  const inviteOnly = client().configuration?.features.invite_only;
+  // Fetch server configuration to check invite-only mode
+  const [config] = createResource(() => api.get("/"));
+  const inviteOnly = () => config()?.features.invite_only ?? false;
 
   /**
    * Create an account
@@ -51,13 +52,11 @@ export default function FlowCreate() {
 
     await api.post("/auth/account/create", requestBody);
 
-    // Check if email verification should be skipped based on client configuration
-    // When invite_only is enabled and user provided an invite token, skip email verification
-    const inviteOnly = client().configuration?.features.invite_only;
-    const skipEmailVerification = inviteOnly && inviteToken;
+    const emailVerificationEnabled = config()?.features.email ?? true;
+    const skipEmailVerification =
+      !emailVerificationEnabled || (inviteOnly() && inviteToken);
 
     if (skipEmailVerification) {
-      // No email confirmation required for invited users, navigate to login with credentials for auto-login
       navigate("/login/auth", {
         replace: true,
         state: {
@@ -84,7 +83,7 @@ export default function FlowCreate() {
           fields={[
             "email",
             "password",
-            ...(inviteOnly ? (["invite_token"] as const) : []),
+            ...(inviteOnly() ? (["invite_token"] as const) : []),
           ]}
         />
         <Row justify>

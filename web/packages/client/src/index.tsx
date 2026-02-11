@@ -29,6 +29,9 @@ import { ModalContext, ModalRenderer, useModals } from "@revolt/modal";
 import { VoiceContext } from "@revolt/rtc";
 import { StateContext, SyncWorker, useState } from "@revolt/state";
 import { FloatingManager, LoadTheme } from "@revolt/ui";
+import { CallMessagesPanelProvider } from "@revolt/ui/components/features/voice/callCard/CallMessagesPanelSlot";
+
+import { CallMessagesPanel } from "./interface/channels/voice/CallMessagesPanel";
 
 /* @refresh reload */
 import "@revolt/ui/styles";
@@ -121,13 +124,15 @@ function MountContext(props: { children?: JSX.Element }) {
       <ModalContext>
         <ClientContext state={state}>
           <I18nProvider>
-            <VoiceContext>
-              <QueryClientProvider client={client}>
-                {props.children}
-                <ModalRenderer />
-                <FloatingManager />
-              </QueryClientProvider>
-            </VoiceContext>
+            <CallMessagesPanelProvider value={CallMessagesPanel}>
+              <VoiceContext>
+                <QueryClientProvider client={client}>
+                  {props.children}
+                  <ModalRenderer />
+                  <FloatingManager />
+                </QueryClientProvider>
+              </VoiceContext>
+            </CallMessagesPanelProvider>
           </I18nProvider>
           <SyncWorker />
         </ClientContext>

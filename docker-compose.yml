@@ -221,11 +221,22 @@ services:
       target: prod
     ports:
       - "14701:8080"
+    volumes:
+      - ./config/Revolt.toml:/Revolt.toml:ro
     environment:
+      # Required: API URL (not in Revolt.toml, must be set explicitly)
       VITE_API_URL: ${VITE_API_URL:-http://localhost:14702}
-      VITE_WS_URL: ${VITE_WS_URL:-ws://localhost:14703}
-      VITE_MEDIA_URL: ${VITE_MEDIA_URL:-http://localhost:14704}
-      VITE_PROXY_URL: ${VITE_PROXY_URL:-http://localhost:14705}
+      # Optional overrides: set in .env to override Revolt.toml values
+      VITE_WS_URL: ${VITE_WS_URL:-}
+      VITE_MEDIA_URL: ${VITE_MEDIA_URL:-}
+      VITE_PROXY_URL: ${VITE_PROXY_URL:-}
+      VITE_HCAPTCHA_SITEKEY: ${VITE_HCAPTCHA_SITEKEY:-}
+      VITE_CFG_MAX_REPLIES: ${VITE_CFG_MAX_REPLIES:-}
+      VITE_CFG_MAX_ATTACHMENTS: ${VITE_CFG_MAX_ATTACHMENTS:-}
+      VITE_CFG_MAX_EMOJI: ${VITE_CFG_MAX_EMOJI:-}
+      VITE_CFG_MAX_FILE_SIZE: ${VITE_CFG_MAX_FILE_SIZE:-}
+      VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+      VITE_SENTRY_TUNNEL: ${VITE_SENTRY_TUNNEL:-}
     networks:
       - stoat
 
@@ -235,8 +246,6 @@ services:
     build:
       context: ./livekit
     command: --config /etc/livekit.yml
-    ports:
-      - "7880:7880"
     volumes:
       - ./config/livekit.yml:/etc/livekit.yml:ro
     depends_on:

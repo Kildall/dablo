@@ -65,7 +65,7 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
           // top: position.y + "px",
           // left: position.x + "px",
           width: position.width + "px",
-          height: "40vh",
+          height: `calc(100vh - ${position.y}px - var(--gap-md))`,
         };
       case "floating":
         return {
@@ -294,8 +294,8 @@ function VoiceCallCard(props: { channel: Channel }) {
 
 const Base = styled("div", {
   base: {
-    // todo: temp for Mount
     top: "var(--gap-md)",
+    bottom: 0,
     padding: "var(--gap-md)",
 
     width: "100%",
@@ -325,7 +325,7 @@ const Card = styled("div", {
     active: {
       true: {
         width: "100%",
-        height: "40vh",
+        height: "100%",
       },
       false: {
         width: "360px",

@@ -15,4 +15,6 @@ contextBridge.exposeInMainWorld("native", {
   close: () => ipcRenderer.send("close"),
 
   setBadgeCount: (count: number) => ipcRenderer.send("setBadgeCount", count),
+
+  getScreenSources: () => ipcRenderer.invoke("getScreenSources"),
 });

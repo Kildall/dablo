@@ -1,15 +1,33 @@
-import { Show } from "solid-js";
+import { Show, createSignal } from "solid-js";
 
 import { useLingui } from "@lingui-solid/solid/macro";
 import { styled } from "styled-system/jsx";
 
 import { useVoice } from "@revolt/rtc";
-import { Button, IconButton } from "@revolt/ui/components/design";
+import { Button, IconButton, showToast } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
-export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
+import {
+  isScreenShareSupported,
+  isSystemAudioCaptureSupported,
+} from "@revolt/rtc/utils";
+import { ScreenShareDialog } from "../ScreenShareDialog";
+import { ElectronScreenPicker } from "../ElectronScreenPicker";
+
+const isElectron =
+  typeof window !== "undefined" &&
+  "native" in window &&
+  typeof (window as any).native.getScreenSources === "function";
+
+export function VoiceCallCardActions(props: {
+  size: "xs" | "sm";
+  showMessages?: boolean;
+  onToggleMessages?: () => void;
+}) {
   const voice = useVoice();
   const { t } = useLingui();
+  const [showScreenShareDialog, setShowScreenShareDialog] = createSignal(false);
+  const [showElectronPicker, setShowElectronPicker] = createSignal(false);
 
   return (
     <Actions>
@@ -61,30 +79,80 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
       </IconButton>
       <IconButton
         size={props.size}
-        variant={"tonal"}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: "Coming soon! 👀",
-          },
+        variant={voice.video() ? "filled" : "tonal"}
+        onPress={async () => {
+          const result = await voice.toggleCamera();
+          if (!result.success) {
+            if (result.error === "permission_denied") {
+              showToast(t`Camera access was denied. Check your browser permissions.`, "error");
+            } else if (result.error === "no_device") {
+              showToast(t`No camera found on this device.`, "error");
+            } else {
+              showToast(t`Failed to toggle camera.`, "error");
+            }
+          }
         }}
-        isDisabled
+        use:floating={{
+          tooltip: voice.videoPermission
+            ? undefined
+            : {
+                placement: "top",
+                content: t`You don't have permission to share video`,
+              },
+        }}
+        isDisabled={!voice.videoPermission}
+        aria-label={voice.video() ? t`Stop camera` : t`Start camera`}
       >
-        <Symbol>camera_video</Symbol>
+        <Show when={voice.video()} fallback={<Symbol>camera_video</Symbol>}>
+          <Symbol>camera_video_off</Symbol>
+        </Show>
       </IconButton>
       <IconButton
         size={props.size}
-        variant={"tonal"}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: "Coming soon! 👀",
-          },
+        variant={voice.screenshare() ? "filled" : "tonal"}
+        onPress={() => {
+          if (voice.screenshare()) {
+            voice.toggleScreenshare();
+          } else if (isElectron) {
+            setShowElectronPicker(true);
+          } else {
+            setShowScreenShareDialog(true);
+          }
         }}
-        isDisabled
+        use:floating={{
+          tooltip: !isScreenShareSupported()
+            ? {
+                placement: "top",
+                content: t`Your browser doesn't support screen sharing`,
+              }
+            : voice.videoPermission
+              ? undefined
+              : {
+                  placement: "top",
+                  content: t`You don't have permission to share video`,
+                },
+        }}
+        isDisabled={!voice.videoPermission || !isScreenShareSupported()}
+        aria-label={voice.screenshare() ? t`Stop screen sharing` : t`Start screen sharing`}
       >
-        <Symbol>screen_share</Symbol>
+        <Show when={voice.screenshare()} fallback={<Symbol>screen_share</Symbol>}>
+          <Symbol>stop_screen_share</Symbol>
+        </Show>
       </IconButton>
+      <Show when={props.onToggleMessages}>
+        <IconButton
+          size={props.size}
+          variant={props.showMessages ? "filled" : "tonal"}
+          onPress={() => props.onToggleMessages?.()}
+          aria-label={
+            props.showMessages ? t`Hide messages` : t`Show messages`
+          }
+        >
+          <Symbol>
+            {props.showMessages ? "speaker_notes_off" : "speaker_notes"}
+          </Symbol>
+        </IconButton>
+      </Show>
       <Button
         size={props.size}
         variant="_error"
@@ -92,6 +160,37 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
       >
         <Symbol>call_end</Symbol>
       </Button>
+
+      <ScreenShareDialog
+        show={showScreenShareDialog()}
+        onClose={() => setShowScreenShareDialog(false)}
+        onConfirm={async ({ audio }) => {
+          setShowScreenShareDialog(false);
+          const result = await voice.toggleScreenshare({ audio });
+          if (!result.success) {
+            if (result.error === "permission_denied") {
+              showToast(t`Screen sharing was cancelled or denied.`, "error");
+            } else {
+              showToast(t`Failed to start screen sharing.`, "error");
+            }
+          }
+        }}
+        audioSupported={isSystemAudioCaptureSupported()}
+      />
+
+      <Show when={isElectron}>
+        <ElectronScreenPicker
+          show={showElectronPicker()}
+          onClose={() => setShowElectronPicker(false)}
+          onSelect={async (sourceId, { audio }) => {
+            setShowElectronPicker(false);
+            const result = await voice.toggleScreenshare({ audio, sourceId });
+            if (!result.success) {
+              showToast(t`Failed to start screen sharing.`, "error");
+            }
+          }}
+        />
+      </Show>
     </Actions>
   );
 }
