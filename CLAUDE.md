@@ -1,0 +1,131 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+Stoatchat — an open-source chat platform (Revolt fork). This is a monorepo containing four major components:
+
+- **server/** — Backend microservices in Rust (Axum, MongoDB, Redis, RabbitMQ, MinIO)
+- **web/** — Web frontend in SolidJS (Vite, PandaCSS, TanStack Query, Lingui i18n)
+- **desktop/** — Electron desktop app wrapping the web client
+- **livekit/** — LiveKit WebRTC voice/video server (Go)
+
+## Common Commands
+
+### Full Stack (Docker)
+
+```bash
+cp .env.example .env
+docker compose up -d        # Start all services
+# Web: http://localhost:14701  API: http://localhost:14702
+```
+
+### Backend (Rust) — run from `server/`
+
+```bash
+cargo build                              # Build all crates
+cargo clippy                             # Lint
+cargo fmt --check                        # Format check
+cargo fmt                                # Apply formatting
+TEST_DB=REFERENCE cargo nextest run      # Run tests (reference DB)
+TEST_DB=MONGODB cargo nextest run        # Run tests (MongoDB, requires Docker services)
+
+# Run individual services
+cargo run --bin revolt-delta             # REST API        :14702
+cargo run --bin revolt-bonfire           # WebSocket events :14703
+cargo run --bin revolt-autumn            # File server      :14704
+cargo run --bin revolt-january           # Proxy server     :14705
+cargo run --bin revolt-gifbox            # Tenor proxy      :14706
+```
+
+The server uses `mise` as a task runner (`mise run build`, `mise run test`, `mise run check`). Tool versions are pinned in `server/.mise/config.toml` (Rust 1.92.0, cargo-nextest).
+
+### Web Frontend — run from `web/`
+
+```bash
+pnpm i --frozen-lockfile
+pnpm build:deps              # Build SDK and internal deps first (required before dev)
+pnpm dev:web                 # Vite dev server on :5173
+
+pnpm build:web               # Production build
+pnpm build:hosted            # Production build with /app base path
+pnpm start:web               # Serve built dist
+
+pnpm lint                    # ESLint with auto-fix
+pnpm fmt                     # Prettier format
+pnpm test:typecheck          # TypeScript check
+pnpm test:lint               # Lint check (no fix)
+pnpm test:fmt                # Format check
+pnpm test:suite              # Vitest unit tests
+pnpm test:coverage           # Coverage report
+pnpm test:e2e                # Playwright E2E tests
+pnpm lingui                  # Compile + extract i18n messages
+```
+
+### Desktop — run from `desktop/`
+
+```bash
+pnpm i --frozen-lockfile
+pnpm start                                          # Launch dev app
+pnpm start -- --force-server http://localhost:5173   # Point at local web dev
+pnpm package                                         # Bundle
+pnpm make                                            # Build distributables
+```
+
+## Architecture
+
+### Backend Service Architecture
+
+The Rust backend is a Cargo workspace (`server/Cargo.toml`) with these key areas:
+
+- **`crates/delta`** — REST API server (the main HTTP entry point)
+- **`crates/bonfire`** — WebSocket event server for real-time messaging
+- **`crates/core/`** — Shared libraries: `database` (MongoDB abstractions), `models` (API schemas), `permissions`, `config`, `files` (S3/encryption), `presence`, `ratelimits`, `result` (error types)
+- **`crates/services/`** — `autumn` (file uploads), `january` (link/media proxy), `gifbox` (Tenor GIF proxy)
+- **`crates/daemons/`** — `crond` (scheduled cleanup), `pushd` (push notifications), `voice-ingress` (voice event processing)
+
+Configuration: `Revolt.toml` (main config), `Revolt.overrides.toml` (local dev), `Revolt.test-overrides.toml` (tests). Supports env var overrides.
+
+### Web Frontend Architecture
+
+SolidJS SPA using pnpm workspaces (`web/pnpm-workspace.yaml`). The main app is in `web/packages/client/`. Internal packages:
+
+- **`packages/stoat.js/`** — TypeScript SDK for the backend API
+- **`packages/solid-livekit-components/`** — SolidJS wrappers for LiveKit voice/video
+- **`packages/js-lingui-solid/`** — Lingui i18n fork for SolidJS
+
+The client app uses path aliases for feature modules (defined in `tsconfig.json`):
+`@revolt/app`, `@revolt/auth`, `@revolt/client`, `@revolt/common`, `@revolt/i18n`, `@revolt/keybinds`, `@revolt/markdown`, `@revolt/modal`, `@revolt/routing`, `@revolt/rtc`, `@revolt/state`, `@revolt/ui`
+
+These all resolve to directories under `web/packages/client/components/`.
+
+### Reverse Proxy (Caddy)
+
+`config/Caddyfile` routes: `/api/*` → delta, `/ws` → bonfire, `/autumn/*` → autumn, `/january/*` → january, everything else → web.
+
+### Port Map (Development)
+
+| Service | Port |
+|---------|------|
+| Web | 14701 |
+| API (delta) | 14702 |
+| Events (bonfire) | 14703 |
+| Files (autumn) | 14704 |
+| Proxy (january) | 14705 |
+| GIF (gifbox) | 14706 |
+| MongoDB | 27017 |
+| Redis | 6379 |
+| RabbitMQ | 5672 (AMQP), 15672 (mgmt) |
+| MinIO | 14009 (API), 14010 (console) |
+| Maildev | 14025 (SMTP), 14080 (web) |
+| LiveKit | 7880 |
+
+## SolidJS Code Conventions
+
+- **Never destructure reactive props** — always use `splitProps` instead
+- Follow the [Airbnb JavaScript style guide](https://github.com/airbnb/javascript) for naming
+- 2-space indentation
+- Avoid importing external libraries in more than one component; re-export where appropriate
+- Import only types where necessary (e.g., `stoat.js` types in `@revolt/ui`)
+- Use semantic HTML, ARIA labels, and keyboard navigation for accessibility
