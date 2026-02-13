@@ -338,7 +338,11 @@ class Voice {
         console.warn("[RNNoise] Failed to toggle noise suppression:", err);
       }
     } else {
-      await track.stopProcessor();
+      try {
+        await track.stopProcessor();
+      } catch (err) {
+        console.warn("[RNNoise] Failed to stop noise suppression:", err);
+      }
     }
   }
 
