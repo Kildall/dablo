@@ -3,7 +3,7 @@
 
 // @ts-ignore
 import type { Observable } from 'rxjs'
-import { createEffect, createSignal } from 'solid-js'
+import { batch, createEffect, createSignal, onCleanup } from 'solid-js'
 
 /**
  * @internal
@@ -13,8 +13,8 @@ export function useObservableState<T>(observable: Observable<T> | undefined, sta
   createEffect(() => {
     // observable state doesn't run in SSR
     if (typeof window === 'undefined' || !observable) return
-    const subscription = observable.subscribe(setState)
-    return () => subscription.unsubscribe()
-  }, [observable])
+    const subscription = observable.subscribe((value) => batch(() => setState(() => value)))
+    onCleanup(() => subscription.unsubscribe())
+  })
   return state
 }
