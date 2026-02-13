@@ -67,13 +67,14 @@ export function AudioTrack(props: AudioTrackProps) {
   })
 
   let isBoosting = false
+  let boostingSid: string | undefined
   const { activeDeviceId } = useMediaDeviceSelect({ kind: 'audiooutput' })
 
   onCleanup(() => {
-    const t = track()
-    if (isBoosting && t) {
-      boostAudioContext.remove(t.sid)
+    if (isBoosting && boostingSid) {
+      boostAudioContext.remove(boostingSid)
       isBoosting = false
+      boostingSid = undefined
     }
   })
 
@@ -89,17 +90,21 @@ export function AudioTrack(props: AudioTrackProps) {
     if (t instanceof RemoteAudioTrack) {
       if (!props.enableBoosting || props.volume <= 1) {
         t.setVolume(props.volume)
-        if (isBoosting) {
-          boostAudioContext.remove(t.sid)
+        if (isBoosting && boostingSid) {
+          boostAudioContext.remove(boostingSid)
           isBoosting = false
+          boostingSid = undefined
         }
       } else {
-        if (isBoosting) {
-          boostAudioContext.setVolume(t.sid, props.volume)
+        const sid = t.sid
+        if (!sid) return // guard against undefined sid
+        if (isBoosting && boostingSid) {
+          boostAudioContext.setVolume(boostingSid, props.volume)
         } else {
           t.setVolume(0)
-          boostAudioContext.add(t.sid, t.mediaStreamTrack, props.volume)
+          boostAudioContext.add(sid, t.mediaStreamTrack, props.volume)
           isBoosting = true
+          boostingSid = sid
         }
       }
     } else {
