@@ -551,7 +551,7 @@ export default class ClientController {
       }
 
       if (session.result === "MFA") {
-        throw "Cancelled";
+        throw { cancelled: true };
       }
     }
 
