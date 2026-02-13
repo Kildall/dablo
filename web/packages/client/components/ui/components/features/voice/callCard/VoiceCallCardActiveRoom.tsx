@@ -5,6 +5,7 @@ import {
   TrackReferenceOrPlaceholder,
   VideoTrack,
   isTrackReference,
+  useConnectionQualityIndicator,
   useEnsureParticipant,
   useIsMuted,
   useIsSpeaking,
@@ -14,7 +15,7 @@ import {
 } from "solid-livekit-components";
 
 import { getTrackReferenceId } from "@livekit/components-core";
-import { Track } from "livekit-client";
+import { ConnectionQuality, Track } from "livekit-client";
 import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
@@ -273,6 +274,7 @@ function UserTile(props: { onFocus: (id: string) => void }) {
   });
 
   const isSpeaking = useIsSpeaking(participant);
+  const connectionQuality = useConnectionQualityIndicator(participant);
 
   const isCameraActive = () => {
     const pub = participant.getTrackPublication(Track.Source.Camera);
@@ -331,12 +333,17 @@ function UserTile(props: { onFocus: (id: string) => void }) {
       <Overlay>
         <OverlayInner>
           <OverflowingText>{user().username}</OverflowingText>
-          <VoiceStatefulUserIcons
-            userId={participant.identity}
-            muted={isMuted()}
-            camera={isCameraActive()}
-            screenshare={isScreenshareActive()}
-          />
+          <div style={{ display: "flex", "align-items": "center", gap: "var(--gap-sm)" }}>
+            <Show when={connectionQuality() === ConnectionQuality.Poor || connectionQuality() === ConnectionQuality.Lost}>
+              <Symbol size={16} style={{ color: "var(--md-sys-color-error)" }}>signal_cellular_alt_1_bar</Symbol>
+            </Show>
+            <VoiceStatefulUserIcons
+              userId={participant.identity}
+              muted={isMuted()}
+              camera={isCameraActive()}
+              screenshare={isScreenshareActive()}
+            />
+          </div>
         </OverlayInner>
       </Overlay>
     </div>
