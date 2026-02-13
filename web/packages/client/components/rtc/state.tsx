@@ -95,6 +95,8 @@ class Voice {
     this.disconnect();
 
     const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
       audioCaptureDefaults: {
         deviceId: this.#settings.preferredAudioInputDevice,
         echoCancellation: this.#settings.echoCancellation,
