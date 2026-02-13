@@ -65,7 +65,7 @@ const Interface = (props: { children: JSX.Element }) => {
         }}
       >
         <Titlebar />
-        <Switch fallback={<CircularProgress />}>
+        <Switch fallback={<div style={{ display: "flex", "justify-content": "center", "align-items": "center", flex: "1" }}><CircularProgress /></div>}>
           <Match when={!isLoggedIn()}>
             <Navigate href="/login" />
           </Match>
