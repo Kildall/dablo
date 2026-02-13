@@ -95,7 +95,7 @@ class Voice {
   }
 
   async connect(channel: Channel, auth?: { url: string; token: string }) {
-    this.disconnect();
+    this.#cleanup();
 
     const room = new Room({
       adaptiveStream: true,
@@ -226,12 +226,12 @@ class Voice {
   }
 
   disconnect() {
+    clearTimeout(this.#reconnectTimer);
+    this.#reconnectAttempts = this.#maxReconnectAttempts; // prevent auto-reconnect
     const room = this.room();
     if (!room) return;
-
     room.removeAllListeners();
     room.disconnect();
-
     batch(() => {
       this.#setState("READY");
       this.#setRoom(undefined);
