@@ -1,4 +1,4 @@
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, onCleanup } from "solid-js";
 import { AudioTrack, useTracks } from "solid-livekit-components";
 
 import { getTrackReferenceId, isLocal } from "@livekit/components-core";
@@ -33,14 +33,20 @@ export function RoomAudioManager() {
     ),
   );
 
+  const subscribedSids = new Set<string>();
+
   createEffect(() => {
     const tracks = filteredTracks();
-    console.info("[rtc] filtered tracks", filteredTracks());
     for (const track of tracks) {
-      (track.publication as RemoteTrackPublication).setSubscribed(true);
-      console.info(track.publication);
+      const sid = track.publication.trackSid;
+      if (sid && !subscribedSids.has(sid)) {
+        (track.publication as RemoteTrackPublication).setSubscribed(true);
+        subscribedSids.add(sid);
+      }
     }
   });
+
+  onCleanup(() => subscribedSids.clear());
 
   return (
     <div style={{ display: "none" }}>
