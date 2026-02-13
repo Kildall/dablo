@@ -335,7 +335,7 @@ function UserTile(props: { onFocus: (id: string) => void }) {
           <OverflowingText>{user().username}</OverflowingText>
           <div style={{ display: "flex", "align-items": "center", gap: "var(--gap-sm)" }}>
             <Show when={connectionQuality() === ConnectionQuality.Poor || connectionQuality() === ConnectionQuality.Lost}>
-              <Symbol size={16} style={{ color: "var(--md-sys-color-error)" }}>signal_cellular_alt_1_bar</Symbol>
+              <Symbol size={16} color="var(--md-sys-color-error)">signal_cellular_alt_1_bar</Symbol>
             </Show>
             <VoiceStatefulUserIcons
               userId={participant.identity}
