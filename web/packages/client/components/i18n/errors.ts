@@ -59,7 +59,7 @@ export function useError() {
         case "EmptyMessage":
           return t`This message is empty and has not been sent.`;
         case "FailedValidation":
-          return t`Something is wrong with your request, ${err.error}.`;
+          return t`The information you provided is not valid. Please check your input and try again.`;
         case "FeatureDisabled":
           return t`This feature is currently disabled.`;
         case "FileTypeNotAllowed":
@@ -123,7 +123,7 @@ export function useError() {
         case "UnknownServer":
         case "UnknownUser":
         case "VosoUnavailable":
-          return err.type + " " + err.location; //
+          return t`Something went wrong! Try again later.`;
       }
     }
 
