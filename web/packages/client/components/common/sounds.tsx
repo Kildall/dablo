@@ -55,6 +55,7 @@ export class NotificationSoundManager {
           const response = await fetch(
             `${import.meta.env.BASE_URL}sounds/${sound}.mp3`,
           );
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const arrayBuffer = await response.arrayBuffer();
           const audioBuffer =
             await this.#context.decodeAudioData(arrayBuffer);
