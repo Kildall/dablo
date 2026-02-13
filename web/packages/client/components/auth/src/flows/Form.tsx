@@ -140,7 +140,9 @@ export function Form(props: Props) {
     try {
       await props.onSubmit(formData);
     } catch (err) {
-      setError(err);
+      if (!(err as { cancelled?: boolean })?.cancelled) {
+        setError(err);
+      }
     }
   }
 

@@ -38,6 +38,7 @@ export default function FlowLogin() {
         },
         modals,
       ).catch((error) => {
+        if ((error as { cancelled?: boolean })?.cancelled) return;
         console.error("Auto-login failed:", error);
         // Clear the state to prevent infinite retry
         window.history.replaceState({}, "", location.pathname);
