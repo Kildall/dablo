@@ -9,7 +9,7 @@ import {
 } from "solid-js";
 import { RoomContext } from "solid-livekit-components";
 
-import { Room, RoomEvent, Track } from "livekit-client";
+import { DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { Channel } from "stoat.js";
 
 import { useState } from "@revolt/state";
@@ -36,6 +36,9 @@ type State =
 class Voice {
   #settings: VoiceSettings;
   #sounds: NotificationSoundManager;
+  #reconnectAttempts = 0;
+  #maxReconnectAttempts = 5;
+  #reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
   channel: Accessor<Channel | undefined>;
   #setChannel: Setter<Channel | undefined>;
@@ -118,9 +121,21 @@ class Voice {
       this.#setScreenshare(false);
     });
 
-    room.addListener("connected", () => this.#setState("CONNECTED"));
-
-    room.addListener("disconnected", () => this.#setState("DISCONNECTED"));
+    room.addListener("connected", () => {
+      this.#setState("CONNECTED");
+      this.#reconnectAttempts = 0;
+    });
+    room.addListener("reconnecting", () => this.#setState("RECONNECTING"));
+    room.addListener("signalReconnecting", () =>
+      this.#setState("RECONNECTING"),
+    );
+    room.addListener("reconnected", () => {
+      this.#setState("CONNECTED");
+      this.#reconnectAttempts = 0;
+    });
+    room.addListener("disconnected", (reason) =>
+      this.#handleDisconnect(reason),
+    );
 
     room.addListener("localTrackUnpublished", () => {
       this.#setVideo(room.localParticipant.isCameraEnabled);
@@ -154,6 +169,60 @@ class Voice {
         .setMicrophoneEnabled(true)
         .then((track) => this.#setMicrophone(typeof track !== "undefined"));
     }
+  }
+
+  async #handleDisconnect(reason?: DisconnectReason) {
+    // Intentional disconnects — don't reconnect
+    if (
+      reason === DisconnectReason.DUPLICATE_IDENTITY ||
+      reason === DisconnectReason.PARTICIPANT_REMOVED ||
+      reason === DisconnectReason.ROOM_DELETED
+    ) {
+      this.#cleanup();
+      return;
+    }
+
+    // SDK gave up — attempt application-level reconnect
+    this.#setState("DISCONNECTED");
+    this.#attemptReconnect();
+  }
+
+  async #attemptReconnect() {
+    const channel = this.channel();
+    if (!channel || this.#reconnectAttempts >= this.#maxReconnectAttempts) {
+      this.#cleanup();
+      return;
+    }
+
+    this.#reconnectAttempts++;
+    const delay = Math.min(
+      1000 * Math.pow(2, this.#reconnectAttempts - 1),
+      16000,
+    );
+
+    this.#reconnectTimer = setTimeout(async () => {
+      try {
+        this.#setState("RECONNECTING");
+        const auth = await channel.joinCall("worldwide");
+        await this.connect(channel, auth);
+      } catch (e) {
+        this.#attemptReconnect();
+      }
+    }, delay);
+  }
+
+  #cleanup() {
+    clearTimeout(this.#reconnectTimer);
+    const room = this.room();
+    if (room) {
+      room.removeAllListeners();
+      room.disconnect();
+    }
+    batch(() => {
+      this.#setState("READY");
+      this.#setRoom(undefined);
+      this.#setChannel(undefined);
+    });
   }
 
   disconnect() {
