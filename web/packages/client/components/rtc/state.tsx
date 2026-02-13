@@ -9,7 +9,14 @@ import {
 } from "solid-js";
 import { RoomContext } from "solid-livekit-components";
 
-import { DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
+import {
+  AudioPresets,
+  DisconnectReason,
+  LocalAudioTrack,
+  Room,
+  RoomEvent,
+  Track,
+} from "livekit-client";
 import { Channel } from "stoat.js";
 
 import { useState } from "@revolt/state";
@@ -25,6 +32,7 @@ import { ToastContainer } from "@revolt/ui/components/design";
 
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
+import { RNNoiseProcessor } from "./processors/RNNoiseProcessor";
 
 type State =
   | "READY"
@@ -100,6 +108,9 @@ class Voice {
     const room = new Room({
       adaptiveStream: true,
       dynacast: true,
+      publishDefaults: {
+        audioPreset: AudioPresets.musicHighQuality,
+      },
       audioCaptureDefaults: {
         deviceId: this.#settings.preferredAudioInputDevice,
         echoCancellation: this.#settings.echoCancellation,
@@ -167,7 +178,19 @@ class Voice {
     if (this.speakingPermission) {
       room.localParticipant
         .setMicrophoneEnabled(true)
-        .then((track) => this.#setMicrophone(typeof track !== "undefined"));
+        .then(async (pub) => {
+          this.#setMicrophone(typeof pub !== "undefined");
+          if (pub?.track && this.#settings.rnnoiseEnabled) {
+            try {
+              await (pub.track as LocalAudioTrack).setProcessor(
+                new RNNoiseProcessor(),
+              );
+            } catch (err) {
+              console.warn("[RNNoise] Failed to initialize noise suppression:", err);
+            }
+          }
+        })
+        .catch((err) => console.warn("[Voice] Error enabling microphone:", err));
     }
   }
 
@@ -295,6 +318,27 @@ class Voice {
         return { success: false, error: "permission_denied" };
       }
       return { success: false, error: "unknown" };
+    }
+  }
+
+  async toggleRNNoise() {
+    const room = this.room();
+    if (!room) return;
+
+    const pub = room.localParticipant.getTrackPublication(
+      Track.Source.Microphone,
+    );
+    const track = pub?.track;
+    if (!(track instanceof LocalAudioTrack)) return;
+
+    if (this.#settings.rnnoiseEnabled) {
+      try {
+        await track.setProcessor(new RNNoiseProcessor());
+      } catch (err) {
+        console.warn("[RNNoise] Failed to toggle noise suppression:", err);
+      }
+    } else {
+      await track.stopProcessor();
     }
   }
 
