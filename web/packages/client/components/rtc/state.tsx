@@ -171,12 +171,13 @@ class Voice {
     }
   }
 
-  async #handleDisconnect(reason?: DisconnectReason) {
+  #handleDisconnect(reason?: DisconnectReason) {
     // Intentional disconnects — don't reconnect
     if (
       reason === DisconnectReason.DUPLICATE_IDENTITY ||
       reason === DisconnectReason.PARTICIPANT_REMOVED ||
-      reason === DisconnectReason.ROOM_DELETED
+      reason === DisconnectReason.ROOM_DELETED ||
+      reason === DisconnectReason.CLIENT_INITIATED
     ) {
       this.#cleanup();
       return;
@@ -187,7 +188,7 @@ class Voice {
     this.#attemptReconnect();
   }
 
-  async #attemptReconnect() {
+  #attemptReconnect() {
     const channel = this.channel();
     if (!channel || this.#reconnectAttempts >= this.#maxReconnectAttempts) {
       this.#cleanup();
@@ -212,6 +213,7 @@ class Voice {
   }
 
   #cleanup() {
+    this.#reconnectAttempts = 0;
     clearTimeout(this.#reconnectTimer);
     const room = this.room();
     if (room) {
@@ -226,17 +228,7 @@ class Voice {
   }
 
   disconnect() {
-    clearTimeout(this.#reconnectTimer);
-    this.#reconnectAttempts = this.#maxReconnectAttempts; // prevent auto-reconnect
-    const room = this.room();
-    if (!room) return;
-    room.removeAllListeners();
-    room.disconnect();
-    batch(() => {
-      this.#setState("READY");
-      this.#setRoom(undefined);
-      this.#setChannel(undefined);
-    });
+    this.#cleanup();
   }
 
   async toggleDeafen() {
