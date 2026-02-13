@@ -9,12 +9,17 @@ import {
 } from "solid-js";
 import { RoomContext } from "solid-livekit-components";
 
-import { Room } from "livekit-client";
+import { Room, RoomEvent, Track } from "livekit-client";
 import { Channel } from "stoat.js";
 
 import { useState } from "@revolt/state";
 import { Voice as VoiceSettings } from "@revolt/state/stores/Voice";
 import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
+import {
+  NotificationSound,
+  NotificationSoundManager,
+  useNotificationSounds,
+} from "@revolt/common/sounds";
 
 import { ToastContainer } from "@revolt/ui/components/design";
 
@@ -30,6 +35,7 @@ type State =
 
 class Voice {
   #settings: VoiceSettings;
+  #sounds: NotificationSoundManager;
 
   channel: Accessor<Channel | undefined>;
   #setChannel: Setter<Channel | undefined>;
@@ -52,8 +58,9 @@ class Voice {
   screenshare: Accessor<boolean>;
   #setScreenshare: Setter<boolean>;
 
-  constructor(voiceSettings: VoiceSettings) {
+  constructor(voiceSettings: VoiceSettings, sounds: NotificationSoundManager) {
     this.#settings = voiceSettings;
+    this.#sounds = sounds;
 
     const [channel, setChannel] = createSignal<Channel>();
     this.channel = channel;
@@ -116,6 +123,20 @@ class Voice {
     room.addListener("localTrackUnpublished", () => {
       this.#setVideo(room.localParticipant.isCameraEnabled);
       this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+    });
+
+    room.on(RoomEvent.ParticipantConnected, () => {
+      this.#sounds.play(NotificationSound.Join);
+    });
+
+    room.on(RoomEvent.ParticipantDisconnected, () => {
+      this.#sounds.play(NotificationSound.Leave);
+    });
+
+    room.on(RoomEvent.TrackPublished, (publication) => {
+      if (publication.source === Track.Source.ScreenShare) {
+        this.#sounds.play(NotificationSound.ScreenShareStart);
+      }
     });
 
     if (!auth) {
@@ -238,7 +259,8 @@ const voiceContext = createContext<Voice>(null as unknown as Voice);
  */
 export function VoiceContext(props: { children: JSX.Element }) {
   const state = useState();
-  const voice = new Voice(state.voice);
+  const sounds = useNotificationSounds();
+  const voice = new Voice(state.voice, sounds);
 
   return (
     <voiceContext.Provider value={voice}>
