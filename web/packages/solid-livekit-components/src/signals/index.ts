@@ -2,7 +2,7 @@
 // TODO: useChat
 // TODO: useChatToggle
 // TODO: useChatPinButton
-// TODO: useConnectionQualityIndicator
+export { useConnectionQualityIndicator } from './useConnectionQualityIndicator'
 // TODO: useDataChannel
 // TODO: useDisconnectButton
 // TODO: useFacingMode
