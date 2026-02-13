@@ -249,6 +249,8 @@ services:
     volumes:
       - ./config/livekit.yml:/etc/livekit.yml:ro
     ports:
+      - "7880:7880"
+      - "7882-7892:7882-7892/udp"
       - "3478:3478/udp"
     depends_on:
       redis:
