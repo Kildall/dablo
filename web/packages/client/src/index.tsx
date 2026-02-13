@@ -23,6 +23,7 @@ import FlowResend from "@revolt/auth/src/flows/FlowResend";
 import FlowReset from "@revolt/auth/src/flows/FlowReset";
 import FlowVerify from "@revolt/auth/src/flows/FlowVerify";
 import { ClientContext, useClient } from "@revolt/client";
+import { NotificationSoundContext } from "@revolt/common/sounds";
 import { I18nProvider } from "@revolt/i18n";
 import { KeybindContext } from "@revolt/keybinds";
 import { ModalContext, ModalRenderer, useModals } from "@revolt/modal";
@@ -124,15 +125,17 @@ function MountContext(props: { children?: JSX.Element }) {
       <ModalContext>
         <ClientContext state={state}>
           <I18nProvider>
-            <CallMessagesPanelProvider value={CallMessagesPanel}>
-              <VoiceContext>
-                <QueryClientProvider client={client}>
-                  {props.children}
-                  <ModalRenderer />
-                  <FloatingManager />
-                </QueryClientProvider>
-              </VoiceContext>
-            </CallMessagesPanelProvider>
+            <NotificationSoundContext>
+              <CallMessagesPanelProvider value={CallMessagesPanel}>
+                <VoiceContext>
+                  <QueryClientProvider client={client}>
+                    {props.children}
+                    <ModalRenderer />
+                    <FloatingManager />
+                  </QueryClientProvider>
+                </VoiceContext>
+              </CallMessagesPanelProvider>
+            </NotificationSoundContext>
           </I18nProvider>
           <SyncWorker />
         </ClientContext>
