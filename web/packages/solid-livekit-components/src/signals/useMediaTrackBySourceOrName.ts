@@ -4,7 +4,7 @@
 import type { TrackIdentifier } from '@livekit/components-core'
 import { isTrackReference } from '@livekit/components-core'
 import { setupMediaTrack, log, isLocal, getTrackByIdentifier } from '@livekit/components-core'
-import { createEffect, createMemo, createSignal } from 'solid-js'
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import type { JSX } from 'solid-js/jsx-runtime'
 
 /** @public */
@@ -32,11 +32,7 @@ export function useMediaTrackBySourceOrName(
   const mediaTrack = createMemo(() => {
     // { className, trackObserver }
     return setupMediaTrack(observerOptions)
-  }, [
-    observerOptions.participant.sid ?? observerOptions.participant.identity,
-    observerOptions.source,
-    isTrackReference(observerOptions) && observerOptions.publication.trackSid,
-  ])
+  })
 
   createEffect(() => {
     const subscription = mediaTrack().trackObserver.subscribe(publication => {
@@ -47,7 +43,7 @@ export function useMediaTrackBySourceOrName(
       setTrack(publication?.track)
     })
 
-    return () => subscription.unsubscribe()
+    onCleanup(() => subscription.unsubscribe())
   })
 
   createEffect(() => {
@@ -63,11 +59,11 @@ export function useMediaTrackBySourceOrName(
       }
     }
     previousElement = el
-    return () => {
+    onCleanup(() => {
       if (previousElement) {
         t?.detach(previousElement)
       }
-    }
+    })
   })
 
   createEffect(() => {
