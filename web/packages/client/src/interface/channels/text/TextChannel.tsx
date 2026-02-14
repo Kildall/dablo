@@ -185,9 +185,108 @@ export function TextChannel(props: ChannelPageProps) {
       </Header>
       <Content>
         <main class={main()}>
-          <Show
-            when={props.channel.isVoice}
-            fallback={
+          <Switch>
+            <Match when={props.channel.isVoice && isInCallHere()}>
+              <VoiceChannelCallCardMount channel={props.channel} />
+              <SplitPanel
+                ratio={splitRatio()}
+                onRatioChange={(r) =>
+                  state.layout.setPanelSize("VOICE_TEXT_DIVIDER", r)
+                }
+                topVisible={showVoicePanel()}
+                bottomVisible={showTextPanel()}
+                top={
+                  <VoiceSection>
+                    <Call>
+                      <InRoom>
+                        <Participants
+                          focusedTrackId={focusedTrackId()}
+                          onFocus={setFocusedTrackId}
+                        />
+                      </InRoom>
+                    </Call>
+                    <VoiceCallCardStatus />
+                    <VoiceCallCardActions
+                      size="sm"
+                      showVoice={showVoicePanel()}
+                      onToggleVoice={() =>
+                        guardedToggle(
+                          LAYOUT_SECTIONS.VOICE_PANEL,
+                          showTextPanel(),
+                        )
+                      }
+                      showText={showTextPanel()}
+                      onToggleText={() =>
+                        guardedToggle(
+                          LAYOUT_SECTIONS.TEXT_PANEL,
+                          showVoicePanel(),
+                        )
+                      }
+                    />
+                  </VoiceSection>
+                }
+                bottom={
+                  <TextSection>
+                    <Messages
+                      channel={props.channel}
+                      limit={150}
+                      lastReadId={lastId}
+                      pendingMessages={(pendingProps) => (
+                        <DraftMessages
+                          channel={props.channel}
+                          tail={pendingProps.tail}
+                          sentIds={pendingProps.ids}
+                        />
+                      )}
+                      typingIndicator={
+                        <TypingIndicator
+                          users={props.channel.typing}
+                          ownId={client().user!.id}
+                        />
+                      }
+                      highlightedMessageId={highlightMessageId}
+                      clearHighlightedMessage={() => navigate(".")}
+                      atEndRef={(ref) => (atEndRef = ref)}
+                      jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+                    />
+                    <MessageComposition
+                      channel={props.channel}
+                      onMessageSend={() => jumpToBottomRef?.()}
+                    />
+                  </TextSection>
+                }
+              />
+            </Match>
+            <Match when={props.channel.isVoice && !isInCallHere()}>
+              <VoiceChannelCallCardMount channel={props.channel} />
+              <Messages
+                channel={props.channel}
+                limit={150}
+                lastReadId={lastId}
+                pendingMessages={(pendingProps) => (
+                  <DraftMessages
+                    channel={props.channel}
+                    tail={pendingProps.tail}
+                    sentIds={pendingProps.ids}
+                  />
+                )}
+                typingIndicator={
+                  <TypingIndicator
+                    users={props.channel.typing}
+                    ownId={client().user!.id}
+                  />
+                }
+                highlightedMessageId={highlightMessageId}
+                clearHighlightedMessage={() => navigate(".")}
+                atEndRef={(ref) => (atEndRef = ref)}
+                jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+              />
+              <MessageComposition
+                channel={props.channel}
+                onMessageSend={() => jumpToBottomRef?.()}
+              />
+            </Match>
+            <Match when={!props.channel.isVoice}>
               <BelowFloatingHeader>
                 <div>
                   <NewMessages
@@ -197,38 +296,34 @@ export function TextChannel(props: ChannelPageProps) {
                   />
                 </div>
               </BelowFloatingHeader>
-            }
-          >
-            <VoiceChannelCallCardMount channel={props.channel} />
-          </Show>
-
-          <Messages
-            channel={props.channel}
-            limit={150}
-            lastReadId={lastId}
-            pendingMessages={(pendingProps) => (
-              <DraftMessages
+              <Messages
                 channel={props.channel}
-                tail={pendingProps.tail}
-                sentIds={pendingProps.ids}
+                limit={150}
+                lastReadId={lastId}
+                pendingMessages={(pendingProps) => (
+                  <DraftMessages
+                    channel={props.channel}
+                    tail={pendingProps.tail}
+                    sentIds={pendingProps.ids}
+                  />
+                )}
+                typingIndicator={
+                  <TypingIndicator
+                    users={props.channel.typing}
+                    ownId={client().user!.id}
+                  />
+                }
+                highlightedMessageId={highlightMessageId}
+                clearHighlightedMessage={() => navigate(".")}
+                atEndRef={(ref) => (atEndRef = ref)}
+                jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
               />
-            )}
-            typingIndicator={
-              <TypingIndicator
-                users={props.channel.typing}
-                ownId={client().user!.id}
+              <MessageComposition
+                channel={props.channel}
+                onMessageSend={() => jumpToBottomRef?.()}
               />
-            }
-            highlightedMessageId={highlightMessageId}
-            clearHighlightedMessage={() => navigate(".")}
-            atEndRef={(ref) => (atEndRef = ref)}
-            jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-          />
-
-          <MessageComposition
-            channel={props.channel}
-            onMessageSend={() => jumpToBottomRef?.()}
-          />
+            </Match>
+          </Switch>
         </main>
         <Show
           when={

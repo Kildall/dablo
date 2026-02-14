@@ -198,9 +198,8 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
         >
           <Switch>
             <Match when={state().type === "fixed"}>
-              <VoiceCallCard
-                channel={(state() as { channel: Channel }).channel}
-              />
+              {/* Inline panel handles rendering in TextChannel */}
+              <></>
             </Match>
             <Match when={state().type === "floating"}>
               <InRoom>
