@@ -28,7 +28,7 @@ import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
 import { useUser } from "@revolt/markdown/users";
-import { InRoom, useVoice } from "@revolt/rtc";
+import { InRoom } from "@revolt/rtc";
 import { Avatar, IconButton } from "@revolt/ui/components/design";
 import { OverflowingText } from "@revolt/ui/components/utils";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
@@ -42,7 +42,6 @@ import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
  * Call card (active)
  */
 export function VoiceCallCardActiveRoom() {
-  const voice = useVoice();
   const [focusedTrackId, setFocusedTrackId] = createSignal<string | null>(null);
 
   return (
@@ -182,7 +181,8 @@ export function Participants(props: {
       const tileWidth = (availWidth - (cols - 1) * gap) / cols;
       if (tileWidth < MIN_TILE_WIDTH) break;
 
-      const tileHeight = tileWidth < COMPACT_THRESHOLD ? tileWidth : tileWidth * (9 / 16);
+      const tileHeight =
+        tileWidth < COMPACT_THRESHOLD ? tileWidth : tileWidth * (9 / 16);
       const rows = Math.max(
         1,
         Math.floor((availHeight + gap) / (tileHeight + gap)),
@@ -262,7 +262,10 @@ export function Participants(props: {
           >
             <TrackLoop tracks={visibleTracks}>
               {() => (
-                <ParticipantTile onFocus={(id) => props.onFocus(id)} compact={gridLayout()?.compact ?? false} />
+                <ParticipantTile
+                  onFocus={(id) => props.onFocus(id)}
+                  compact={gridLayout()?.compact ?? false}
+                />
               )}
             </TrackLoop>
             <Show when={overflowCount() > 0}>
@@ -292,11 +295,16 @@ export const Grid = styled("div", {
 /**
  * Individual participant tile
  */
-function ParticipantTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
+function ParticipantTile(props: {
+  onFocus: (id: string) => void;
+  compact?: boolean;
+}) {
   const track = useTrackRefContext();
 
   return (
-    <Switch fallback={<UserTile onFocus={props.onFocus} compact={props.compact} />}>
+    <Switch
+      fallback={<UserTile onFocus={props.onFocus} compact={props.compact} />}
+    >
       <Match when={track.source === Track.Source.ScreenShare}>
         <ScreenshareTile onFocus={props.onFocus} compact={props.compact} />
       </Match>
@@ -431,7 +439,10 @@ const OverflowContent = styled("div", {
 /**
  * Shown when the track source is a screenshare
  */
-function ScreenshareTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
+function ScreenshareTile(props: {
+  onFocus: (id: string) => void;
+  compact?: boolean;
+}) {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
   const user = useUser(participant.identity);
