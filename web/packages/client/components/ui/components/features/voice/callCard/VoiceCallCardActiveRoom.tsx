@@ -262,11 +262,11 @@ export function Participants(props: {
           >
             <TrackLoop tracks={visibleTracks}>
               {() => (
-                <ParticipantTile onFocus={(id) => props.onFocus(id)} />
+                <ParticipantTile onFocus={(id) => props.onFocus(id)} compact={gridLayout()?.compact ?? false} />
               )}
             </TrackLoop>
             <Show when={overflowCount() > 0}>
-              <div class={tile()}>
+              <div class={tile({ compact: gridLayout()?.compact ?? false })}>
                 <OverflowContent>+{overflowCount()}</OverflowContent>
               </div>
             </Show>
@@ -292,13 +292,13 @@ export const Grid = styled("div", {
 /**
  * Individual participant tile
  */
-function ParticipantTile(props: { onFocus: (id: string) => void }) {
+function ParticipantTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
   const track = useTrackRefContext();
 
   return (
-    <Switch fallback={<UserTile onFocus={props.onFocus} />}>
+    <Switch fallback={<UserTile onFocus={props.onFocus} compact={props.compact} />}>
       <Match when={track.source === Track.Source.ScreenShare}>
-        <ScreenshareTile onFocus={props.onFocus} />
+        <ScreenshareTile onFocus={props.onFocus} compact={props.compact} />
       </Match>
     </Switch>
   );
@@ -307,7 +307,7 @@ function ParticipantTile(props: { onFocus: (id: string) => void }) {
 /**
  * Shown when the track source is a camera or placeholder
  */
-function UserTile(props: { onFocus: (id: string) => void }) {
+function UserTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
 
@@ -340,6 +340,7 @@ function UserTile(props: { onFocus: (id: string) => void }) {
     <div
       class={tile({
         speaking: isSpeaking(),
+        compact: props.compact,
       })}
       onClick={handleClick}
       use:floating={{
@@ -358,7 +359,7 @@ function UserTile(props: { onFocus: (id: string) => void }) {
             <Avatar
               src={user().avatar}
               fallback={user().username}
-              size={48}
+              size={props.compact ? 32 : 48}
               interactive={false}
             />
           </AvatarOnly>
@@ -373,35 +374,37 @@ function UserTile(props: { onFocus: (id: string) => void }) {
         </Match>
       </Switch>
 
-      <Overlay>
-        <OverlayInner>
-          <OverflowingText>{user().username}</OverflowingText>
-          <div
-            style={{
-              display: "flex",
-              "align-items": "center",
-              gap: "var(--gap-sm)",
-            }}
-          >
-            <Show
-              when={
-                connectionQuality() === ConnectionQuality.Poor ||
-                connectionQuality() === ConnectionQuality.Lost
-              }
+      <Show when={!props.compact}>
+        <Overlay>
+          <OverlayInner>
+            <OverflowingText>{user().username}</OverflowingText>
+            <div
+              style={{
+                display: "flex",
+                "align-items": "center",
+                gap: "var(--gap-sm)",
+              }}
             >
-              <Symbol size={16} color="var(--md-sys-color-error)">
-                signal_cellular_alt_1_bar
-              </Symbol>
-            </Show>
-            <VoiceStatefulUserIcons
-              userId={participant.identity}
-              muted={isMuted()}
-              camera={isCameraActive()}
-              screenshare={isScreenshareActive()}
-            />
-          </div>
-        </OverlayInner>
-      </Overlay>
+              <Show
+                when={
+                  connectionQuality() === ConnectionQuality.Poor ||
+                  connectionQuality() === ConnectionQuality.Lost
+                }
+              >
+                <Symbol size={16} color="var(--md-sys-color-error)">
+                  signal_cellular_alt_1_bar
+                </Symbol>
+              </Show>
+              <VoiceStatefulUserIcons
+                userId={participant.identity}
+                muted={isMuted()}
+                camera={isCameraActive()}
+                screenshare={isScreenshareActive()}
+              />
+            </div>
+          </OverlayInner>
+        </Overlay>
+      </Show>
     </div>
   );
 }
@@ -428,7 +431,7 @@ const OverflowContent = styled("div", {
 /**
  * Shown when the track source is a screenshare
  */
-function ScreenshareTile(props: { onFocus: (id: string) => void }) {
+function ScreenshareTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
   const user = useUser(participant.identity);
