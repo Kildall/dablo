@@ -193,7 +193,7 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
    * @returns Panel size in pixels
    */
   getPanelSize(id: string, defaultValue: number): number {
-    return this.get().panelSizes?.[id] ?? defaultValue;
+    return this.get().panelSizes[id] ?? defaultValue;
   }
 
   /**
