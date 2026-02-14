@@ -23,6 +23,10 @@ export function VoiceCallCardActions(props: {
   size: "xs" | "sm";
   showMessages?: boolean;
   onToggleMessages?: () => void;
+  showVoice?: boolean;
+  onToggleVoice?: () => void;
+  showText?: boolean;
+  onToggleText?: () => void;
 }) {
   const voice = useVoice();
   const { t } = useLingui();
@@ -156,6 +160,30 @@ export function VoiceCallCardActions(props: {
         >
           <Symbol>
             {props.showMessages ? "speaker_notes_off" : "speaker_notes"}
+          </Symbol>
+        </IconButton>
+      </Show>
+      <Show when={props.onToggleVoice}>
+        <IconButton
+          size={props.size}
+          variant={props.showVoice ? "filled" : "tonal"}
+          onPress={() => props.onToggleVoice?.()}
+          aria-label={props.showVoice ? t`Hide voice panel` : t`Show voice panel`}
+        >
+          <Symbol>
+            {props.showVoice ? "videocam" : "videocam_off"}
+          </Symbol>
+        </IconButton>
+      </Show>
+      <Show when={props.onToggleText}>
+        <IconButton
+          size={props.size}
+          variant={props.showText ? "filled" : "tonal"}
+          onPress={() => props.onToggleText?.()}
+          aria-label={props.showText ? t`Hide text chat` : t`Show text chat`}
+        >
+          <Symbol>
+            {props.showText ? "chat" : "speaker_notes_off"}
           </Symbol>
         </IconButton>
       </Show>
