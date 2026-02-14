@@ -16,17 +16,22 @@ import { DraftMessages, Messages } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
+import { InRoom, useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import {
   BelowFloatingHeader,
   Header,
   NewMessages,
+  SplitPanel,
   Text,
   TypingIndicator,
   main,
 } from "@revolt/ui";
+import { VoiceCallCardActions } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActions";
+import { Call, Participants } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActiveRoom";
 import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
+import { VoiceCallCardStatus } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardStatus";
 
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
@@ -152,6 +157,21 @@ export function TextChannel(props: ChannelPageProps) {
       () => setSidebarState({ state: "default" }),
     ),
   );
+
+  // Split view signals
+  const voice = useVoice();
+  const isInCallHere = () => voice.channel()?.id === props.channel.id;
+  const showVoicePanel = () => state.layout.getSectionState(LAYOUT_SECTIONS.VOICE_PANEL, true);
+  const showTextPanel = () => state.layout.getSectionState(LAYOUT_SECTIONS.TEXT_PANEL, true);
+  const splitRatio = () => state.layout.getPanelSize("VOICE_TEXT_DIVIDER", 0.4);
+
+  // Focused track signal
+  const [focusedTrackId, setFocusedTrackId] = createSignal<string | null>(null);
+
+  // Guardian toggle helper
+  const guardedToggle = (section: LAYOUT_SECTIONS, otherIsVisible: boolean) => {
+    if (otherIsVisible) state.layout.toggleSectionState(section, true);
+  };
 
   return (
     <>
@@ -280,6 +300,20 @@ export function TextChannel(props: ChannelPageProps) {
     </>
   );
 }
+
+/**
+ * Voice section styled component
+ */
+const VoiceSection = styled("div", {
+  base: { display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }
+});
+
+/**
+ * Text section styled component
+ */
+const TextSection = styled("div", {
+  base: { display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden", flexGrow: 1 }
+});
 
 /**
  * Main content row layout
