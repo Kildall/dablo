@@ -609,6 +609,12 @@ const tile = cva({
         outlineColor: "var(--md-sys-color-primary)",
       },
     },
+    compact: {
+      true: {
+        aspectRatio: "1/1",
+        borderRadius: "var(--borderRadius-full)",
+      },
+    },
   },
 });
 
