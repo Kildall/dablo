@@ -1,4 +1,4 @@
-import { JSX, Match, Show, Switch, createSignal, onCleanup } from "solid-js";
+import { Match, Show, Switch, createSignal } from "solid-js";
 import {
   TrackLoop,
   TrackReference,
@@ -28,7 +28,6 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
-import { useCallMessagesPanel } from "./CallMessagesPanelSlot";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
 
@@ -37,11 +36,7 @@ import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
  */
 export function VoiceCallCardActiveRoom() {
   const voice = useVoice();
-  const MessagesPanel = useCallMessagesPanel();
-  const [showMessages, setShowMessages] = createSignal(false);
   const [focusedTrackId, setFocusedTrackId] = createSignal<string | null>(null);
-
-  const channel = () => voice.channel();
 
   return (
     <View>
@@ -56,62 +51,10 @@ export function VoiceCallCardActiveRoom() {
             </InRoom>
           </Call>
           <VoiceCallCardStatus />
-          <VoiceCallCardActions
-            size="sm"
-            showMessages={showMessages()}
-            onToggleMessages={() => setShowMessages((v) => !v)}
-          />
+          <VoiceCallCardActions size="sm" />
         </ParticipantSection>
-        <Show when={showMessages() && channel() && MessagesPanel}>
-          <ResizablePanel>
-            {MessagesPanel!({ channel: channel()! })}
-          </ResizablePanel>
-        </Show>
       </CallArea>
     </View>
-  );
-}
-
-/**
- * Wrapper that makes its child resizable by dragging the left edge
- */
-function ResizablePanel(props: { children: JSX.Element }) {
-  const [width, setWidth] = createSignal(320);
-  const [dragging, setDragging] = createSignal(false);
-  let startX = 0;
-  let startWidth = 0;
-
-  function onMouseDown(e: MouseEvent) {
-    e.preventDefault();
-    startX = e.clientX;
-    startWidth = width();
-    setDragging(true);
-
-    const onMouseMove = (e: MouseEvent) => {
-      const delta = startX - e.clientX;
-      setWidth(Math.max(240, Math.min(600, startWidth + delta)));
-    };
-
-    const onMouseUp = () => {
-      setDragging(false);
-      document.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("mouseup", onMouseUp);
-    };
-
-    document.addEventListener("mousemove", onMouseMove);
-    document.addEventListener("mouseup", onMouseUp);
-
-    onCleanup(() => {
-      document.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("mouseup", onMouseUp);
-    });
-  }
-
-  return (
-    <ResizableContainer style={{ width: `${width()}px` }}>
-      <ResizeHandle dragging={dragging()} onMouseDown={onMouseDown} />
-      {props.children}
-    </ResizableContainer>
   );
 }
 
@@ -199,38 +142,6 @@ export function Participants(props: {
     </Show>
   );
 }
-
-const ResizableContainer = styled("div", {
-  base: {
-    flexShrink: 0,
-    display: "flex",
-    position: "relative",
-  },
-});
-
-const ResizeHandle = styled("div", {
-  base: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: "4px",
-    cursor: "col-resize",
-    zIndex: 1,
-    transition: "background var(--transitions-fast)",
-
-    _hover: {
-      background: "var(--md-sys-color-primary)",
-    },
-  },
-  variants: {
-    dragging: {
-      true: {
-        background: "var(--md-sys-color-primary)",
-      },
-    },
-  },
-});
 
 export const Grid = styled("div", {
   base: {
