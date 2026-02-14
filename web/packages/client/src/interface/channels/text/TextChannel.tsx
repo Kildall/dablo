@@ -234,6 +234,7 @@ export function TextChannel(props: ChannelPageProps) {
                 onRatioChange={(r) =>
                   state.layout.setPanelSize("VOICE_TEXT_DIVIDER", r)
                 }
+                minTopPx={200}
                 top={
                   <VoiceSection>
                     <Call>
@@ -241,6 +242,7 @@ export function TextChannel(props: ChannelPageProps) {
                         <Participants
                           focusedTrackId={focusedTrackId()}
                           onFocus={setFocusedTrackId}
+                          clipped
                         />
                       </InRoom>
                     </Call>
@@ -408,6 +410,7 @@ const VoiceSection = styled("div", {
     flexDirection: "column",
     minHeight: 0,
     overflow: "hidden",
+    flex: 1,
   },
 });
 
