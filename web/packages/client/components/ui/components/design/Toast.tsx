@@ -1,7 +1,7 @@
 import { For, onCleanup } from "solid-js";
+import { createStore, produce } from "solid-js/store";
 import { Portal } from "solid-js/web";
 import { Motion, Presence } from "solid-motionone";
-import { createStore, produce } from "solid-js/store";
 
 import { styled } from "styled-system/jsx";
 
@@ -23,17 +23,21 @@ function removeToast(id: number) {
     clearTimeout(timer);
     timers.delete(id);
   }
-  setToasts(produce((list) => {
-    const idx = list.findIndex((t) => t.id === id);
-    if (idx !== -1) list.splice(idx, 1);
-  }));
+  setToasts(
+    produce((list) => {
+      const idx = list.findIndex((t) => t.id === id);
+      if (idx !== -1) list.splice(idx, 1);
+    }),
+  );
 }
 
 export function showToast(message: string, type: "info" | "error" = "info") {
   const id = nextId++;
-  setToasts(produce((list) => {
-    list.push({ id, message, type });
-  }));
+  setToasts(
+    produce((list) => {
+      list.push({ id, message, type });
+    }),
+  );
   const timer = setTimeout(() => removeToast(id), 5000);
   timers.set(id, timer);
 }

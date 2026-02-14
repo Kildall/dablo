@@ -161,12 +161,10 @@ const Call = styled("div", {
 /**
  * Show a grid of participants or a focused view
  */
-function Participants(
-  props: {
-    focusedTrackId: string | null;
-    onFocus: (id: string | null) => void;
-  },
-) {
+function Participants(props: {
+  focusedTrackId: string | null;
+  onFocus: (id: string | null) => void;
+}) {
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -333,9 +331,22 @@ function UserTile(props: { onFocus: (id: string) => void }) {
       <Overlay>
         <OverlayInner>
           <OverflowingText>{user().username}</OverflowingText>
-          <div style={{ display: "flex", "align-items": "center", gap: "var(--gap-sm)" }}>
-            <Show when={connectionQuality() === ConnectionQuality.Poor || connectionQuality() === ConnectionQuality.Lost}>
-              <Symbol size={16} color="var(--md-sys-color-error)">signal_cellular_alt_1_bar</Symbol>
+          <div
+            style={{
+              display: "flex",
+              "align-items": "center",
+              gap: "var(--gap-sm)",
+            }}
+          >
+            <Show
+              when={
+                connectionQuality() === ConnectionQuality.Poor ||
+                connectionQuality() === ConnectionQuality.Lost
+              }
+            >
+              <Symbol size={16} color="var(--md-sys-color-error)">
+                signal_cellular_alt_1_bar
+              </Symbol>
             </Show>
             <VoiceStatefulUserIcons
               userId={participant.identity}
@@ -400,12 +411,10 @@ function ScreenshareTile(props: { onFocus: (id: string) => void }) {
 /**
  * Full-size focused view for a single track
  */
-function FocusedView(
-  props: {
-    track: TrackReferenceOrPlaceholder;
-    onClose: () => void;
-  },
-) {
+function FocusedView(props: {
+  track: TrackReferenceOrPlaceholder;
+  onClose: () => void;
+}) {
   const participant = () => props.track.participant;
   const user = useUser(participant().identity);
 

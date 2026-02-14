@@ -556,7 +556,10 @@ export default class ClientController {
     }
 
     if (session.result === "Disabled") {
-      throw { message: "Your account has been disabled. Please contact support for assistance." };
+      throw {
+        message:
+          "Your account has been disabled. Please contact support for assistance.",
+      };
     }
 
     const createdSession = {

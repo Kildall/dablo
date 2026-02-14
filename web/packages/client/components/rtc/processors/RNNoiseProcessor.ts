@@ -1,17 +1,17 @@
+import {
+  RnnoiseWorkletNode,
+  loadRnnoise,
+} from "@sapphi-red/web-noise-suppressor";
 import type { Track } from "livekit-client";
 import type {
   AudioProcessorOptions,
   TrackProcessor,
 } from "livekit-client/dist/src/room/track/processor/types";
-import {
-  RnnoiseWorkletNode,
-  loadRnnoise,
-} from "@sapphi-red/web-noise-suppressor";
 
 // Vite static asset imports (resolved to URLs at build time)
-import rnnoiseWorkletPath from "@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url";
 import rnnoiseWasmPath from "@sapphi-red/web-noise-suppressor/rnnoise.wasm?url";
 import rnnoiseWasmSimdPath from "@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url";
+import rnnoiseWorkletPath from "@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url";
 
 // Cache WASM binary across instances; invalidate on rejection so transient
 // network errors don't permanently disable noise suppression.
@@ -23,12 +23,18 @@ export class RNNoiseProcessor
   name = "rnnoise-processor";
   processedTrack?: MediaStreamTrack;
 
+  #audioContext: AudioContext | null = null;
   #source: MediaStreamAudioSourceNode | null = null;
   #rnnoiseNode: RnnoiseWorkletNode | null = null;
   #destination: MediaStreamAudioDestinationNode | null = null;
 
   async init(opts: AudioProcessorOptions): Promise<void> {
-    const { track, audioContext } = opts;
+    const { track } = opts;
+    // LiveKit's Track.setMediaStreamTrack() calls processor.restart()
+    // without passing audioContext. Fall back to the cached context from
+    // the initial setProcessor() call so device switches don't break.
+    const audioContext = opts.audioContext ?? this.#audioContext!;
+    this.#audioContext = audioContext;
 
     // Load WASM binary (cached, with SIMD auto-detection)
     if (!wasmBinaryPromise) {
@@ -73,7 +79,9 @@ export class RNNoiseProcessor
     this.#rnnoiseNode?.disconnect();
     this.#source?.disconnect();
 
-    this.processedTrack?.stop();
+    // Don't stop processedTrack here — LiveKit's internalStopProcessor
+    // already stops it before calling destroy(), and stopping it early
+    // can interfere with the sender track transition.
     this.processedTrack = undefined;
 
     this.#source = null;

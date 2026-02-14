@@ -11,8 +11,8 @@ import {
   isScreenShareSupported,
   isSystemAudioCaptureSupported,
 } from "@revolt/rtc/utils";
-import { ScreenShareDialog } from "../ScreenShareDialog";
 import { ElectronScreenPicker } from "../ElectronScreenPicker";
+import { ScreenShareDialog } from "../ScreenShareDialog";
 
 const isElectron =
   typeof window !== "undefined" &&
@@ -84,7 +84,10 @@ export function VoiceCallCardActions(props: {
           const result = await voice.toggleCamera();
           if (!result.success) {
             if (result.error === "permission_denied") {
-              showToast(t`Camera access was denied. Check your browser permissions.`, "error");
+              showToast(
+                t`Camera access was denied. Check your browser permissions.`,
+                "error",
+              );
             } else if (result.error === "no_device") {
               showToast(t`No camera found on this device.`, "error");
             } else {
@@ -133,9 +136,14 @@ export function VoiceCallCardActions(props: {
                 },
         }}
         isDisabled={!voice.videoPermission || !isScreenShareSupported()}
-        aria-label={voice.screenshare() ? t`Stop screen sharing` : t`Start screen sharing`}
+        aria-label={
+          voice.screenshare() ? t`Stop screen sharing` : t`Start screen sharing`
+        }
       >
-        <Show when={voice.screenshare()} fallback={<Symbol>screen_share</Symbol>}>
+        <Show
+          when={voice.screenshare()}
+          fallback={<Symbol>screen_share</Symbol>}
+        >
           <Symbol>stop_screen_share</Symbol>
         </Show>
       </IconButton>
@@ -144,9 +152,7 @@ export function VoiceCallCardActions(props: {
           size={props.size}
           variant={props.showMessages ? "filled" : "tonal"}
           onPress={() => props.onToggleMessages?.()}
-          aria-label={
-            props.showMessages ? t`Hide messages` : t`Show messages`
-          }
+          aria-label={props.showMessages ? t`Hide messages` : t`Show messages`}
         >
           <Symbol>
             {props.showMessages ? "speaker_notes_off" : "speaker_notes"}

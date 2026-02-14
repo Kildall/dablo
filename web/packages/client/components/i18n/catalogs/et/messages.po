@@ -314,6 +314,10 @@ msgstr ""
 msgid "Advanced"
 msgstr "Edasijõudnud"
 
+#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:52
+msgid "Advanced Noise Suppression (RNNoise)"
+msgstr ""
+
 #: components/app/interface/settings/server/roles/ServerRoleOverview.tsx:46
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx:55
 msgid "Affects all roles and users"
@@ -397,7 +401,7 @@ msgstr "Avatar"
 #: src/interface/channels/AgeGate.tsx:77
 #: src/interface/channels/AgeGate.tsx:109
 #: components/modal/modals/MFAFlow.tsx:136
-#: components/auth/src/flows/FlowLogin.tsx:99
+#: components/auth/src/flows/FlowLogin.tsx:100
 #: components/auth/src/flows/FlowCreate.tsx:92
 #: components/auth/src/flows/FlowCheck.tsx:47
 msgid "Back"
@@ -464,11 +468,11 @@ msgstr "Blokeeritud kasutaja"
 msgid "Bot"
 msgstr "Robot"
 
-#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:34
+#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:36
 msgid "Browser Echo Cancellation"
 msgstr ""
 
-#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:25
+#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:27
 msgid "Browser Noise Supression"
 msgstr ""
 
@@ -516,7 +520,7 @@ msgstr ""
 #: components/modal/modals/BanNonMember.tsx:43
 #: components/modal/modals/BanMember.tsx:43
 #: components/modal/modals/AddBot.tsx:87
-#: components/auth/src/flows/FlowLogin.tsx:148
+#: components/auth/src/flows/FlowLogin.tsx:149
 msgid "Cancel"
 msgstr "Tühista"
 
@@ -692,7 +696,7 @@ msgid "Configure one-time password authentication"
 msgstr ""
 
 #: components/modal/modals/MFAFlow.tsx:148
-#: components/auth/src/flows/FlowLogin.tsx:151
+#: components/auth/src/flows/FlowLogin.tsx:152
 msgid "Confirm"
 msgstr "Kinnita"
 
@@ -1625,7 +1629,7 @@ msgstr "Logi välja kõikidest teistest sessioonidest"
 msgid "Log Out Other Sessions"
 msgstr ""
 
-#: components/auth/src/flows/FlowLogin.tsx:103
+#: components/auth/src/flows/FlowLogin.tsx:104
 msgid "Login"
 msgstr "Logi sisse"
 
@@ -1777,6 +1781,10 @@ msgstr ""
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:50
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:68
 msgid "Missing permission"
+msgstr ""
+
+#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:41
+msgid "ML-powered noise filter that removes background sounds like keyboard typing, fans, and ambient noise"
 msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:183
@@ -2027,7 +2035,7 @@ msgstr ""
 msgid "Permissions"
 msgstr "Õigused"
 
-#: components/auth/src/flows/FlowLogin.tsx:119
+#: components/auth/src/flows/FlowLogin.tsx:120
 msgid "Pick a username that you want people to be able to find you by. This can be changed later in your user settings."
 msgstr "Vali kasutajanimi, millega inimesed saavad sind leida. Seda saab hiljem muuta sinu kasutaja seadetest."
 
@@ -2230,7 +2238,7 @@ msgid "Resend"
 msgstr ""
 
 #: components/auth/src/flows/FlowResend.tsx:39
-#: components/auth/src/flows/FlowLogin.tsx:92
+#: components/auth/src/flows/FlowLogin.tsx:93
 msgid "Resend verification"
 msgstr "Saada kinnituskood uuesti"
 
@@ -2242,7 +2250,7 @@ msgid "Reset"
 msgstr "Lähtesta"
 
 #: components/auth/src/flows/FlowReset.tsx:39
-#: components/auth/src/flows/FlowLogin.tsx:87
+#: components/auth/src/flows/FlowLogin.tsx:88
 #: components/auth/src/flows/FlowConfirmReset.tsx:38
 msgid "Reset password"
 msgstr "Muuda parool"
@@ -2494,7 +2502,7 @@ msgstr ""
 msgid "Show send message button"
 msgstr ""
 
-#: components/auth/src/flows/FlowLogin.tsx:79
+#: components/auth/src/flows/FlowLogin.tsx:80
 msgid "Sign into Stoat"
 msgstr ""
 
@@ -2514,11 +2522,11 @@ msgstr ""
 msgid "Something cool about me..."
 msgstr ""
 
-#. placeholder {0}: err.error
 #: components/i18n/errors.ts:62
-msgid "Something is wrong with your request, {0}."
-msgstr ""
+#~ msgid "Something is wrong with your request, {0}."
+#~ msgstr ""
 
+#: components/i18n/errors.ts:126
 #: components/i18n/errors.ts:139
 msgid "Something went wrong! Try again later."
 msgstr ""
@@ -2670,6 +2678,10 @@ msgstr ""
 #. placeholder {0}: file.name
 #: src/interface/channels/text/Composition.tsx:217
 msgid "The file \"{0}\" ({fileSize}) exceeds the maximum size limit of {maxSizeFormatted}."
+msgstr ""
+
+#: components/i18n/errors.ts:62
+msgid "The information you provided is not valid. Please check your input and try again."
 msgstr ""
 
 #: components/app/interface/settings/user/Sync.tsx:44
@@ -2943,7 +2955,7 @@ msgstr ""
 msgid "Voice Channel"
 msgstr "Helikanal"
 
-#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:15
+#: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:17
 msgid "Voice Processing"
 msgstr ""
 
@@ -2977,11 +2989,11 @@ msgid "Webhooks"
 msgstr "Veebihookid"
 
 #: src/interface/Home.tsx:115
-#: components/auth/src/flows/FlowLogin.tsx:126
+#: components/auth/src/flows/FlowLogin.tsx:127
 msgid "Welcome to"
 msgstr "Tere tulemast"
 
-#: components/auth/src/flows/FlowLogin.tsx:80
+#: components/auth/src/flows/FlowLogin.tsx:81
 msgid "Welcome!"
 msgstr "Tere tulemast!"
 

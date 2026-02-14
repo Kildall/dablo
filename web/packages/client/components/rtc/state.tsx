@@ -19,14 +19,14 @@ import {
 } from "livekit-client";
 import { Channel } from "stoat.js";
 
-import { useState } from "@revolt/state";
-import { Voice as VoiceSettings } from "@revolt/state/stores/Voice";
-import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 import {
   NotificationSound,
   NotificationSoundManager,
   useNotificationSounds,
 } from "@revolt/common/sounds";
+import { useState } from "@revolt/state";
+import { Voice as VoiceSettings } from "@revolt/state/stores/Voice";
+import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 
 import { ToastContainer } from "@revolt/ui/components/design";
 
@@ -186,11 +186,16 @@ class Voice {
                 new RNNoiseProcessor(),
               );
             } catch (err) {
-              console.warn("[RNNoise] Failed to initialize noise suppression:", err);
+              console.warn(
+                "[RNNoise] Failed to initialize noise suppression:",
+                err,
+              );
             }
           }
         })
-        .catch((err) => console.warn("[Voice] Error enabling microphone:", err));
+        .catch((err) =>
+          console.warn("[Voice] Error enabling microphone:", err),
+        );
     }
   }
 
@@ -289,9 +294,10 @@ class Voice {
     }
   }
 
-  async toggleScreenshare(
-    options?: { audio?: boolean; sourceId?: string },
-  ): Promise<{ success: boolean; error?: string }> {
+  async toggleScreenshare(options?: {
+    audio?: boolean;
+    sourceId?: string;
+  }): Promise<{ success: boolean; error?: string }> {
     const room = this.room();
     if (!room) return { success: false, error: "not_connected" };
     try {
@@ -342,6 +348,26 @@ class Voice {
         await track.stopProcessor();
       } catch (err) {
         console.warn("[RNNoise] Failed to stop noise suppression:", err);
+        // LiveKit's internalStopProcessor calls applyConstraints() on the
+        // original track after destroying the processor. If that throws
+        // OverconstrainedError, the processor is already gone but the
+        // sender is still pointing at the stopped processedTrack.
+        // Recover by restarting the microphone entirely.
+        if (
+          err instanceof DOMException &&
+          err.name === "OverconstrainedError"
+        ) {
+          try {
+            await room.localParticipant.setMicrophoneEnabled(false);
+            await room.localParticipant.setMicrophoneEnabled(true);
+            this.#setMicrophone(true);
+          } catch (restartErr) {
+            console.warn(
+              "[RNNoise] Mic restart after processor stop failed:",
+              restartErr,
+            );
+          }
+        }
       }
     }
   }

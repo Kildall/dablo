@@ -1,3 +1,4 @@
+import { useState } from "@revolt/state";
 import {
   JSX,
   createContext,
@@ -5,7 +6,6 @@ import {
   onCleanup,
   useContext,
 } from "solid-js";
-import { useState } from "@revolt/state";
 
 /**
  * Available notification sounds.
@@ -57,8 +57,7 @@ export class NotificationSoundManager {
           );
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const arrayBuffer = await response.arrayBuffer();
-          const audioBuffer =
-            await this.#context.decodeAudioData(arrayBuffer);
+          const audioBuffer = await this.#context.decodeAudioData(arrayBuffer);
           this.#buffers.set(sound, audioBuffer);
         } catch (e) {
           console.warn(`Failed to preload notification sound: ${sound}`, e);
@@ -73,9 +72,7 @@ export class NotificationSoundManager {
    */
   setOutputDevice(deviceId: string): void {
     if ("setSinkId" in AudioContext.prototype) {
-      (
-        this.#context as unknown as { setSinkId: (id: string) => Promise<void> }
-      )
+      (this.#context as unknown as { setSinkId: (id: string) => Promise<void> })
         .setSinkId(deviceId)
         .catch(() => {
           // Fallback: browser doesn't support or device unavailable
