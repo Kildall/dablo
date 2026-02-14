@@ -41,6 +41,8 @@ const Container = styled("div", {
 
 const Panel = styled("div", {
   base: {
+    display: "flex",
+    flexDirection: "column",
     overflow: "hidden",
     minHeight: 0,
   },
@@ -51,11 +53,11 @@ const Divider = styled("div", {
     height: "6px",
     width: "100%",
     cursor: "row-resize",
-    backgroundColor: "transparent",
+    backgroundColor: "var(--md-sys-color-outline-variant)",
     transition: "background-color 0.2s ease",
     flexShrink: 0,
     "&:hover": {
-      backgroundColor: "var(--md-sys-color-outline-variant)",
+      backgroundColor: "var(--md-sys-color-outline)",
     },
     "&:active, &[data-dragging='true']": {
       backgroundColor: "var(--md-sys-color-primary)",
