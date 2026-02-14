@@ -1,4 +1,11 @@
-import { type JSX, splitProps, createSignal, onCleanup, Show } from "solid-js";
+import {
+  type JSX,
+  splitProps,
+  createSignal,
+  onCleanup,
+  Switch,
+  Match,
+} from "solid-js";
 import { styled } from "styled-system/jsx";
 
 /**
@@ -82,7 +89,6 @@ export function SplitPanel(props: SplitPanelProps) {
   const [dragRatio, setDragRatio] = createSignal(local.ratio);
 
   let containerRef: HTMLDivElement | undefined;
-  let dividerRef: HTMLDivElement | undefined;
 
   const currentRatio = () => (isDragging() ? dragRatio() : local.ratio);
 
@@ -118,36 +124,37 @@ export function SplitPanel(props: SplitPanelProps) {
 
     document.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("mouseup", handleMouseUp);
+
+    onCleanup(() => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    });
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
+      if (!containerRef) return;
+
+      const containerHeight = containerRef.getBoundingClientRect().height;
       const delta = e.key === "ArrowUp" ? -0.05 : 0.05;
-      const newRatio = Math.max(0, Math.min(1, local.ratio + delta));
+      let newRatio = local.ratio + delta;
+
+      // Clamp by minimum sizes
+      const minTopRatio = minTopPx() / containerHeight;
+      const maxTopRatio = 1 - minBottomPx() / containerHeight;
+      newRatio = Math.max(minTopRatio, Math.min(maxTopRatio, newRatio));
+
       local.onRatioChange(newRatio);
     }
   };
 
-  onCleanup(() => {
-    // Ensure cleanup if component unmounts during drag
-    setIsDragging(false);
-  });
-
   return (
-    <Show when={local.topVisible || local.bottomVisible}>
-      <Container ref={containerRef}>
-        <Show
-          when={local.topVisible && local.bottomVisible}
-          fallback={
-            <Show when={local.topVisible}>
-              <Panel style={{ flex: 1 }}>{local.top}</Panel>
-            </Show>
-          }
-        >
+    <Container ref={containerRef}>
+      <Switch>
+        <Match when={local.topVisible && local.bottomVisible}>
           <Panel style={{ flex: currentRatio() }}>{local.top}</Panel>
           <Divider
-            ref={dividerRef}
             role="separator"
             aria-orientation="horizontal"
             tabindex="0"
@@ -156,11 +163,14 @@ export function SplitPanel(props: SplitPanelProps) {
             onKeyDown={handleKeyDown}
           />
           <Panel style={{ flex: 1 - currentRatio() }}>{local.bottom}</Panel>
-        </Show>
-        <Show when={!local.topVisible && local.bottomVisible}>
+        </Match>
+        <Match when={local.topVisible}>
+          <Panel style={{ flex: 1 }}>{local.top}</Panel>
+        </Match>
+        <Match when={local.bottomVisible}>
           <Panel style={{ flex: 1 }}>{local.bottom}</Panel>
-        </Show>
-      </Container>
-    </Show>
+        </Match>
+      </Switch>
+    </Container>
   );
 }
