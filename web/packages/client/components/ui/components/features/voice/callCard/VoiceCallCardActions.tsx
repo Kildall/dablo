@@ -21,6 +21,10 @@ const isElectron =
 
 export function VoiceCallCardActions(props: {
   size: "xs" | "sm";
+  showVoice?: boolean;
+  onToggleVoice?: () => void;
+  showText?: boolean;
+  onToggleText?: () => void;
 }) {
   const voice = useVoice();
   const { t } = useLingui();
@@ -145,6 +149,26 @@ export function VoiceCallCardActions(props: {
           <Symbol>stop_screen_share</Symbol>
         </Show>
       </IconButton>
+      <Show when={props.onToggleVoice}>
+        <IconButton
+          size={props.size}
+          variant={props.showVoice ? "filled" : "tonal"}
+          onPress={() => props.onToggleVoice?.()}
+          aria-label={props.showVoice ? t`Hide voice panel` : t`Show voice panel`}
+        >
+          <Symbol>{props.showVoice ? "videocam" : "videocam_off"}</Symbol>
+        </IconButton>
+      </Show>
+      <Show when={props.onToggleText}>
+        <IconButton
+          size={props.size}
+          variant={props.showText ? "filled" : "tonal"}
+          onPress={() => props.onToggleText?.()}
+          aria-label={props.showText ? t`Hide text chat` : t`Show text chat`}
+        >
+          <Symbol>{props.showText ? "chat" : "speaker_notes_off"}</Symbol>
+        </IconButton>
+      </Show>
       <Button
         size={props.size}
         variant="_error"

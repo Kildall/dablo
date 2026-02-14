@@ -31,7 +31,6 @@ import {
 import { VoiceCallCardActions } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActions";
 import { Call, Participants } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActiveRoom";
 import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
-import { VoiceCallCardPreview } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardPreview";
 import { VoiceCallCardStatus } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardStatus";
 
 import { ChannelHeader } from "../ChannelHeader";
