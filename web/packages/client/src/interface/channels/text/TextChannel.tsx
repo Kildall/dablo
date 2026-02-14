@@ -31,6 +31,7 @@ import {
 import { VoiceCallCardActions } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActions";
 import { Call, Participants } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActiveRoom";
 import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
+import { VoiceCallCardPreview } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardPreview";
 import { VoiceCallCardStatus } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardStatus";
 
 import { ChannelHeader } from "../ChannelHeader";
@@ -305,14 +306,25 @@ export function TextChannel(props: ChannelPageProps) {
  * Voice section styled component
  */
 const VoiceSection = styled("div", {
-  base: { display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    minHeight: 0,
+    overflow: "hidden",
+  },
 });
 
 /**
  * Text section styled component
  */
 const TextSection = styled("div", {
-  base: { display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden", flexGrow: 1 }
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    minHeight: 0,
+    overflow: "hidden",
+    flex: 1,
+  },
 });
 
 /**
