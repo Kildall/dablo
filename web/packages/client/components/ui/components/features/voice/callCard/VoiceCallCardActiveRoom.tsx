@@ -455,14 +455,16 @@ function ScreenshareTile(props: { onFocus: (id: string) => void; compact?: boole
         manageSubscription={true}
       />
 
-      <Overlay showOnHover>
-        <OverlayInner>
-          <OverflowingText>{user().username}</OverflowingText>
-          <Show when={isMuted()}>
-            <Symbol size={18}>no_sound</Symbol>
-          </Show>
-        </OverlayInner>
-      </Overlay>
+      <Show when={!props.compact}>
+        <Overlay showOnHover>
+          <OverlayInner>
+            <OverflowingText>{user().username}</OverflowingText>
+            <Show when={isMuted()}>
+              <Symbol size={18}>no_sound</Symbol>
+            </Show>
+          </OverlayInner>
+        </Overlay>
+      </Show>
     </div>
   );
 }
