@@ -147,7 +147,7 @@ const ParticipantSection = styled("div", {
   },
 });
 
-const Call = styled("div", {
+export const Call = styled("div", {
   base: {
     flexGrow: 1,
     minHeight: 0,
@@ -161,7 +161,7 @@ const Call = styled("div", {
 /**
  * Show a grid of participants or a focused view
  */
-function Participants(props: {
+export function Participants(props: {
   focusedTrackId: string | null;
   onFocus: (id: string | null) => void;
 }) {
@@ -232,7 +232,7 @@ const ResizeHandle = styled("div", {
   },
 });
 
-const Grid = styled("div", {
+export const Grid = styled("div", {
   base: {
     display: "grid",
     gap: "var(--gap-md)",
