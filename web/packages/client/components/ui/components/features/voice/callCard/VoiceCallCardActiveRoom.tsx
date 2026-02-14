@@ -254,7 +254,7 @@ export function Participants(props: {
             style={{
               ...(gridLayout()
                 ? {
-                    "grid-template-columns": `repeat(${gridLayout()!.columns}, 1fr)`,
+                    "grid-template-columns": `repeat(${gridLayout()!.columns}, ${gridLayout()!.compact ? "1fr" : "minmax(0, 480px)"})`,
                   }
                 : {}),
               "min-height": "unset",
