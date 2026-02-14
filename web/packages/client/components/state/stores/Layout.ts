@@ -12,6 +12,8 @@ export enum LAYOUT_SECTIONS {
   MEMBER_SIDEBAR = "MEMBER_SIDEBAR",
   MENTION_REPLY = "MENTION_REPLY",
   MATURE = "nsfw",
+  VOICE_PANEL = "VOICE_PANEL",
+  TEXT_PANEL = "TEXT_PANEL",
 }
 
 export interface TypeLayout {
@@ -36,6 +38,11 @@ export interface TypeLayout {
    * Only the contrary is ever stored
    */
   openSections: Record<string, boolean>;
+
+  /**
+   * Panel sizes in pixels
+   */
+  panelSizes: Record<string, number>;
 }
 
 /**
@@ -68,6 +75,7 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
         discover: "/discover/servers",
       },
       openSections: {},
+      panelSizes: {},
     };
   }
 
@@ -93,6 +101,14 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       for (const section of Object.keys(input.openSections)) {
         if (typeof input.openSections[section] === "boolean") {
           layout.openSections[section] = input.openSections[section];
+        }
+      }
+    }
+
+    if (typeof input.panelSizes === "object") {
+      for (const id of Object.keys(input.panelSizes)) {
+        if (typeof input.panelSizes[id] === "number") {
+          layout.panelSizes[id] = input.panelSizes[id];
         }
       }
     }
@@ -168,5 +184,24 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       !this.getSectionState(id, defaultValue),
       defaultValue,
     );
+  }
+
+  /**
+   * Get panel size
+   * @param id Panel ID
+   * @param defaultValue Default size value
+   * @returns Panel size in pixels
+   */
+  getPanelSize(id: string, defaultValue: number): number {
+    return this.get().panelSizes?.[id] ?? defaultValue;
+  }
+
+  /**
+   * Set panel size
+   * @param id Panel ID
+   * @param value Size value in pixels
+   */
+  setPanelSize(id: string, value: number): void {
+    this.set("panelSizes", id, value);
   }
 }
