@@ -1,5 +1,6 @@
 import { Trans } from "@lingui-solid/solid/macro";
 
+import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { CategoryButton, Checkbox, Column, Text } from "@revolt/ui";
 
@@ -8,6 +9,7 @@ import { CategoryButton, Checkbox, Column, Text } from "@revolt/ui";
  */
 export function VoiceProcessingOptions() {
   const state = useState();
+  const voice = useVoice();
 
   return (
     <Column>
@@ -32,6 +34,22 @@ export function VoiceProcessingOptions() {
           }
         >
           <Trans>Browser Echo Cancellation</Trans>
+        </CategoryButton>
+        <CategoryButton
+          icon="blank"
+          description={
+            <Trans>
+              ML-powered noise filter that removes background sounds like
+              keyboard typing, fans, and ambient noise
+            </Trans>
+          }
+          action={<Checkbox checked={state.voice.rnnoiseEnabled} />}
+          onClick={() => {
+            state.voice.rnnoiseEnabled = !state.voice.rnnoiseEnabled;
+            voice.toggleRNNoise();
+          }}
+        >
+          <Trans>Advanced Noise Suppression (RNNoise)</Trans>
         </CategoryButton>
       </CategoryButton.Group>
     </Column>

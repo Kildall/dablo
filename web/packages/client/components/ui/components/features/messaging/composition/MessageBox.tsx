@@ -210,9 +210,7 @@ export function MessageBox(props: Props) {
                 onPreviousContext={props.onEditLastMessage}
                 autoCompleteSearchSpace={props.autoCompleteSearchSpace}
               />
-              <Show when={props.sendingAllowed}>
-                {props.actionsEnd}
-              </Show>
+              <Show when={props.sendingAllowed}>{props.actionsEnd}</Show>
             </>
           }
         >

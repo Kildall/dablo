@@ -47,6 +47,6 @@ export { Switch } from "./Switch";
 export { Text, typography } from "./Text";
 export { TextEditor } from "./TextEditor";
 export { TextField } from "./TextField";
-export { showToast, ToastContainer } from "./Toast";
+export { ToastContainer, showToast } from "./Toast";
 export { Unreads } from "./Unreads";
 export { UserStatus } from "./UserStatus";
