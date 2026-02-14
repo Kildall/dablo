@@ -1233,8 +1233,8 @@ msgstr "Failed to process the image you provided."
 msgid "Failed to send"
 msgstr "Failed to send"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:190
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:205
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:166
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:181
 msgid "Failed to start screen sharing."
 msgstr "Failed to start screen sharing."
 
@@ -1399,12 +1399,12 @@ msgstr "Here is your new invite code: <0>{0}</0>"
 #~ msgstr "Hide messages"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:165
-msgid "Hide text chat"
-msgstr "Hide text chat"
+#~ msgid "Hide text chat"
+#~ msgstr "Hide text chat"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:153
-msgid "Hide voice panel"
-msgstr "Hide voice panel"
+#~ msgid "Hide voice panel"
+#~ msgstr "Hide voice panel"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:172
 msgid "High Contrast"
@@ -2329,7 +2329,7 @@ msgstr "Saved Notes"
 msgid "Scams or fraud"
 msgstr "Scams or fraud"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:188
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:164
 msgid "Screen sharing was cancelled or denied."
 msgstr "Screen sharing was cancelled or denied."
 
@@ -2511,12 +2511,12 @@ msgid "Show send message button"
 msgstr "Show send message button"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:165
-msgid "Show text chat"
-msgstr "Show text chat"
+#~ msgid "Show text chat"
+#~ msgstr "Show text chat"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:153
-msgid "Show voice panel"
-msgstr "Show voice panel"
+#~ msgid "Show voice panel"
+#~ msgstr "Show voice panel"
 
 #: components/auth/src/flows/FlowLogin.tsx:80
 msgid "Sign into Stoat"
