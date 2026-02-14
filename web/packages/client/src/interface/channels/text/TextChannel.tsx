@@ -185,16 +185,56 @@ export function TextChannel(props: ChannelPageProps) {
       </Header>
       <Content>
         <main class={main()}>
-          <Switch>
+          <Switch
+            fallback={
+              <>
+                <BelowFloatingHeader>
+                  <div>
+                    <NewMessages
+                      lastId={lastId}
+                      jumpBack={() => navigate(lastId()!)}
+                      dismiss={() => setLastId()}
+                    />
+                  </div>
+                </BelowFloatingHeader>
+                <Messages
+                  channel={props.channel}
+                  limit={150}
+                  lastReadId={lastId}
+                  pendingMessages={(pendingProps) => (
+                    <DraftMessages
+                      channel={props.channel}
+                      tail={pendingProps.tail}
+                      sentIds={pendingProps.ids}
+                    />
+                  )}
+                  typingIndicator={
+                    <TypingIndicator
+                      users={props.channel.typing}
+                      ownId={client().user!.id}
+                    />
+                  }
+                  highlightedMessageId={highlightMessageId}
+                  clearHighlightedMessage={() => navigate(".")}
+                  atEndRef={(ref) => (atEndRef = ref)}
+                  jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+                />
+                <MessageComposition
+                  channel={props.channel}
+                  onMessageSend={() => jumpToBottomRef?.()}
+                />
+              </>
+            }
+          >
             <Match when={props.channel.isVoice && isInCallHere()}>
               <VoiceChannelCallCardMount channel={props.channel} />
               <SplitPanel
+                topVisible={showVoicePanel()}
+                bottomVisible={showTextPanel()}
                 ratio={splitRatio()}
                 onRatioChange={(r) =>
                   state.layout.setPanelSize("VOICE_TEXT_DIVIDER", r)
                 }
-                topVisible={showVoicePanel()}
-                bottomVisible={showTextPanel()}
                 top={
                   <VoiceSection>
                     <Call>
@@ -259,43 +299,6 @@ export function TextChannel(props: ChannelPageProps) {
             </Match>
             <Match when={props.channel.isVoice && !isInCallHere()}>
               <VoiceChannelCallCardMount channel={props.channel} />
-              <Messages
-                channel={props.channel}
-                limit={150}
-                lastReadId={lastId}
-                pendingMessages={(pendingProps) => (
-                  <DraftMessages
-                    channel={props.channel}
-                    tail={pendingProps.tail}
-                    sentIds={pendingProps.ids}
-                  />
-                )}
-                typingIndicator={
-                  <TypingIndicator
-                    users={props.channel.typing}
-                    ownId={client().user!.id}
-                  />
-                }
-                highlightedMessageId={highlightMessageId}
-                clearHighlightedMessage={() => navigate(".")}
-                atEndRef={(ref) => (atEndRef = ref)}
-                jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-              />
-              <MessageComposition
-                channel={props.channel}
-                onMessageSend={() => jumpToBottomRef?.()}
-              />
-            </Match>
-            <Match when={!props.channel.isVoice}>
-              <BelowFloatingHeader>
-                <div>
-                  <NewMessages
-                    lastId={lastId}
-                    jumpBack={() => navigate(lastId()!)}
-                    dismiss={() => setLastId()}
-                  />
-                </div>
-              </BelowFloatingHeader>
               <Messages
                 channel={props.channel}
                 limit={150}
