@@ -1,10 +1,14 @@
 use iso8601_timestamp::Timestamp;
+use once_cell::sync::Lazy;
+use regex::Regex;
 use revolt_database::{Database, InviteClaim, RegistrationInvite};
 use revolt_result::{create_error, Result};
 use rocket::serde::json::Json;
 use rocket::State;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+
+static RE_INVITE_CODE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[a-zA-Z0-9_-]{3,64}$").unwrap());
 
 static SAFE_ALPHABET: [char; 55] = [
     '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L',
@@ -103,8 +107,7 @@ pub async fn create_registration_invite(
     // Determine the invite code
     let code = if let Some(custom_code) = data.code {
         // Validate custom code format
-        let code_regex = regex::Regex::new(r"^[a-zA-Z0-9_-]{3,64}$").unwrap();
-        if !code_regex.is_match(&custom_code) {
+        if !RE_INVITE_CODE.is_match(&custom_code) {
             return Err(create_error!(InvalidProperty));
         }
 
