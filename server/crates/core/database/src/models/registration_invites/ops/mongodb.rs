@@ -1,4 +1,4 @@
-use bson::doc;
+use bson::{doc, to_bson};
 use iso8601_timestamp::Timestamp;
 use revolt_result::Result;
 
@@ -66,7 +66,7 @@ impl AbstractRegistrationInvites for MongoDb {
                     "$push": {
                         "claims": {
                             "user_id": user_id,
-                            "claimed_at": Timestamp::now_utc()
+                            "claimed_at": to_bson(&Timestamp::now_utc()).unwrap()
                         }
                     }
                 },
