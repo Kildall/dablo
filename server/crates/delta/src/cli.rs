@@ -1,6 +1,9 @@
 use clap::Subcommand;
 use revolt_database::Database;
 
+#[cfg(feature = "mongodb")]
+use mongodb::bson::doc;
+
 #[derive(Subcommand)]
 pub enum AdminCommand {
     /// User management commands
@@ -58,17 +61,138 @@ pub async fn handle_admin_command(db: Database, command: AdminCommand) {
     }
 }
 
-async fn handle_user_command(_db: Database, command: UserCommand) {
+async fn handle_user_command(db: Database, command: UserCommand) {
     match command {
         UserCommand::Promote { user_id } => {
-            println!("Promote user {} - Not yet implemented", user_id);
+            match promote_user(&db, &user_id).await {
+                Ok(()) => println!("Successfully promoted user {} to admin", user_id),
+                Err(e) => eprintln!("Error promoting user: {}", e),
+            }
         }
         UserCommand::Demote { user_id } => {
-            println!("Demote user {} - Not yet implemented", user_id);
+            match demote_user(&db, &user_id).await {
+                Ok(()) => println!("Successfully demoted user {} from admin", user_id),
+                Err(e) => eprintln!("Error demoting user: {}", e),
+            }
         }
         UserCommand::ListAdmins => {
-            println!("List admins - Not yet implemented");
+            match list_admin_users(&db).await {
+                Ok(()) => {},
+                Err(e) => eprintln!("Error listing admin users: {}", e),
+            }
         }
+    }
+}
+
+async fn promote_user(db: &Database, user_id: &str) -> revolt_result::Result<()> {
+    use revolt_database::PartialUser;
+
+    // Fetch the user to verify they exist
+    let user = db.fetch_user(user_id).await?;
+
+    if user.privileged {
+        println!("User {} is already an admin", user_id);
+        return Ok(());
+    }
+
+    // Update the user to set privileged = true
+    db.update_user(
+        user_id,
+        &PartialUser {
+            privileged: Some(true),
+            ..Default::default()
+        },
+        vec![],
+    )
+    .await
+}
+
+async fn demote_user(db: &Database, user_id: &str) -> revolt_result::Result<()> {
+    use revolt_database::PartialUser;
+
+    // Fetch the user to verify they exist
+    let user = db.fetch_user(user_id).await?;
+
+    if !user.privileged {
+        println!("User {} is not an admin", user_id);
+        return Ok(());
+    }
+
+    // Update the user to set privileged = false
+    db.update_user(
+        user_id,
+        &PartialUser {
+            privileged: Some(false),
+            ..Default::default()
+        },
+        vec![],
+    )
+    .await
+}
+
+async fn list_admin_users(db: &Database) -> revolt_result::Result<()> {
+    #[cfg(feature = "mongodb")]
+    {
+        use futures::StreamExt;
+
+        // We need to directly query MongoDB since there's no AbstractUsers method for this
+        match db {
+            revolt_database::Database::MongoDb(mongo) => {
+                #[derive(serde::Deserialize)]
+                struct AdminUser {
+                    #[serde(rename = "_id")]
+                    id: String,
+                    username: String,
+                    #[serde(default)]
+                    display_name: Option<String>,
+                }
+
+                let users: Vec<AdminUser> = mongo
+                    .col::<AdminUser>("users")
+                    .find(doc! {
+                        "privileged": true
+                    })
+                    .await
+                    .map_err(|_| revolt_result::create_error!(DatabaseError {
+                        operation: "find".to_string()
+                    }))?
+                    .filter_map(|result| async move { result.ok() })
+                    .collect()
+                    .await;
+
+                if users.is_empty() {
+                    println!("No admin users found");
+                    return Ok(());
+                }
+
+                // Print header
+                println!("{:<26} {:<20} {}", "ID", "Username", "Display Name");
+                println!("{}", "-".repeat(70));
+
+                // Print each admin user
+                for user in users {
+                    println!(
+                        "{:<26} {:<20} {}",
+                        user.id,
+                        user.username,
+                        user.display_name.unwrap_or_else(|| String::from("-"))
+                    );
+                }
+
+                Ok(())
+            }
+            revolt_database::Database::Reference(_) => {
+                // For reference DB, we'll need to manually filter
+                // This is not ideal but works for testing
+                Err(revolt_result::create_error!(InternalError))
+            }
+        }
+    }
+
+    #[cfg(not(feature = "mongodb"))]
+    {
+        let _ = db; // Suppress unused variable warning
+        Err(revolt_result::create_error!(InternalError))
     }
 }
 
