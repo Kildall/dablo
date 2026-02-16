@@ -1,3 +1,5 @@
+import { JSX } from "solid-js";
+
 import { useLingui } from "@lingui-solid/solid/macro";
 import { API } from "stoat.js";
 
@@ -7,8 +9,20 @@ import { API } from "stoat.js";
 export function useError() {
   const { t } = useLingui();
 
-  return (error: unknown) => {
-    // TODO: HTTP errors
+  return (error: unknown): string | JSX.Element => {
+    // Handle native Error objects from fetch failures
+    if (error instanceof Error && !("type" in error)) {
+      return t`Could not connect to the server. Please check your connection and try again.`;
+    }
+
+    // Parse raw JSON strings thrown by stoat-api
+    if (typeof error === "string") {
+      try {
+        error = JSON.parse(error);
+      } catch {
+        return t`Could not connect to the server. Please check your connection and try again.`;
+      }
+    }
 
     // handle Revolt API errors
     if (
@@ -59,7 +73,28 @@ export function useError() {
         case "EmptyMessage":
           return t`This message is empty and has not been sent.`;
         case "FailedValidation":
-          return t`The information you provided is not valid. Please check your input and try again.`;
+          switch (err.error) {
+            case "CaptchaFailed":
+              return t`Captcha verification failed. Please try again.`;
+            case "BlockedByShield":
+              return t`This request was blocked for security reasons. Please try again later.`;
+            case "Blacklisted":
+              return t`This email address is not allowed. Please use a different email.`;
+            case "InvalidEmail":
+              return t`Please enter a valid email address.`;
+            case "ShortPassword":
+              return t`Your password is too short. Please use at least 8 characters.`;
+            case "CompromisedPassword":
+              return t`This password has appeared in a data breach. Please choose a different password.`;
+            case "PasswordCheckFailed":
+              return t`There was a problem verifying your password. Please try a different password.`;
+            case "EmailFailed":
+              return t`We couldn't send the verification email. Please try again later.`;
+            case "AccountCreationFailed":
+              return t`Could not create your account. Please try again later.`;
+            default:
+              return t`The information you provided is not valid. Please check your input and try again.`;
+          }
         case "FeatureDisabled":
           return t`This feature is currently disabled.`;
         case "FileTypeNotAllowed":
@@ -124,6 +159,47 @@ export function useError() {
         case "UnknownUser":
         case "VosoUnavailable":
           return t`Something went wrong! Try again later.`;
+      }
+
+      // Authifier-specific errors (not in API.Error union)
+      switch ((error as { type: string }).type) {
+        case "UnverifiedAccount":
+          return (
+            <>
+              {t`Your email address has not been verified.`}{" "}
+              <a href="/login/resend">{t`Resend verification`}</a>
+            </>
+          ) as unknown as string;
+        case "LockedOut":
+          return t`Too many failed attempts. Please wait a few minutes and try again.`;
+        case "CompromisedPassword":
+          return t`This password has appeared in a data breach. Please choose a different password.`;
+        case "ShortPassword":
+          return t`Your password is too short. Please use at least 8 characters.`;
+        case "InvalidInvite":
+          return t`This invite code is invalid or has expired.`;
+        case "MissingInvite":
+          return t`An invite code is required to create an account.`;
+        case "CaptchaFailed":
+          return t`Captcha verification failed. Please try again.`;
+        case "BlockedByShield":
+          return t`This request was blocked for security reasons. Please try again later.`;
+        case "Blacklisted":
+          return t`This email address is not allowed. Please use a different email.`;
+        case "DisallowedContactSupport":
+          return t`This email address is not allowed. Please use a different email.`;
+        case "IncorrectData":
+          return t`The information you provided is not valid. Please check your input and try again.`;
+        case "TotpAlreadyEnabled":
+          return t`Two-factor authentication is already enabled on this account.`;
+        case "DisallowedMFAMethod":
+          return t`This authentication method is not allowed.`;
+        case "InvalidToken":
+          return t`Your verification token is invalid or has expired.`;
+        case "EmailFailed":
+          return t`We couldn't send the verification email. Please try again later.`;
+        case "OperationFailed":
+          return t`Something went wrong on our end. Please try again later.`;
       }
     }
 
