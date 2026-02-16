@@ -80,7 +80,7 @@ const CallArea = styled("div", {
   base: {
     display: "flex",
     flexDirection: "row",
-    flexGrow: 1,
+    flex: 1,
     minHeight: 0,
   },
 });
@@ -89,7 +89,7 @@ const ParticipantSection = styled("div", {
   base: {
     display: "flex",
     flexDirection: "column",
-    flexGrow: 1,
+    flex: 1,
     minWidth: 0,
     minHeight: 0,
     gap: "var(--gap-md)",
@@ -98,7 +98,7 @@ const ParticipantSection = styled("div", {
 
 export const Call = styled("div", {
   base: {
-    flexGrow: 1,
+    flex: 1,
     minHeight: 0,
     minWidth: 0,
     overflow: "hidden",
@@ -153,6 +153,9 @@ export function Participants(props: {
   const gridLayout = (): {
     columns: number;
     rows: number;
+    tileWidth: number;
+    tileHeight: number;
+    hideOverlay: boolean;
     compact: boolean;
   } | null => {
     const { width, height } = containerSize();
@@ -161,7 +164,10 @@ export function Participants(props: {
       return null;
     }
 
-    const COMPACT_THRESHOLD = 100;
+    const OVERLAY_HEIGHT_THRESHOLD = 120;
+    const COMPACT_WIDTH_THRESHOLD = 100;
+    const COMPACT_HEIGHT_THRESHOLD = 80;
+    const MAX_TILE_WIDTH = 480;
     const gap = 8;
     const padding = 8;
     const availWidth = width - padding * 2;
@@ -171,12 +177,13 @@ export function Participants(props: {
     let bestTileArea = 0;
 
     for (let cols = 1; cols <= participantCount; cols++) {
-      const tileWidth = (availWidth - (cols - 1) * gap) / cols;
+      let tileWidth = (availWidth - (cols - 1) * gap) / cols;
       if (tileWidth <= 0) break;
 
+      tileWidth = Math.min(tileWidth, MAX_TILE_WIDTH);
+
       const rows = Math.ceil(participantCount / cols);
-      const tileHeight =
-        tileWidth < COMPACT_THRESHOLD ? tileWidth : tileWidth * (9 / 16);
+      const tileHeight = tileWidth * (9 / 16);
       const totalGridHeight = rows * tileHeight + (rows - 1) * gap;
 
       let effectiveTileWidth = tileWidth;
@@ -196,45 +203,47 @@ export function Participants(props: {
       }
     }
 
-    const finalTileWidth = (availWidth - (bestCols - 1) * gap) / bestCols;
+    let finalTileWidth = (availWidth - (bestCols - 1) * gap) / bestCols;
+    finalTileWidth = Math.min(finalTileWidth, MAX_TILE_WIDTH);
     const finalRows = Math.ceil(participantCount / bestCols);
-    const finalTileHeight =
-      finalTileWidth < COMPACT_THRESHOLD
-        ? finalTileWidth
-        : finalTileWidth * (9 / 16);
+    const finalTileHeight = finalTileWidth * (9 / 16);
     const totalHeight = finalRows * finalTileHeight + (finalRows - 1) * gap;
 
-    let scaledFinalTileWidth = finalTileWidth;
+    let tw = finalTileWidth;
+    let th = finalTileHeight;
     if (totalHeight > availHeight) {
       const scale = availHeight / totalHeight;
-      scaledFinalTileWidth = finalTileWidth * scale;
+      tw = finalTileWidth * scale;
+      th = finalTileHeight * scale;
     }
 
-    const compact = scaledFinalTileWidth < COMPACT_THRESHOLD;
+    const hideOverlay = th < OVERLAY_HEIGHT_THRESHOLD;
+    const compact =
+      tw < COMPACT_WIDTH_THRESHOLD || th < COMPACT_HEIGHT_THRESHOLD;
 
-    return { columns: bestCols, rows: finalRows, compact };
+    return { columns: bestCols, rows: finalRows, tileWidth: tw, tileHeight: th, hideOverlay, compact };
   };
 
   return (
-    <Show
-      when={!focusedTrack()}
-      fallback={
-        <FocusedView
-          track={focusedTrack()!}
-          onClose={() => props.onFocus(null)}
-        />
-      }
+    <div
+      ref={measureRef}
+      style={{ width: "100%", height: "100%", overflow: "hidden" }}
     >
-      <div
-        ref={measureRef}
-        style={{ width: "100%", height: "100%", overflow: "hidden" }}
+      <Show
+        when={!focusedTrack()}
+        fallback={
+          <FocusedView
+            track={focusedTrack()!}
+            onClose={() => props.onFocus(null)}
+          />
+        }
       >
         <Grid
           style={{
             ...(gridLayout()
               ? {
-                  "grid-template-columns": `repeat(${gridLayout()!.columns}, ${gridLayout()!.compact ? "1fr" : "minmax(0, 480px)"})`,
-                  "grid-template-rows": `repeat(${gridLayout()!.rows}, 1fr)`,
+                  "grid-template-columns": `repeat(${gridLayout()!.columns}, ${gridLayout()!.tileWidth}px)`,
+                  "grid-template-rows": `repeat(${gridLayout()!.rows}, ${gridLayout()!.tileHeight}px)`,
                 }
               : {}),
             "min-height": "unset",
@@ -245,12 +254,13 @@ export function Participants(props: {
               <ParticipantTile
                 onFocus={(id) => props.onFocus(id)}
                 compact={gridLayout()?.compact ?? false}
+                hideOverlay={gridLayout()?.hideOverlay ?? false}
               />
             )}
           </TrackLoop>
         </Grid>
-      </div>
-    </Show>
+      </Show>
+    </div>
   );
 }
 
@@ -259,8 +269,11 @@ export const Grid = styled("div", {
     display: "grid",
     gap: "var(--gap-md)",
     padding: "var(--gap-md)",
+    height: "100%",
     alignContent: "center",
+    alignItems: "center",
     justifyContent: "center",
+    justifyItems: "center",
   },
 });
 
@@ -270,15 +283,16 @@ export const Grid = styled("div", {
 function ParticipantTile(props: {
   onFocus: (id: string) => void;
   compact?: boolean;
+  hideOverlay?: boolean;
 }) {
   const track = useTrackRefContext();
 
   return (
     <Switch
-      fallback={<UserTile onFocus={props.onFocus} compact={props.compact} />}
+      fallback={<UserTile onFocus={props.onFocus} compact={props.compact} hideOverlay={props.hideOverlay} />}
     >
       <Match when={track.source === Track.Source.ScreenShare}>
-        <ScreenshareTile onFocus={props.onFocus} compact={props.compact} />
+        <ScreenshareTile onFocus={props.onFocus} compact={props.compact} hideOverlay={props.hideOverlay} />
       </Match>
     </Switch>
   );
@@ -287,7 +301,7 @@ function ParticipantTile(props: {
 /**
  * Shown when the track source is a camera or placeholder
  */
-function UserTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
+function UserTile(props: { onFocus: (id: string) => void; compact?: boolean; hideOverlay?: boolean }) {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
 
@@ -354,7 +368,7 @@ function UserTile(props: { onFocus: (id: string) => void; compact?: boolean }) {
         </Match>
       </Switch>
 
-      <Show when={!props.compact}>
+      <Show when={!props.hideOverlay}>
         <Overlay>
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
@@ -403,6 +417,7 @@ const AvatarOnly = styled("div", {
 function ScreenshareTile(props: {
   onFocus: (id: string) => void;
   compact?: boolean;
+  hideOverlay?: boolean;
 }) {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
@@ -427,7 +442,7 @@ function ScreenshareTile(props: {
         manageSubscription={true}
       />
 
-      <Show when={!props.compact}>
+      <Show when={!props.hideOverlay}>
         <Overlay showOnHover>
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
@@ -452,9 +467,24 @@ function FocusedView(props: {
   const user = useUser(participant().identity);
 
   const hasVideo = () => isTrackReference(props.track);
+  const isScreenshare = () =>
+    props.track.source === Track.Source.ScreenShare;
+
+  let containerRef!: HTMLDivElement;
+
+  function handleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      containerRef.requestFullscreen();
+    }
+  }
 
   return (
-    <FocusedContainer class="group">
+    <FocusedContainer
+      ref={containerRef}
+      onClick={props.onClose}
+    >
       <Show
         when={hasVideo()}
         fallback={
@@ -479,22 +509,18 @@ function FocusedView(props: {
         />
       </Show>
 
-      <FocusedOverlay>
-        <FocusedOverlayTop>
+      <Show when={isScreenshare()}>
+        <FocusedActions onClick={(e: MouseEvent) => e.stopPropagation()}>
           <IconButton
             size="sm"
             variant="tonal"
-            onPress={props.onClose}
-            aria-label="Close focused view"
+            onPress={handleFullscreen}
+            aria-label="Toggle fullscreen"
           >
-            <Symbol>close_fullscreen</Symbol>
+            <Symbol>fullscreen</Symbol>
           </IconButton>
-        </FocusedOverlayTop>
-
-        <FocusedOverlayBottom>
-          <OverflowingText>{user().username}</OverflowingText>
-        </FocusedOverlayBottom>
-      </FocusedOverlay>
+        </FocusedActions>
+      </Show>
     </FocusedContainer>
   );
 }
@@ -504,6 +530,7 @@ const FocusedContainer = styled("div", {
     position: "relative",
     width: "100%",
     height: "100%",
+    cursor: "pointer",
 
     display: "grid",
     placeItems: "center",
@@ -523,50 +550,18 @@ const FocusedAvatarFallback = styled("div", {
   },
 });
 
-const FocusedOverlay = styled("div", {
+const FocusedActions = styled("div", {
   base: {
     position: "absolute",
-    inset: 0,
-
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "space-between",
-
-    opacity: 0,
-    transition: "var(--transitions-fast) opacity",
-
-    _groupHover: {
-      opacity: 1,
-    },
-  },
-});
-
-const FocusedOverlayTop = styled("div", {
-  base: {
-    display: "flex",
-    justifyContent: "flex-end",
+    top: 0,
+    right: 0,
     padding: "var(--gap-md)",
-
-    background: "linear-gradient(to bottom, #0006, transparent)",
-  },
-});
-
-const FocusedOverlayBottom = styled("div", {
-  base: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "var(--gap-md) var(--gap-lg)",
-
-    color: "var(--md-sys-color-on-surface)",
-    background: "linear-gradient(to top, #0006, transparent)",
   },
 });
 
 const tile = cva({
   base: {
     display: "grid",
-    aspectRatio: "16/9",
     cursor: "pointer",
     transition: ".3s ease all",
     borderRadius: "var(--borderRadius-lg)",
@@ -581,6 +576,8 @@ const tile = cva({
     outlineColor: "transparent",
     minHeight: 0,
     minWidth: 0,
+    width: "100%",
+    height: "100%",
   },
   variants: {
     speaking: {
@@ -591,6 +588,10 @@ const tile = cva({
     compact: {
       true: {
         aspectRatio: "1/1",
+        width: "auto",
+        height: "100%",
+        maxWidth: "100%",
+        justifySelf: "center",
         borderRadius: "var(--borderRadius-full)",
       },
     },
