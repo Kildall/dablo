@@ -101,9 +101,7 @@ export const Call = styled("div", {
     flexGrow: 1,
     minHeight: 0,
     minWidth: 0,
-    overflowY: "auto",
-    scrollbarColor: "var(--md-sys-color-primary) transparent",
-    scrollbarWidth: "thin",
+    overflow: "hidden",
   },
 });
 
@@ -113,7 +111,6 @@ export const Call = styled("div", {
 export function Participants(props: {
   focusedTrackId: string | null;
   onFocus: (id: string | null) => void;
-  clipped?: boolean;
 }) {
   const tracks = useTracks(
     [
@@ -139,7 +136,6 @@ export function Participants(props: {
   });
 
   createEffect(() => {
-    if (!props.clipped) return;
     const el = measureRef;
     if (!el) return;
     const observer = new ResizeObserver((entries) => {
@@ -151,80 +147,73 @@ export function Participants(props: {
   });
 
   /**
-   * Calculate optimal grid layout for clipped mode.
-   * Finds the column count that maximizes visible tiles.
+   * Calculate optimal grid layout to fit all participants.
+   * Finds the column count that maximizes tile area while showing all participants.
    */
   const gridLayout = (): {
     columns: number;
-    maxVisible: number;
-    overflow: number;
+    rows: number;
     compact: boolean;
   } | null => {
-    if (!props.clipped) return null;
-
     const { width, height } = containerSize();
-    const count = tracks().length;
-    if (width === 0 || height === 0 || count === 0) return null;
+    const participantCount = tracks().length;
+    if (width === 0 || height === 0 || participantCount === 0) {
+      return { columns: 1, rows: 0, compact: false };
+    }
 
     const COMPACT_THRESHOLD = 100;
-    const MIN_TILE_WIDTH = 48;
-
     const gap = 8;
     const padding = 8;
     const availWidth = width - padding * 2;
     const availHeight = height - padding * 2;
 
     let bestCols = 1;
-    let bestVisible = 1;
+    let bestTileArea = 0;
 
-    for (let cols = 1; cols <= count; cols++) {
+    for (let cols = 1; cols <= participantCount; cols++) {
       const tileWidth = (availWidth - (cols - 1) * gap) / cols;
-      if (tileWidth < MIN_TILE_WIDTH) break;
+      if (tileWidth <= 0) break;
 
+      const rows = Math.ceil(participantCount / cols);
       const tileHeight =
         tileWidth < COMPACT_THRESHOLD ? tileWidth : tileWidth * (9 / 16);
-      const rows = Math.max(
-        1,
-        Math.floor((availHeight + gap) / (tileHeight + gap)),
-      );
-      const visible = Math.min(count, cols * rows);
+      const totalGridHeight = rows * tileHeight + (rows - 1) * gap;
 
-      if (
-        visible > bestVisible ||
-        (visible === bestVisible && cols < bestCols)
-      ) {
+      let effectiveTileWidth = tileWidth;
+      let effectiveTileHeight = tileHeight;
+
+      if (totalGridHeight > availHeight) {
+        const scale = availHeight / totalGridHeight;
+        effectiveTileWidth = tileWidth * scale;
+        effectiveTileHeight = tileHeight * scale;
+      }
+
+      const tileArea = effectiveTileWidth * effectiveTileHeight;
+
+      if (tileArea > bestTileArea) {
+        bestTileArea = tileArea;
         bestCols = cols;
-        bestVisible = visible;
       }
     }
 
     const finalTileWidth = (availWidth - (bestCols - 1) * gap) / bestCols;
-    const compact = finalTileWidth < COMPACT_THRESHOLD;
+    const finalRows = Math.ceil(participantCount / bestCols);
+    let finalTileHeight =
+      finalTileWidth < COMPACT_THRESHOLD
+        ? finalTileWidth
+        : finalTileWidth * (9 / 16);
+    const totalHeight = finalRows * finalTileHeight + (finalRows - 1) * gap;
 
-    if (bestVisible >= count) {
-      return { columns: bestCols, maxVisible: count, overflow: 0, compact };
+    let scaledFinalTileWidth = finalTileWidth;
+    if (totalHeight > availHeight) {
+      const scale = availHeight / totalHeight;
+      scaledFinalTileWidth = finalTileWidth * scale;
     }
 
-    if (bestVisible < 2) {
-      return { columns: 1, maxVisible: 1, overflow: 0, compact };
-    }
+    const compact = scaledFinalTileWidth < COMPACT_THRESHOLD;
 
-    return {
-      columns: bestCols,
-      maxVisible: bestVisible - 1,
-      overflow: count - bestVisible + 1,
-      compact,
-    };
+    return { columns: bestCols, rows: finalRows, compact };
   };
-
-  const visibleTracks = () => {
-    const all = tracks();
-    const layout = gridLayout();
-    if (!layout || layout.overflow === 0) return all;
-    return all.slice(0, layout.maxVisible);
-  };
-
-  const overflowCount = () => gridLayout()?.overflow ?? 0;
 
   return (
     <Show
@@ -236,46 +225,31 @@ export function Participants(props: {
         />
       }
     >
-      <Show
-        when={props.clipped}
-        fallback={
-          <Grid>
-            <TrackLoop tracks={tracks}>
-              {() => <ParticipantTile onFocus={(id) => props.onFocus(id)} />}
-            </TrackLoop>
-          </Grid>
-        }
+      <div
+        ref={measureRef}
+        style={{ width: "100%", height: "100%", overflow: "hidden" }}
       >
-        <div
-          ref={measureRef}
-          style={{ width: "100%", height: "100%", overflow: "hidden" }}
+        <Grid
+          style={{
+            ...(gridLayout()
+              ? {
+                  "grid-template-columns": `repeat(${gridLayout()!.columns}, ${gridLayout()!.compact ? "1fr" : "minmax(0, 480px)"})`,
+                  "grid-template-rows": `repeat(${gridLayout()!.rows}, 1fr)`,
+                }
+              : {}),
+            "min-height": "unset",
+          }}
         >
-          <Grid
-            style={{
-              ...(gridLayout()
-                ? {
-                    "grid-template-columns": `repeat(${gridLayout()!.columns}, ${gridLayout()!.compact ? "1fr" : "minmax(0, 480px)"})`,
-                  }
-                : {}),
-              "min-height": "unset",
-            }}
-          >
-            <TrackLoop tracks={visibleTracks}>
-              {() => (
-                <ParticipantTile
-                  onFocus={(id) => props.onFocus(id)}
-                  compact={gridLayout()?.compact ?? false}
-                />
-              )}
-            </TrackLoop>
-            <Show when={overflowCount() > 0}>
-              <div class={tile({ compact: gridLayout()?.compact ?? false })}>
-                <OverflowContent>+{overflowCount()}</OverflowContent>
-              </div>
-            </Show>
-          </Grid>
-        </div>
-      </Show>
+          <TrackLoop tracks={tracks}>
+            {() => (
+              <ParticipantTile
+                onFocus={(id) => props.onFocus(id)}
+                compact={gridLayout()?.compact ?? false}
+              />
+            )}
+          </TrackLoop>
+        </Grid>
+      </div>
     </Show>
   );
 }
@@ -285,8 +259,6 @@ export const Grid = styled("div", {
     display: "grid",
     gap: "var(--gap-md)",
     padding: "var(--gap-md)",
-    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 480px))",
-    minHeight: "100%",
     alignContent: "center",
     justifyContent: "center",
   },
@@ -422,17 +394,6 @@ const AvatarOnly = styled("div", {
     gridArea: "1/1",
     display: "grid",
     placeItems: "center",
-  },
-});
-
-const OverflowContent = styled("div", {
-  base: {
-    gridArea: "1/1",
-    display: "grid",
-    placeItems: "center",
-    fontSize: "1.5rem",
-    fontWeight: "bold",
-    color: "var(--md-sys-color-on-surface-variant)",
   },
 });
 
@@ -618,6 +579,8 @@ const tile = cva({
     outlineStyle: "solid",
     outlineOffset: "-3px",
     outlineColor: "transparent",
+    minHeight: 0,
+    minWidth: 0,
   },
   variants: {
     speaking: {

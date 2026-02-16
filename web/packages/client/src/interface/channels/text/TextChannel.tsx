@@ -28,9 +28,12 @@ import {
   TypingIndicator,
   main,
 } from "@revolt/ui";
-import { VoiceCallCardActions } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActions";
-import { Call, Participants } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActiveRoom";
 import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
+import { VoiceCallCardActions } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActions";
+import {
+  Call,
+  Participants,
+} from "@revolt/ui/components/features/voice/callCard/VoiceCallCardActiveRoom";
 import { VoiceCallCardStatus } from "@revolt/ui/components/features/voice/callCard/VoiceCallCardStatus";
 
 import { ChannelHeader } from "../ChannelHeader";
@@ -161,8 +164,10 @@ export function TextChannel(props: ChannelPageProps) {
   // Split view signals
   const voice = useVoice();
   const isInCallHere = () => voice.channel()?.id === props.channel.id;
-  const showVoicePanel = () => state.layout.getSectionState(LAYOUT_SECTIONS.VOICE_PANEL, true);
-  const showTextPanel = () => state.layout.getSectionState(LAYOUT_SECTIONS.TEXT_PANEL, true);
+  const showVoicePanel = () =>
+    state.layout.getSectionState(LAYOUT_SECTIONS.VOICE_PANEL, true);
+  const showTextPanel = () =>
+    state.layout.getSectionState(LAYOUT_SECTIONS.TEXT_PANEL, true);
   const splitRatio = () => state.layout.getPanelSize("VOICE_TEXT_DIVIDER", 0.4);
 
   // Focused track signal
@@ -180,6 +185,11 @@ export function TextChannel(props: ChannelPageProps) {
           channel={props.channel}
           sidebarState={sidebarState}
           setSidebarState={setSidebarState}
+          isInVoiceCall={isInCallHere()}
+          showVoicePanel={showVoicePanel()}
+          onToggleVoicePanel={() =>
+            guardedToggle(LAYOUT_SECTIONS.VOICE_PANEL, showTextPanel())
+          }
         />
       </Header>
       <Content>
@@ -242,7 +252,6 @@ export function TextChannel(props: ChannelPageProps) {
                         <Participants
                           focusedTrackId={focusedTrackId()}
                           onFocus={setFocusedTrackId}
-                          clipped
                         />
                       </InRoom>
                     </Call>
