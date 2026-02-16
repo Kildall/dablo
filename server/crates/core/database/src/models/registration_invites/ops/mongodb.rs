@@ -60,7 +60,12 @@ impl AbstractRegistrationInvites for MongoDb {
             .col::<Document>(COL)
             .update_one(
                 doc! {
-                    "_id": code
+                    "_id": code,
+                    "revoked": false,
+                    "$or": [
+                        { "max_uses": null },
+                        { "$expr": { "$lt": ["$times_used", "$max_uses"] } }
+                    ]
                 },
                 doc! {
                     "$inc": {
