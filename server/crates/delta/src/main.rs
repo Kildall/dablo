@@ -5,6 +5,7 @@ extern crate revolt_rocket_okapi;
 #[macro_use]
 extern crate serde_json;
 
+pub mod cli;
 pub mod routes;
 pub mod util;
 
@@ -170,11 +171,46 @@ pub async fn web() -> Rocket<Build> {
         })
 }
 
-#[launch]
-async fn rocket() -> _ {
+use clap::{Parser, Subcommand};
+
+#[derive(Parser)]
+#[command(name = "revolt-delta")]
+struct Cli {
+    #[command(subcommand)]
+    command: Option<Commands>,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Start the web server (default)
+    Serve,
+    /// Admin CLI tools
+    Admin {
+        #[command(subcommand)]
+        command: cli::AdminCommand,
+    },
+}
+
+#[rocket::main]
+async fn main() {
     // Configure logging and environment
     revolt_config::configure!(api);
 
-    // Start web server
-    web().await
+    let cli = Cli::parse();
+
+    match cli.command {
+        None | Some(Commands::Serve) => {
+            // Default behavior: start web server
+            let _ = web().await.launch().await;
+        }
+        Some(Commands::Admin { command }) => {
+            // Admin CLI mode
+            let db = revolt_database::DatabaseInfo::Auto
+                .connect()
+                .await
+                .expect("Failed to connect to database");
+
+            cli::handle_admin_command(db, command).await;
+        }
+    }
 }
