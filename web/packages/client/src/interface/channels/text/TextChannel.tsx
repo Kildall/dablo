@@ -244,7 +244,7 @@ export function TextChannel(props: ChannelPageProps) {
                 onRatioChange={(r) =>
                   state.layout.setPanelSize("VOICE_TEXT_DIVIDER", r)
                 }
-                minTopPx={200}
+                minTopPx={130}
                 top={
                   <VoiceSection>
                     <Call>
