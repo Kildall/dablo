@@ -128,7 +128,7 @@ export function Participants(props: {
     );
   };
 
-  // Container measurement for clipped mode
+  // Container measurement for grid layout
   let measureRef!: HTMLDivElement;
   const [containerSize, setContainerSize] = createSignal({
     width: 0,
@@ -158,7 +158,7 @@ export function Participants(props: {
     const { width, height } = containerSize();
     const participantCount = tracks().length;
     if (width === 0 || height === 0 || participantCount === 0) {
-      return { columns: 1, rows: 0, compact: false };
+      return null;
     }
 
     const COMPACT_THRESHOLD = 100;
@@ -198,7 +198,7 @@ export function Participants(props: {
 
     const finalTileWidth = (availWidth - (bestCols - 1) * gap) / bestCols;
     const finalRows = Math.ceil(participantCount / bestCols);
-    let finalTileHeight =
+    const finalTileHeight =
       finalTileWidth < COMPACT_THRESHOLD
         ? finalTileWidth
         : finalTileWidth * (9 / 16);
