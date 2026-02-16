@@ -217,7 +217,7 @@ impl Database {
             ..Default::default()
         };
 
-        auth_config.invite_only = config.api.registration.invite_only;
+        auth_config.invite_only = false;
 
         if !config.api.security.captcha.hcaptcha_key.is_empty() {
             auth_config.captcha = Captcha::HCaptcha {
