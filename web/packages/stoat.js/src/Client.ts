@@ -39,6 +39,20 @@ import { RE_CHANNELS, RE_MENTIONS, RE_SPOILER } from "./lib/regex.js";
 export type Session = { _id: string; token: string; user_id: string } | string;
 
 /**
+ * Registration invite object
+ */
+export interface RegistrationInvite {
+  code: string;
+  created_by: string;
+  created_at: string;
+  expires_at?: string;
+  max_uses?: number;
+  times_used: number;
+  claims: Array<{ user_id: string; claimed_at: string }>;
+  revoked: boolean;
+}
+
+/**
  * Events provided by the client
  */
 export type Events = {
@@ -448,5 +462,34 @@ export class Client extends AsyncEventEmitter<Events> {
     ).then((res) => res.json());
 
     return data.id;
+  }
+
+  /**
+   * Create a new registration invite code
+   * @param data Invite creation parameters
+   * @returns The created registration invite
+   */
+  async createRegistrationInvite(data: {
+    code?: string;
+    max_uses?: number;
+    expires_at?: string;
+  }): Promise<RegistrationInvite> {
+    return this.api.post("/admin/invites", data);
+  }
+
+  /**
+   * List all registration invites
+   * @returns Array of registration invites
+   */
+  async listRegistrationInvites(): Promise<RegistrationInvite[]> {
+    return this.api.get("/admin/invites");
+  }
+
+  /**
+   * Delete a registration invite code
+   * @param code The invite code to delete
+   */
+  async deleteRegistrationInvite(code: string): Promise<void> {
+    return this.api.delete(`/admin/invites/${code}`);
   }
 }
