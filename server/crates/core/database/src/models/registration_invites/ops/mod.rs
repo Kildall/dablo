@@ -24,5 +24,8 @@ pub trait AbstractRegistrationInvites: Sync + Send {
     async fn revoke_registration_invite(&self, code: &str) -> Result<()>;
 
     /// Atomically claim a registration invite by incrementing times_used and pushing to claims.
+    ///
+    /// Note: This method does NOT validate business rules (expiry, revoked status, max_uses).
+    /// The caller MUST perform these validations before calling this method.
     async fn claim_registration_invite(&self, code: &str, user_id: &str) -> Result<()>;
 }
