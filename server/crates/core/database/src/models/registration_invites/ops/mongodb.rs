@@ -1,4 +1,4 @@
-use bson::{doc, to_bson};
+use bson::{doc, to_bson, Document};
 use iso8601_timestamp::Timestamp;
 use revolt_result::Result;
 
@@ -32,9 +32,8 @@ impl AbstractRegistrationInvites for MongoDb {
 
     /// Revoke a registration invite by setting revoked = true.
     async fn revoke_registration_invite(&self, code: &str) -> Result<()> {
-        use bson::Document;
-
-        self.col::<Document>(COL)
+        let result = self
+            .col::<Document>(COL)
             .update_one(
                 doc! {
                     "_id": code
@@ -46,15 +45,19 @@ impl AbstractRegistrationInvites for MongoDb {
                 },
             )
             .await
-            .map(|_| ())
-            .map_err(|_| create_database_error!("update_one", COL))
+            .map_err(|_| create_database_error!("update_one", COL))?;
+
+        if result.matched_count == 0 {
+            Err(create_error!(NotFound))
+        } else {
+            Ok(())
+        }
     }
 
     /// Atomically claim a registration invite by incrementing times_used and pushing to claims.
     async fn claim_registration_invite(&self, code: &str, user_id: &str) -> Result<()> {
-        use bson::Document;
-
-        self.col::<Document>(COL)
+        let result = self
+            .col::<Document>(COL)
             .update_one(
                 doc! {
                     "_id": code
@@ -66,13 +69,19 @@ impl AbstractRegistrationInvites for MongoDb {
                     "$push": {
                         "claims": {
                             "user_id": user_id,
-                            "claimed_at": to_bson(&Timestamp::now_utc()).unwrap()
+                            "claimed_at": to_bson(&Timestamp::now_utc())
+                                .map_err(|_| create_database_error!("to_bson", "timestamp"))?
                         }
                     }
                 },
             )
             .await
-            .map(|_| ())
-            .map_err(|_| create_database_error!("update_one", COL))
+            .map_err(|_| create_database_error!("update_one", COL))?;
+
+        if result.matched_count == 0 {
+            Err(create_error!(NotFound))
+        } else {
+            Ok(())
+        }
     }
 }
