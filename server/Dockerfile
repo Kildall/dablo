@@ -1,51 +1,104 @@
-# Build Stage
-FROM --platform="${BUILDPLATFORM}" rust:1.92.0-slim-bookworm
+# syntax=docker/dockerfile:1
+
+# ===== Base Stage: Install build tools =====
+FROM --platform="${BUILDPLATFORM}" rust:1.92.0-slim-bookworm AS chef
 USER 0:0
 WORKDIR /home/rust/src
 
 ARG TARGETARCH
+ARG BUILDPLATFORM
+ARG TARGETPLATFORM
 
-# Install build requirements
-RUN dpkg --add-architecture "${TARGETARCH}"
-RUN apt-get update && \
+# Install OS-level build dependencies
+RUN dpkg --add-architecture "${TARGETARCH}" && \
+    apt-get update && \
     apt-get install -y \
-    make \
-    pkg-config \
-    libssl-dev:"${TARGETARCH}"
-COPY scripts/build-image-layer.sh /tmp/
-RUN sh /tmp/build-image-layer.sh tools
+      make \
+      pkg-config \
+      libssl-dev:"${TARGETARCH}"
 
-# Build all dependencies
-COPY Cargo.toml Cargo.lock ./
-COPY crates/bonfire/Cargo.toml ./crates/bonfire/
-COPY crates/delta/Cargo.toml ./crates/delta/
-COPY crates/core/config/Cargo.toml ./crates/core/config/
-COPY crates/core/database/Cargo.toml ./crates/core/database/
-COPY crates/core/files/Cargo.toml ./crates/core/files/
-COPY crates/core/models/Cargo.toml ./crates/core/models/
-COPY crates/core/parser/Cargo.toml ./crates/core/parser/
-COPY crates/core/permissions/Cargo.toml ./crates/core/permissions/
-COPY crates/core/presence/Cargo.toml ./crates/core/presence/
-COPY crates/core/result/Cargo.toml ./crates/core/result/
-COPY crates/core/coalesced/Cargo.toml ./crates/core/coalesced/
-COPY crates/core/ratelimits/Cargo.toml ./crates/core/ratelimits/
-COPY crates/services/autumn/Cargo.toml ./crates/services/autumn/
-COPY crates/services/january/Cargo.toml ./crates/services/january/
-COPY crates/services/gifbox/Cargo.toml ./crates/services/gifbox/
-COPY crates/daemons/crond/Cargo.toml ./crates/daemons/crond/
-COPY crates/daemons/pushd/Cargo.toml ./crates/daemons/pushd/
-COPY crates/daemons/voice-ingress/Cargo.toml ./crates/daemons/voice-ingress/
-RUN sh /tmp/build-image-layer.sh deps
+# Install cross-compilation toolchain if needed
+RUN if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
+      case "${TARGETARCH}" in \
+        "amd64") \
+          apt-get install -y gcc-x86-64-linux-gnu ;; \
+        "arm64") \
+          apt-get install -y gcc-aarch64-linux-gnu ;; \
+      esac; \
+    fi
 
-# Build all apps
-COPY crates ./crates
-RUN sh /tmp/build-image-layer.sh apps
+# Add Rust target for cross-compilation
+RUN case "${TARGETARCH}" in \
+      "amd64") rustup target add x86_64-unknown-linux-gnu ;; \
+      "arm64") rustup target add aarch64-unknown-linux-gnu ;; \
+    esac
 
-# --- Runtime targets ---
+# Install cargo-chef and sccache
+RUN cargo install cargo-chef --locked && \
+    cargo install sccache --locked
+
+# Configure sccache
+ENV RUSTC_WRAPPER=sccache
+ENV SCCACHE_DIR=/sccache
+
+# Set cross-compilation environment
+RUN case "${TARGETARCH}" in \
+      "amd64") \
+        echo 'x86_64-unknown-linux-gnu' > /tmp/build_target && \
+        echo 'x86_64-linux-gnu-gcc' > /tmp/linker_name ;; \
+      "arm64") \
+        echo 'aarch64-unknown-linux-gnu' > /tmp/build_target && \
+        echo 'aarch64-linux-gnu-gcc' > /tmp/linker_name ;; \
+    esac
+
+# ===== Planner Stage: Generate dependency recipe =====
+FROM chef AS planner
+COPY . .
+RUN cargo chef prepare --recipe-path recipe.json
+
+# ===== Builder Stage: Compile dependencies then application =====
+FROM chef AS builder
+
+ARG TARGETARCH
+ARG BUILDPLATFORM
+ARG TARGETPLATFORM
+
+# Set environment for cross-compilation
+ENV PKG_CONFIG_ALLOW_CROSS="1"
+ENV PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig"
+
+# Cook dependencies (cached unless Cargo.toml/Cargo.lock change)
+COPY --from=planner /home/rust/src/recipe.json recipe.json
+RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
+    --mount=type=cache,target=/usr/local/cargo/git,id=cargo-git-${TARGETARCH} \
+    --mount=type=cache,target=/sccache,id=sccache-${TARGETARCH} \
+    BUILD_TARGET=$(cat /tmp/build_target) && \
+    if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
+      LINKER_NAME=$(cat /tmp/linker_name) && \
+      export RUSTFLAGS="-C linker=${LINKER_NAME}"; \
+    fi && \
+    cargo chef cook --release --recipe-path recipe.json --target "${BUILD_TARGET}"
+
+# Build all binaries
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
+    --mount=type=cache,target=/usr/local/cargo/git,id=cargo-git-${TARGETARCH} \
+    --mount=type=cache,target=/sccache,id=sccache-${TARGETARCH} \
+    BUILD_TARGET=$(cat /tmp/build_target) && \
+    if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
+      LINKER_NAME=$(cat /tmp/linker_name) && \
+      export RUSTFLAGS="-C linker=${LINKER_NAME}"; \
+    fi && \
+    cargo build --release --locked --target "${BUILD_TARGET}" -j 10 && \
+    # Copy binaries to standard location (--target puts them under target/<triple>/release/)
+    mkdir -p target/release && \
+    cp target/"${BUILD_TARGET}"/release/revolt-* target/release/
+
+# ===== Runtime Targets =====
 FROM debian:12 AS debian
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS api
-COPY --from=0 /home/rust/src/target/release/revolt-delta ./
+COPY --from=builder /home/rust/src/target/release/revolt-delta ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 EXPOSE 14702
 ENV ROCKET_ADDRESS=0.0.0.0
@@ -53,14 +106,14 @@ USER nonroot
 CMD ["./revolt-delta"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS events
-COPY --from=0 /home/rust/src/target/release/revolt-bonfire ./
+COPY --from=builder /home/rust/src/target/release/revolt-bonfire ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 EXPOSE 14703
 USER nonroot
 CMD ["./revolt-bonfire"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS autumn
-COPY --from=0 /home/rust/src/target/release/revolt-autumn ./
+COPY --from=builder /home/rust/src/target/release/revolt-autumn ./
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffmpeg /usr/local/bin/
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffprobe /usr/local/bin/
 COPY --from=debian /usr/bin/uname /usr/bin/uname
@@ -69,7 +122,7 @@ USER nonroot
 CMD ["./revolt-autumn"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS january
-COPY --from=0 /home/rust/src/target/release/revolt-january ./
+COPY --from=builder /home/rust/src/target/release/revolt-january ./
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffmpeg /usr/local/bin/
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffprobe /usr/local/bin/
 COPY --from=debian /usr/bin/uname /usr/bin/uname
@@ -78,24 +131,24 @@ USER nonroot
 CMD ["./revolt-january"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS gifbox
-COPY --from=0 /home/rust/src/target/release/revolt-gifbox ./
+COPY --from=builder /home/rust/src/target/release/revolt-gifbox ./
 EXPOSE 14706
 USER nonroot
 CMD ["./revolt-gifbox"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS crond
-COPY --from=0 /home/rust/src/target/release/revolt-crond ./
+COPY --from=builder /home/rust/src/target/release/revolt-crond ./
 USER nonroot
 CMD ["./revolt-crond"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS pushd
-COPY --from=0 /home/rust/src/target/release/revolt-pushd ./
+COPY --from=builder /home/rust/src/target/release/revolt-pushd ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 USER nonroot
 CMD ["./revolt-pushd"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS voice-ingress
-COPY --from=0 /home/rust/src/target/release/revolt-voice-ingress ./
+COPY --from=builder /home/rust/src/target/release/revolt-voice-ingress ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 USER nonroot
 CMD ["./revolt-voice-ingress"]

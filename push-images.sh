@@ -9,16 +9,12 @@ docker buildx inspect dablo-builder >/dev/null 2>&1 || \
   docker buildx create --name dablo-builder --use
 docker buildx use dablo-builder
 
-# Server targets (all from server/Dockerfile)
-for target in api events autumn january gifbox crond pushd voice-ingress; do
-  echo "==> Building and pushing ${target}..."
-  docker buildx build \
-    --platform "${PLATFORM}" \
-    --target "${target}" \
-    --tag "${REGISTRY}/${target}:latest" \
-    --push \
-    ./server
-done
+# Build and push all server images in parallel
+echo "==> Building and pushing all server images..."
+docker buildx bake \
+  -f ./server/docker-bake.hcl \
+  --set "*.platform=${PLATFORM}" \
+  --push
 
 # Web
 echo "==> Building and pushing web..."
