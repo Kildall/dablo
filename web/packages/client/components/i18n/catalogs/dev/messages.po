@@ -341,11 +341,11 @@ msgstr ""
 msgid "Allow others to add your bot to their servers from Discover"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:95
+#: components/modal/modals/CreateRegistrationInvite.tsx:96
 msgid "Alphanumeric characters, hyphens, and underscores (3-64 chars)"
 msgstr ""
 
-#: components/i18n/errors.ts:22
+#: components/i18n/errors.tsx:36
 msgid "Already friends with this user."
 msgstr ""
 
@@ -359,8 +359,12 @@ msgid "An error occurred."
 msgstr ""
 
 #. placeholder {0}: err.location
-#: components/i18n/errors.ts:72
+#: components/i18n/errors.tsx:107
 msgid "An internal error occurred. ({0})"
+msgstr ""
+
+#: components/i18n/errors.tsx:182
+msgid "An invite code is required to create an account."
 msgstr ""
 
 #: components/app/interface/settings/UserSettings.tsx:224
@@ -540,8 +544,13 @@ msgstr ""
 msgid "Cannot delete account until servers are deleted or transferred"
 msgstr ""
 
-#: components/i18n/errors.ts:42
+#: components/i18n/errors.tsx:56
 msgid "Cannot edit this message."
+msgstr ""
+
+#: components/i18n/errors.tsx:78
+#: components/i18n/errors.tsx:184
+msgid "Captcha verification failed. Please try again."
 msgstr ""
 
 #: components/modal/modals/EditUsername.tsx:61
@@ -667,7 +676,7 @@ msgstr ""
 #: components/modal/modals/CreateWebhook.tsx:45
 #: components/modal/modals/CreateServer.tsx:46
 #: components/modal/modals/CreateRole.tsx:41
-#: components/modal/modals/CreateRegistrationInvite.tsx:76
+#: components/modal/modals/CreateRegistrationInvite.tsx:78
 #: components/modal/modals/CreateGroup.tsx:72
 #: components/modal/modals/CreateChannel.tsx:53
 #: components/modal/modals/CreateCategory.tsx:51
@@ -689,7 +698,7 @@ msgid "Close conversation with {0}?"
 msgstr ""
 
 #: components/modal/modals/JoinServer.tsx:78
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:101
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:103
 msgid "Code"
 msgstr ""
 
@@ -756,7 +765,7 @@ msgstr ""
 msgid "Copy channel ID"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:157
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:160
 msgid "Copy Code"
 msgstr ""
 
@@ -803,14 +812,23 @@ msgstr ""
 msgid "Copy webhook URL"
 msgstr ""
 
-#: components/i18n/errors.ts:87
+#: components/i18n/errors.tsx:15
+#: components/i18n/errors.tsx:23
+msgid "Could not connect to the server. Please check your connection and try again."
+msgstr ""
+
+#: components/i18n/errors.tsx:94
+msgid "Could not create your account. Please try again later."
+msgstr ""
+
+#: components/i18n/errors.tsx:122
 msgid "Could not find what you requested."
 msgstr ""
 
 #: components/modal/modals/CreateWebhook.tsx:47
 #: components/modal/modals/CreateServer.tsx:48
 #: components/modal/modals/CreateRole.tsx:43
-#: components/modal/modals/CreateRegistrationInvite.tsx:78
+#: components/modal/modals/CreateRegistrationInvite.tsx:80
 #: components/modal/modals/CreateGroup.tsx:74
 #: components/modal/modals/CreateChannel.tsx:55
 #: components/modal/modals/CreateCategory.tsx:53
@@ -883,7 +901,7 @@ msgid "Create invite"
 msgstr ""
 
 #: components/modal/modals/CreateInvite.tsx:60
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:95
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:97
 msgid "Create Invite"
 msgstr ""
 
@@ -891,7 +909,7 @@ msgstr ""
 msgid "Create invites for others to use"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:74
+#: components/modal/modals/CreateRegistrationInvite.tsx:76
 msgid "Create Registration Invite"
 msgstr ""
 
@@ -916,7 +934,7 @@ msgstr ""
 msgid "Created <0/>"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:104
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:106
 msgid "Created By"
 msgstr ""
 
@@ -930,7 +948,7 @@ msgstr ""
 msgid "Current Session"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:91
+#: components/modal/modals/CreateRegistrationInvite.tsx:94
 msgid "Custom Code"
 msgstr ""
 
@@ -951,7 +969,7 @@ msgid "Dark"
 msgstr ""
 
 #. placeholder {0}: err.location
-#: components/i18n/errors.ts:54
+#: components/i18n/errors.tsx:68
 msgid "Database error, please contact support. ({0})"
 msgstr ""
 
@@ -1019,7 +1037,7 @@ msgid "Delete Channel"
 msgstr ""
 
 #: components/app/interface/settings/server/invites/ListServerInvites.tsx:86
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:192
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:202
 msgid "Delete Invite"
 msgstr ""
 
@@ -1111,8 +1129,8 @@ msgid "Drugs or illegal goods"
 msgstr ""
 
 #: components/modal/modals/CreateRegistrationInvite.tsx:109
-msgid "e.g., 2026-12-31T23:59:59Z"
-msgstr ""
+#~ msgid "e.g., 2026-12-31T23:59:59Z"
+#~ msgstr ""
 
 #. placeholder {0}: props.member.displayName
 #: components/modal/modals/UserProfileRoles.tsx:26
@@ -1242,17 +1260,21 @@ msgstr ""
 msgid "Enter your preferred username."
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:123
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:125
 msgid "Error loading invites"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:105
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:107
 msgid "Expires"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:108
-msgid "Expires At (ISO 8601)"
+#: components/modal/modals/CreateRegistrationInvite.tsx:111
+msgid "Expires At"
 msgstr ""
+
+#: components/modal/modals/CreateRegistrationInvite.tsx:108
+#~ msgid "Expires At (ISO 8601)"
+#~ msgstr ""
 
 #: components/modal/modals/LinkWarning.tsx:44
 msgid "External links can be dangerous!"
@@ -1266,7 +1288,7 @@ msgstr ""
 msgid "Extreme violence, gore or animal cruelty"
 msgstr ""
 
-#: components/i18n/errors.ts:70
+#: components/i18n/errors.tsx:105
 msgid "Failed to process the image you provided."
 msgstr ""
 
@@ -1636,7 +1658,7 @@ msgstr ""
 msgid "Leave {0}?"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:92
+#: components/modal/modals/CreateRegistrationInvite.tsx:95
 msgid "Leave empty for auto-generated code"
 msgstr ""
 
@@ -1761,7 +1783,7 @@ msgstr ""
 msgid "Masquerade"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:101
+#: components/modal/modals/CreateRegistrationInvite.tsx:103
 msgid "Max Uses"
 msgstr ""
 
@@ -1929,7 +1951,7 @@ msgstr ""
 msgid "Neutral"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:182
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:192
 msgid "Never"
 msgstr ""
 
@@ -1963,7 +1985,7 @@ msgstr ""
 msgid "No camera found on this device."
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:132
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:134
 msgid "No invites yet"
 msgstr ""
 
@@ -2124,11 +2146,15 @@ msgstr ""
 msgid "Please confirm this action using the selected method."
 msgstr ""
 
+#: components/i18n/errors.tsx:84
+msgid "Please enter a valid email address."
+msgstr ""
+
 #: components/auth/src/flows/Form.tsx:30
 msgid "Please enter your email."
 msgstr ""
 
-#: components/i18n/errors.ts:76
+#: components/i18n/errors.tsx:111
 msgid "Please log in again."
 msgstr ""
 
@@ -2168,7 +2194,7 @@ msgstr ""
 msgid "Promotes harm"
 msgstr ""
 
-#: components/i18n/errors.ts:74
+#: components/i18n/errors.tsx:109
 msgid "Provided email or password is wrong."
 msgstr ""
 
@@ -2310,6 +2336,7 @@ msgstr ""
 msgid "Resend"
 msgstr ""
 
+#: components/i18n/errors.tsx:170
 #: components/auth/src/flows/FlowResend.tsx:39
 #: components/auth/src/flows/FlowLogin.tsx:93
 msgid "Resend verification"
@@ -2608,8 +2635,12 @@ msgstr ""
 #~ msgid "Something is wrong with your request, {0}."
 #~ msgstr ""
 
-#: components/i18n/errors.ts:126
-#: components/i18n/errors.ts:139
+#: components/i18n/errors.tsx:202
+msgid "Something went wrong on our end. Please try again later."
+msgstr ""
+
+#: components/i18n/errors.tsx:161
+#: components/i18n/errors.tsx:215
 msgid "Something went wrong! Try again later."
 msgstr ""
 
@@ -2650,7 +2681,7 @@ msgid "Start with Computer"
 msgstr ""
 
 #: components/ui/components/features/profiles/ProfileStatus.tsx:18
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:102
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:104
 msgid "Status"
 msgstr ""
 
@@ -2754,7 +2785,7 @@ msgstr ""
 msgid "Text Channel"
 msgstr ""
 
-#: components/i18n/errors.ts:83
+#: components/i18n/errors.tsx:118
 msgid "That action had no effect."
 msgstr ""
 
@@ -2763,7 +2794,8 @@ msgstr ""
 msgid "The file \"{0}\" ({fileSize}) exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr ""
 
-#: components/i18n/errors.ts:62
+#: components/i18n/errors.tsx:96
+#: components/i18n/errors.tsx:192
 msgid "The information you provided is not valid. Please check your input and try again."
 msgstr ""
 
@@ -2771,7 +2803,15 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#: components/i18n/errors.ts:40
+#: components/i18n/errors.tsx:90
+msgid "There was a problem verifying your password. Please try a different password."
+msgstr ""
+
+#: components/i18n/errors.tsx:196
+msgid "This authentication method is not allowed."
+msgstr ""
+
+#: components/i18n/errors.tsx:54
 msgid "This bot is private and can only be added by the creator."
 msgstr ""
 
@@ -2791,21 +2831,31 @@ msgstr ""
 msgid "This content is not available in your region."
 msgstr ""
 
-#: components/i18n/errors.ts:64
+#: components/i18n/errors.tsx:82
+#: components/i18n/errors.tsx:188
+#: components/i18n/errors.tsx:190
+msgid "This email address is not allowed. Please use a different email."
+msgstr ""
+
+#: components/i18n/errors.tsx:99
 msgid "This feature is currently disabled."
 msgstr ""
 
-#: components/i18n/errors.ts:66
+#: components/i18n/errors.tsx:101
 msgid "This file type is not allowed."
 msgstr ""
 
 #. placeholder {0}: err.max
-#: components/i18n/errors.ts:68
+#: components/i18n/errors.tsx:103
 msgid "This group is too large, you can have up to {0} users."
 msgstr ""
 
-#: components/i18n/errors.ts:58
+#: components/i18n/errors.tsx:72
 msgid "This has already been sent."
+msgstr ""
+
+#: components/i18n/errors.tsx:180
+msgid "This invite code is invalid or has expired."
 msgstr ""
 
 #: components/ui/components/features/messaging/elements/ConversationStart.tsx:29
@@ -2816,19 +2866,29 @@ msgstr ""
 msgid "This is the start of your notes."
 msgstr ""
 
-#: components/i18n/errors.ts:30
+#: components/i18n/errors.tsx:44
 msgid "This message is already pinned."
 msgstr ""
 
-#: components/i18n/errors.ts:60
+#: components/i18n/errors.tsx:74
 msgid "This message is empty and has not been sent."
+msgstr ""
+
+#: components/i18n/errors.tsx:88
+#: components/i18n/errors.tsx:176
+msgid "This password has appeared in a data breach. Please choose a different password."
+msgstr ""
+
+#: components/i18n/errors.tsx:80
+#: components/i18n/errors.tsx:186
+msgid "This request was blocked for security reasons. Please try again later."
 msgstr ""
 
 #: components/app/interface/settings/server/Overview.tsx:157
 msgid "This server is about..."
 msgstr ""
 
-#: components/i18n/errors.ts:38
+#: components/i18n/errors.tsx:52
 msgid "This user has blocked you."
 msgstr ""
 
@@ -2836,11 +2896,11 @@ msgstr ""
 msgid "This user is not part of the server and may already be banned"
 msgstr ""
 
-#: components/i18n/errors.ts:91
+#: components/i18n/errors.tsx:126
 msgid "This username is already taken."
 msgstr ""
 
-#: components/i18n/errors.ts:78
+#: components/i18n/errors.tsx:113
 msgid "This username is not allowed."
 msgstr ""
 
@@ -2856,6 +2916,10 @@ msgstr ""
 msgid "Tonal Spot"
 msgstr ""
 
+#: components/i18n/errors.tsx:174
+msgid "Too many failed attempts. Please wait a few minutes and try again."
+msgstr ""
+
 #: components/app/interface/settings/user/Language.tsx:141
 #: components/app/interface/settings/user/Language.tsx:155
 msgid "Traditional (DD/MM/YYYY)"
@@ -2863,6 +2927,10 @@ msgstr ""
 
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx:183
 msgid "Trending GIFs"
+msgstr ""
+
+#: components/i18n/errors.tsx:194
+msgid "Two-factor authentication is already enabled on this account."
 msgstr ""
 
 #: components/app/menus/UserContextMenu.tsx:384
@@ -2873,7 +2941,7 @@ msgstr ""
 msgid "Unknown Server"
 msgstr ""
 
-#: components/modal/modals/CreateRegistrationInvite.tsx:102
+#: components/modal/modals/CreateRegistrationInvite.tsx:104
 msgid "Unlimited"
 msgstr ""
 
@@ -2980,7 +3048,7 @@ msgstr ""
 msgid "Users will no longer be asked to confirm their age before joining this channel.<0/> Please ensure the content is appropriate for all ages."
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:103
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:105
 msgid "Uses"
 msgstr ""
 
@@ -3058,6 +3126,11 @@ msgstr ""
 msgid "Want to change username?"
 msgstr ""
 
+#: components/i18n/errors.tsx:92
+#: components/i18n/errors.tsx:200
+msgid "We couldn't send the verification email. Please try again later."
+msgstr ""
+
 #: components/auth/src/flows/FlowCheck.tsx:35
 msgid "We've sent you a verification email. Please allow up to 10 minutes for it to arrive."
 msgstr ""
@@ -3121,7 +3194,7 @@ msgstr ""
 msgid "You are about to kick {0}"
 msgstr ""
 
-#: components/i18n/errors.ts:34
+#: components/i18n/errors.tsx:48
 msgid "You are banned from this server."
 msgstr ""
 
@@ -3144,23 +3217,23 @@ msgstr ""
 msgid "You can report issues and discuss improvements with us directly here."
 msgstr ""
 
-#: components/i18n/errors.ts:44
+#: components/i18n/errors.tsx:58
 msgid "You cannot give yourself missing permissions."
 msgstr ""
 
-#: components/i18n/errors.ts:46
+#: components/i18n/errors.tsx:60
 msgid "You cannot join this call."
 msgstr ""
 
-#: components/i18n/errors.ts:48
+#: components/i18n/errors.tsx:62
 msgid "You cannot remove yourself."
 msgstr ""
 
-#: components/i18n/errors.ts:50
+#: components/i18n/errors.tsx:64
 msgid "You cannot report yourself."
 msgstr ""
 
-#: components/i18n/errors.ts:52
+#: components/i18n/errors.tsx:66
 msgid "You cannot timeout yourself."
 msgstr ""
 
@@ -3173,7 +3246,7 @@ msgstr ""
 msgid "You clicked on \"{0}\""
 msgstr ""
 
-#: components/i18n/errors.ts:81
+#: components/i18n/errors.tsx:116
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -3186,7 +3259,7 @@ msgstr ""
 msgid "You don't have permission to share video"
 msgstr ""
 
-#: components/i18n/errors.ts:36
+#: components/i18n/errors.tsx:50
 msgid "You have this user blocked."
 msgstr ""
 
@@ -3211,16 +3284,16 @@ msgstr ""
 msgid "You won't be able to rejoin unless you are re-invited."
 msgstr ""
 
-#: components/i18n/errors.ts:24
+#: components/i18n/errors.tsx:38
 msgid "You're already part of this group."
 msgstr ""
 
 #: components/modal/modals/Invite.tsx:77
-#: components/i18n/errors.ts:26
+#: components/i18n/errors.tsx:40
 msgid "You're already part of this server."
 msgstr ""
 
-#: components/i18n/errors.ts:32
+#: components/i18n/errors.tsx:46
 msgid "You've already sent a request to this user."
 msgstr ""
 
@@ -3232,7 +3305,7 @@ msgstr ""
 msgid "You've been signed out of Stoat!"
 msgstr ""
 
-#: components/i18n/errors.ts:89
+#: components/i18n/errors.tsx:124
 msgid "You've reached your personal bot limit."
 msgstr ""
 
@@ -3248,18 +3321,31 @@ msgstr ""
 msgid "Your browser doesn't support screen sharing"
 msgstr ""
 
-#: components/i18n/errors.ts:56
+#: components/i18n/errors.tsx:70
 msgid "Your discriminator change has been ratelimited, please try again later."
+msgstr ""
+
+#: components/i18n/errors.tsx:169
+msgid "Your email address has not been verified."
+msgstr ""
+
+#: components/i18n/errors.tsx:86
+#: components/i18n/errors.tsx:178
+msgid "Your password is too short. Please use at least 8 characters."
 msgstr ""
 
 #: components/modal/modals/MFARecovery.tsx:61
 msgid "Your recovery codes"
 msgstr ""
 
-#: components/i18n/errors.ts:85
+#: components/i18n/errors.tsx:120
 msgid "Your role ranking is too low to take this action."
 msgstr ""
 
-#: components/i18n/errors.ts:28
+#: components/i18n/errors.tsx:42
 msgid "Your user has already been created? Try logging in again or refreshing the app."
+msgstr ""
+
+#: components/i18n/errors.tsx:198
+msgid "Your verification token is invalid or has expired."
 msgstr ""
