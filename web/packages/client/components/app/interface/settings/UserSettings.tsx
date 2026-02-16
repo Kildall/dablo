@@ -20,6 +20,7 @@ import MdRateReview from "@material-design-icons/svg/outlined/rate_review.svg?co
 import MdScience from "@material-design-icons/svg/outlined/science.svg?component-solid";
 import MdSmartToy from "@material-design-icons/svg/outlined/smart_toy.svg?component-solid";
 import MdVerifiedUser from "@material-design-icons/svg/outlined/verified_user.svg?component-solid";
+import MdVpnKey from "@material-design-icons/svg/outlined/vpn_key.svg?component-solid";
 import MdWorkspacePremium from "@material-design-icons/svg/outlined/workspace_premium.svg?component-solid";
 
 import pkg from "../../../../../../package.json";
@@ -37,6 +38,7 @@ import { MyBots, ViewBot } from "./user/bots";
 import { EditProfile } from "./user/profile";
 import { EditSubscription } from "./user/subscriptions";
 import { VoiceSettings } from "./user/voice/VoiceSettings";
+import RegistrationInvites from "./admin/RegistrationInvites";
 
 const Config: SettingsConfiguration<{ server: Server }> = {
   /**
@@ -92,6 +94,8 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         return <Native />;
       case "voice":
         return <VoiceSettings />;
+      case "invite-codes":
+        return <RegistrationInvites />;
       default:
         return null;
     }
@@ -106,6 +110,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
   list() {
     const { pop } = useModals();
     const { logout } = useClientLifecycle();
+    const client = useClient();
 
     return {
       context: null!,
@@ -127,7 +132,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           </Text>
           <Show when={window.native}>
             <Text class="label">
-              Stoat for Desktop {window.native.versions.desktop()}
+              Stoat for Desktop {window.native!.versions.desktop()}
             </Text>
             <Text class="label">
               <span
@@ -137,9 +142,9 @@ const Config: SettingsConfiguration<{ server: Server }> = {
                   opacity: "0.5",
                 })}
               >
-                {window.native.versions.electron()},{" "}
-                {window.native.versions.node()},{" "}
-                {window.native.versions.chrome()}
+                {window.native!.versions.electron()},{" "}
+                {window.native!.versions.node()},{" "}
+                {window.native!.versions.chrome()}
               </span>
             </Text>
           </Show>
@@ -260,6 +265,17 @@ const Config: SettingsConfiguration<{ server: Server }> = {
             //   icon: <MdScience {...iconSize(20)} />,
             //   title: <Trans>Experiments</Trans>,
             // },
+          ],
+        },
+        {
+          hidden: !client().user!.privileged,
+          title: <Trans>Instance Admin</Trans>,
+          entries: [
+            {
+              id: "invite-codes",
+              icon: <MdVpnKey {...iconSize(20)} />,
+              title: <Trans>Invite Codes</Trans>,
+            },
           ],
         },
         {
