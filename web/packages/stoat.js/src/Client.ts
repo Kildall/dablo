@@ -474,7 +474,8 @@ export class Client extends AsyncEventEmitter<Events> {
     max_uses?: number;
     expires_at?: string;
   }): Promise<RegistrationInvite> {
-    return this.api.post("/admin/invites", data);
+    // @ts-ignore - admin endpoints not yet in stoat-api types
+    return await this.api.post("/admin/invites", data);
   }
 
   /**
@@ -482,7 +483,8 @@ export class Client extends AsyncEventEmitter<Events> {
    * @returns Array of registration invites
    */
   async listRegistrationInvites(): Promise<RegistrationInvite[]> {
-    return this.api.get("/admin/invites");
+    // @ts-ignore - admin endpoints not yet in stoat-api types
+    return await this.api.get("/admin/invites");
   }
 
   /**
@@ -490,6 +492,7 @@ export class Client extends AsyncEventEmitter<Events> {
    * @param code The invite code to delete
    */
   async deleteRegistrationInvite(code: string): Promise<void> {
-    return this.api.delete(`/admin/invites/${code}`);
+    // @ts-ignore - admin endpoints not yet in stoat-api types
+    await this.api.delete(`/admin/invites/${code}`);
   }
 }
