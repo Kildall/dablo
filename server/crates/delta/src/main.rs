@@ -201,7 +201,7 @@ async fn main() {
     match cli.command {
         None | Some(Commands::Serve) => {
             // Default behavior: start web server
-            let _ = web().await.launch().await;
+            web().await.launch().await.expect("Failed to launch Rocket");
         }
         Some(Commands::Admin { command }) => {
             // Admin CLI mode
@@ -210,7 +210,10 @@ async fn main() {
                 .await
                 .expect("Failed to connect to database");
 
-            cli::handle_admin_command(db, command).await;
+            if let Err(e) = cli::handle_admin_command(db, command).await {
+                eprintln!("Error: {}", e);
+                std::process::exit(1);
+            }
         }
     }
 }

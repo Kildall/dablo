@@ -2,10 +2,7 @@ use clap::Subcommand;
 use iso8601_timestamp::Timestamp;
 use once_cell::sync::Lazy;
 use regex::Regex;
-use revolt_database::{Database, RegistrationInvite};
-
-#[cfg(feature = "mongodb")]
-use mongodb::bson::doc;
+use revolt_database::{mongodb::bson::doc, Database, RegistrationInvite};
 
 static RE_INVITE_CODE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[a-zA-Z0-9_-]{3,64}$").unwrap());
 
@@ -68,34 +65,28 @@ pub enum InviteCommand {
     },
 }
 
-pub async fn handle_admin_command(db: Database, command: AdminCommand) {
+pub async fn handle_admin_command(db: Database, command: AdminCommand) -> Result<(), Box<dyn std::error::Error>> {
     match command {
         AdminCommand::User { command } => handle_user_command(db, command).await,
         AdminCommand::Invite { command } => handle_invite_command(db, command).await,
     }
 }
 
-async fn handle_user_command(db: Database, command: UserCommand) {
+async fn handle_user_command(db: Database, command: UserCommand) -> Result<(), Box<dyn std::error::Error>> {
     match command {
         UserCommand::Promote { user_id } => {
-            match promote_user(&db, &user_id).await {
-                Ok(()) => println!("Successfully promoted user {} to admin", user_id),
-                Err(e) => eprintln!("Error promoting user: {}", e),
-            }
+            promote_user(&db, &user_id).await?;
+            println!("Successfully promoted user {} to admin", user_id);
         }
         UserCommand::Demote { user_id } => {
-            match demote_user(&db, &user_id).await {
-                Ok(()) => println!("Successfully demoted user {} from admin", user_id),
-                Err(e) => eprintln!("Error demoting user: {}", e),
-            }
+            demote_user(&db, &user_id).await?;
+            println!("Successfully demoted user {} from admin", user_id);
         }
         UserCommand::ListAdmins => {
-            match list_admin_users(&db).await {
-                Ok(()) => {},
-                Err(e) => eprintln!("Error listing admin users: {}", e),
-            }
+            list_admin_users(&db).await?;
         }
     }
+    Ok(())
 }
 
 async fn promote_user(db: &Database, user_id: &str) -> revolt_result::Result<()> {
@@ -145,94 +136,75 @@ async fn demote_user(db: &Database, user_id: &str) -> revolt_result::Result<()> 
 }
 
 async fn list_admin_users(db: &Database) -> revolt_result::Result<()> {
-    #[cfg(feature = "mongodb")]
-    {
-        use futures::StreamExt;
+    use futures::StreamExt;
 
-        // We need to directly query MongoDB since there's no AbstractUsers method for this
-        match db {
-            revolt_database::Database::MongoDb(mongo) => {
-                #[derive(serde::Deserialize)]
-                struct AdminUser {
-                    #[serde(rename = "_id")]
-                    id: String,
-                    username: String,
-                    #[serde(default)]
-                    display_name: Option<String>,
-                }
-
-                let users: Vec<AdminUser> = mongo
-                    .col::<AdminUser>("users")
-                    .find(doc! {
-                        "privileged": true
-                    })
-                    .await
-                    .map_err(|_| revolt_result::create_error!(DatabaseError {
-                        operation: "find".to_string()
-                    }))?
-                    .filter_map(|result| async move { result.ok() })
-                    .collect()
-                    .await;
-
-                if users.is_empty() {
-                    println!("No admin users found");
-                    return Ok(());
-                }
-
-                // Print header
-                println!("{:<26} {:<20} {}", "ID", "Username", "Display Name");
-                println!("{}", "-".repeat(70));
-
-                // Print each admin user
-                for user in users {
-                    println!(
-                        "{:<26} {:<20} {}",
-                        user.id,
-                        user.username,
-                        user.display_name.unwrap_or_else(|| String::from("-"))
-                    );
-                }
-
-                Ok(())
+    // We need to directly query MongoDB since there's no AbstractUsers method for this
+    match db {
+        revolt_database::Database::MongoDb(mongo) => {
+            #[derive(serde::Deserialize)]
+            struct AdminUser {
+                #[serde(rename = "_id")]
+                id: String,
+                username: String,
+                #[serde(default)]
+                display_name: Option<String>,
             }
-            revolt_database::Database::Reference(_) => {
-                // For reference DB, we'll need to manually filter
-                // This is not ideal but works for testing
-                Err(revolt_result::create_error!(InternalError))
+
+            let users: Vec<AdminUser> = mongo
+                .col::<AdminUser>("users")
+                .find(doc! {
+                    "privileged": true
+                })
+                .await
+                .map_err(|_| revolt_result::create_database_error!("find", "users"))?
+                .filter_map(|result| async move { result.ok() })
+                .collect()
+                .await;
+
+            if users.is_empty() {
+                println!("No admin users found");
+                return Ok(());
             }
+
+            // Print header
+            println!("{:<26} {:<20} {}", "ID", "Username", "Display Name");
+            println!("{}", "-".repeat(70));
+
+            // Print each admin user
+            for user in users {
+                println!(
+                    "{:<26} {:<20} {}",
+                    user.id,
+                    user.username,
+                    user.display_name.unwrap_or_else(|| String::from("-"))
+                );
+            }
+
+            Ok(())
         }
-    }
-
-    #[cfg(not(feature = "mongodb"))]
-    {
-        let _ = db; // Suppress unused variable warning
-        Err(revolt_result::create_error!(InternalError))
+        revolt_database::Database::Reference(_) => {
+            // For reference DB, we'll need to manually filter
+            // This is not ideal but works for testing
+            Err(revolt_result::create_error!(InternalError))
+        }
     }
 }
 
-async fn handle_invite_command(db: Database, command: InviteCommand) {
+async fn handle_invite_command(db: Database, command: InviteCommand) -> Result<(), Box<dyn std::error::Error>> {
     match command {
         InviteCommand::Create { code, max_uses, expires } => {
-            match create_invite(&db, code, max_uses, expires).await {
-                Ok(invite_code) => {
-                    println!("Successfully created invite code: {}", invite_code);
-                }
-                Err(e) => eprintln!("Error creating invite: {}", e),
-            }
+            let invite_code = create_invite(&db, code, max_uses, expires).await?;
+            println!("Successfully created invite code: {}", invite_code);
         }
         InviteCommand::List => {
-            match list_invites(&db).await {
-                Ok(()) => {},
-                Err(e) => eprintln!("Error listing invites: {}", e),
-            }
+            list_invites(&db).await?;
         }
         InviteCommand::Revoke { code } => {
-            match revoke_invite(&db, &code).await {
-                Ok(()) => println!("Successfully revoked invite code: {}", code),
-                Err(e) => eprintln!("Error revoking invite: {}", e),
-            }
+            revoke_invite(&db, &code).await?;
+            println!("Successfully revoked invite code: {}", code);
         }
     }
+    Ok(())
 }
 
 async fn create_invite(
@@ -311,29 +283,12 @@ async fn list_invites(db: &Database) -> revolt_result::Result<()> {
     // Print each invite
     for invite in invites {
         // Determine status
-        let status = if invite.revoked {
-            "Revoked"
-        } else if let Some(expires_at) = invite.expires_at {
-            if expires_at < now {
-                "Expired"
-            } else if let Some(max_uses) = invite.max_uses {
-                if invite.times_used >= max_uses {
-                    "Fully Used"
-                } else {
-                    "Active"
-                }
-            } else {
-                "Active"
-            }
-        } else if let Some(max_uses) = invite.max_uses {
-            if invite.times_used >= max_uses {
-                "Fully Used"
-            } else {
-                "Active"
-            }
-        } else {
-            "Active"
-        };
+        let exhausted = invite.max_uses.map_or(false, |m| invite.times_used >= m);
+        let expired = invite.expires_at.map_or(false, |e| e < now);
+        let status = if invite.revoked { "Revoked" }
+            else if expired { "Expired" }
+            else if exhausted { "Fully Used" }
+            else { "Active" };
 
         // Format uses
         let uses = if let Some(max_uses) = invite.max_uses {
