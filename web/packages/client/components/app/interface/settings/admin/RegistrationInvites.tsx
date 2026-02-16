@@ -53,7 +53,7 @@ export default function RegistrationInvites() {
   const { t } = useLingui();
   const client = useClient();
   const queryClient = useQueryClient();
-  const { showError } = useModals();
+  const modals = useModals();
 
   const query = useQuery(() => ({
     queryKey: ["admin", "registration-invites"],
@@ -67,7 +67,7 @@ export default function RegistrationInvites() {
         queryKey: ["admin", "registration-invites"],
       });
     } catch (error) {
-      showError(error);
+      modals.showError(error);
     }
   }
 
@@ -75,17 +75,19 @@ export default function RegistrationInvites() {
     try {
       await navigator.clipboard.writeText(code);
     } catch (error) {
-      showError(error);
+      modals.showError(error);
     }
   }
 
   return (
     <Column>
       <Row style={{ "justify-content": "flex-end" }}>
-        <Button variant="filled" onPress={() => {
-          // TODO: Open modal in ticket 5.4
-          console.log("Create invite");
-        }}>
+        <Button
+          variant="filled"
+          onPress={() => {
+            modals.openModal({ type: "create_registration_invite" });
+          }}
+        >
           <MdAdd />
           <Trans>Create Invite</Trans>
         </Button>
