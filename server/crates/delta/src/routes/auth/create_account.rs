@@ -30,7 +30,7 @@ pub struct DataCreateAccount {
 /// Create a new account. When invite-only mode is enabled, validates the
 /// registration invite code before delegating to authifier for account creation.
 #[openapi(tag = "Account")]
-#[post("/create-account", data = "<data>")]
+#[post("/account/create", data = "<data>")]
 pub async fn create_account(
     authifier: &State<Authifier>,
     db: &State<Database>,
@@ -135,7 +135,7 @@ pub async fn create_account(
         .database
         .find_account_by_normalised_email(&data.email.to_lowercase())
         .await
-        .is_ok();
+        .is_ok_and(|opt| opt.is_some());
 
     // Create account via authifier
     let account = Account::new(authifier, data.email, data.password, true)
