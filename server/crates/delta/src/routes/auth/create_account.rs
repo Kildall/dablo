@@ -45,7 +45,7 @@ pub async fn create_account(
         .captcha
         .check(data.captcha)
         .await
-        .map_err(|_| create_error!(InvalidOperation))?;
+        .map_err(|_| create_error!(FailedValidation { error: "CaptchaFailed".to_string() }))?;
 
     // Validate the request via shield
     shield.email = Some(data.email.to_string());
@@ -54,14 +54,17 @@ pub async fn create_account(
         .shield
         .validate(shield)
         .await
-        .map_err(|_| create_error!(InvalidOperation))?;
+        .map_err(|_| create_error!(FailedValidation { error: "BlockedByShield".to_string() }))?;
 
     // Make sure email is valid and not blocked
     authifier
         .config
         .email_block_list
         .validate_email(&data.email)
-        .map_err(|_| create_error!(InvalidOperation))?;
+        .map_err(|e| match e {
+            authifier::Error::Blacklisted => create_error!(FailedValidation { error: "Blacklisted".to_string() }),
+            _ => create_error!(FailedValidation { error: "InvalidEmail".to_string() }),
+        })?;
 
     // Ensure password is safe to use
     authifier
@@ -69,7 +72,11 @@ pub async fn create_account(
         .password_scanning
         .assert_safe(&data.password)
         .await
-        .map_err(|_| create_error!(InvalidOperation))?;
+        .map_err(|e| match e {
+            authifier::Error::ShortPassword => create_error!(FailedValidation { error: "ShortPassword".to_string() }),
+            authifier::Error::CompromisedPassword => create_error!(FailedValidation { error: "CompromisedPassword".to_string() }),
+            _ => create_error!(FailedValidation { error: "PasswordCheckFailed".to_string() }),
+        })?;
 
     let settings = config().await;
     let (registration_invite_code, authifier_invite) = if settings.api.registration.invite_only {
@@ -133,7 +140,11 @@ pub async fn create_account(
     // Create account via authifier
     let account = Account::new(authifier, data.email, data.password, true)
         .await
-        .map_err(|_| create_error!(InvalidOperation))?;
+        .map_err(|e| match e {
+            authifier::Error::EmailFailed => create_error!(FailedValidation { error: "EmailFailed".to_string() }),
+            authifier::Error::Blacklisted => create_error!(FailedValidation { error: "Blacklisted".to_string() }),
+            _ => create_error!(FailedValidation { error: "AccountCreationFailed".to_string() }),
+        })?;
 
     // Use up the authifier invite
     if let Some(mut invite) = authifier_invite {
