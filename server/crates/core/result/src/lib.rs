@@ -152,6 +152,7 @@ pub enum ErrorType {
     InvalidProperty,
     InvalidSession,
     InvalidFlagValue,
+    InvalidInvite,
     NotAuthenticated,
     DuplicateNonce,
     NotFound,
