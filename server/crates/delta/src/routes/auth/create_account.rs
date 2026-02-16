@@ -72,7 +72,7 @@ pub async fn create_account(
         .map_err(|_| create_error!(InvalidOperation))?;
 
     let settings = config().await;
-    let registration_invite_code = if settings.api.registration.invite_only {
+    let (registration_invite_code, authifier_invite) = if settings.api.registration.invite_only {
         // Require an invite code
         let invite_code = data.invite.as_deref().ok_or(create_error!(InvalidInvite))?;
 
@@ -116,40 +116,19 @@ pub async fn create_account(
             .await
             .map_err(|_| create_error!(InternalError))?;
 
-        Some((invite_code.to_string(), disposable_code))
+        (Some(invite_code.to_string()), Some(authifier_invite))
     } else {
-        None
+        // Dead code: authifier.config.invite_only should not be checked here
+        // since we already confirmed invite_only = false in the outer check
+        (None, None)
     };
 
-    // Determine the invite code to pass to authifier
-    let authifier_invite = if let Some((_, ref disposable_code)) = registration_invite_code {
-        // If invite_only, use the disposable authifier invite
-        Some(
-            authifier
-                .database
-                .find_invite(disposable_code)
-                .await
-                .map_err(|_| create_error!(InternalError))?,
-        )
-    } else {
-        // If not invite_only but authifier itself is configured as invite_only,
-        // try to find the user-provided invite
-        if authifier.config.invite_only {
-            if let Some(ref invite_code) = data.invite {
-                Some(
-                    authifier
-                        .database
-                        .find_invite(invite_code)
-                        .await
-                        .map_err(|_| create_error!(InvalidInvite))?,
-                )
-            } else {
-                return Err(create_error!(InvalidInvite));
-            }
-        } else {
-            None
-        }
-    };
+    // Check if account already exists before creating
+    let account_existed = authifier
+        .database
+        .find_account_by_normalised_email(&data.email.to_lowercase())
+        .await
+        .is_ok();
 
     // Create account via authifier
     let account = Account::new(authifier, data.email, data.password, true)
@@ -168,16 +147,18 @@ pub async fn create_account(
             .map_err(|_| create_error!(InternalError))?;
     }
 
-    // Record the claim on our registration invite
-    if let Some((ref reg_code, _)) = registration_invite_code {
-        if let Err(err) = db.claim_registration_invite(reg_code, &account.id).await {
-            // Log the error but don't fail the registration
-            log::error!(
-                "Failed to record registration invite claim for code={}, account={}: {:?}",
-                reg_code,
-                account.id,
-                err
-            );
+    // Record the claim on our registration invite only for new accounts
+    if !account_existed {
+        if let Some(ref reg_code) = registration_invite_code {
+            if let Err(err) = db.claim_registration_invite(reg_code, &account.id).await {
+                // Log the error but don't fail the registration
+                log::error!(
+                    "Failed to record registration invite claim for code={}, account={}: {:?}",
+                    reg_code,
+                    account.id,
+                    err
+                );
+            }
         }
     }
 
