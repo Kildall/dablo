@@ -11,8 +11,18 @@ export function useError() {
 
   return (error: unknown): string | JSX.Element => {
     // Handle native Error objects from fetch failures
-    if (error instanceof Error && !("type" in error)) {
-      return t`Could not connect to the server. Please check your connection and try again.`;
+    if (error instanceof Error) {
+      if ("type" in error) {
+        // Already has type property, continue to switch blocks below
+      } else if (error.message) {
+        try {
+          error = JSON.parse(error.message);
+        } catch {
+          return t`Could not connect to the server. Please check your connection and try again.`;
+        }
+      } else {
+        return t`Could not connect to the server. Please check your connection and try again.`;
+      }
     }
 
     // Parse raw JSON strings thrown by stoat-api
@@ -169,7 +179,7 @@ export function useError() {
               {t`Your email address has not been verified.`}{" "}
               <a href="/login/resend">{t`Resend verification`}</a>
             </>
-          ) as unknown as string;
+          );
         case "LockedOut":
           return t`Too many failed attempts. Please wait a few minutes and try again.`;
         case "CompromisedPassword":
