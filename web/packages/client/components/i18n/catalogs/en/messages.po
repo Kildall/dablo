@@ -286,7 +286,7 @@ msgstr "Add a new friend"
 msgid "Add friend"
 msgstr "Add friend"
 
-#: src/interface/channels/ChannelHeader.tsx:176
+#: src/interface/channels/ChannelHeader.tsx:191
 #: components/modal/modals/AddMembersToGroup.tsx:68
 msgid "Add friends to group"
 msgstr "Add friends to group"
@@ -310,7 +310,7 @@ msgstr "Admin"
 msgid "Admin Panel"
 msgstr "Admin Panel"
 
-#: components/app/interface/settings/UserSettings.tsx:281
+#: components/app/interface/settings/UserSettings.tsx:297
 msgid "Advanced"
 msgstr "Advanced"
 
@@ -341,6 +341,10 @@ msgstr "Allow members to change name and avatar per-message"
 msgid "Allow others to add your bot to their servers from Discover"
 msgstr "Allow others to add your bot to their servers from Discover"
 
+#: components/modal/modals/CreateRegistrationInvite.tsx:95
+msgid "Alphanumeric characters, hyphens, and underscores (3-64 chars)"
+msgstr "Alphanumeric characters, hyphens, and underscores (3-64 chars)"
+
 #: components/i18n/errors.ts:22
 msgid "Already friends with this user."
 msgstr "Already friends with this user."
@@ -359,7 +363,7 @@ msgstr "An error occurred."
 msgid "An internal error occurred. ({0})"
 msgstr "An internal error occurred. ({0})"
 
-#: components/app/interface/settings/UserSettings.tsx:219
+#: components/app/interface/settings/UserSettings.tsx:224
 #: components/app/interface/settings/user/Sync.tsx:34
 msgid "Appearance"
 msgstr "Appearance"
@@ -494,7 +498,7 @@ msgstr "By creating this bot, you agree to the <0>Acceptable Use Policy</0>."
 msgid "By creating this server, you agree to the <0>Acceptable Use Policy</0>."
 msgstr "By creating this server, you agree to the <0>Acceptable Use Policy</0>."
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:86
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:90
 msgid "Camera access was denied. Check your browser permissions."
 msgstr "Camera access was denied. Check your browser permissions."
 
@@ -603,7 +607,7 @@ msgstr "Channel Info"
 msgid "Channel Name"
 msgstr "Channel Name"
 
-#: src/interface/channels/ChannelHeader.tsx:154
+#: src/interface/channels/ChannelHeader.tsx:169
 msgid "Channel Settings"
 msgstr "Channel Settings"
 
@@ -635,7 +639,7 @@ msgstr "Clear status"
 msgid "Click on the items below to learn more about different changes!"
 msgstr "Click on the items below to learn more about different changes!"
 
-#: src/interface/channels/ChannelHeader.tsx:106
+#: src/interface/channels/ChannelHeader.tsx:121
 msgid "Click to show full description"
 msgstr "Click to show full description"
 
@@ -643,7 +647,7 @@ msgstr "Click to show full description"
 msgid "Click to show spoiler"
 msgstr "Click to show spoiler"
 
-#: components/app/interface/settings/UserSettings.tsx:202
+#: components/app/interface/settings/UserSettings.tsx:207
 msgid "Client Settings"
 msgstr "Client Settings"
 
@@ -663,6 +667,7 @@ msgstr "Client Settings"
 #: components/modal/modals/CreateWebhook.tsx:45
 #: components/modal/modals/CreateServer.tsx:46
 #: components/modal/modals/CreateRole.tsx:41
+#: components/modal/modals/CreateRegistrationInvite.tsx:76
 #: components/modal/modals/CreateGroup.tsx:72
 #: components/modal/modals/CreateChannel.tsx:53
 #: components/modal/modals/CreateCategory.tsx:51
@@ -684,6 +689,7 @@ msgid "Close conversation with {0}?"
 msgstr "Close conversation with {0}?"
 
 #: components/modal/modals/JoinServer.tsx:78
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:101
 msgid "Code"
 msgstr "Code"
 
@@ -750,6 +756,10 @@ msgstr "Copy category ID"
 msgid "Copy channel ID"
 msgstr "Copy channel ID"
 
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:157
+msgid "Copy Code"
+msgstr "Copy Code"
+
 #: components/app/interface/settings/user/bots/ViewBot.tsx:91
 msgid "Copy ID"
 msgstr "Copy ID"
@@ -800,6 +810,7 @@ msgstr "Could not find what you requested."
 #: components/modal/modals/CreateWebhook.tsx:47
 #: components/modal/modals/CreateServer.tsx:48
 #: components/modal/modals/CreateRole.tsx:43
+#: components/modal/modals/CreateRegistrationInvite.tsx:78
 #: components/modal/modals/CreateGroup.tsx:74
 #: components/modal/modals/CreateChannel.tsx:55
 #: components/modal/modals/CreateCategory.tsx:53
@@ -872,12 +883,17 @@ msgid "Create invite"
 msgstr "Create invite"
 
 #: components/modal/modals/CreateInvite.tsx:60
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:95
 msgid "Create Invite"
 msgstr "Create Invite"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:293
 msgid "Create invites for others to use"
 msgstr "Create invites for others to use"
+
+#: components/modal/modals/CreateRegistrationInvite.tsx:74
+msgid "Create Registration Invite"
+msgstr "Create Registration Invite"
 
 #: components/modal/modals/CreateRole.tsx:39
 #: components/app/interface/settings/server/roles/ServerRoleOverview.tsx:57
@@ -900,6 +916,10 @@ msgstr "Create Webhook"
 msgid "Created <0/>"
 msgstr "Created <0/>"
 
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:104
+msgid "Created By"
+msgstr "Created By"
+
 #: components/modal/modals/EditUsername.tsx:84
 #: components/modal/modals/EditPassword.tsx:69
 #: components/modal/modals/EditEmail.tsx:69
@@ -910,11 +930,15 @@ msgstr "Current Password"
 msgid "Current Session"
 msgstr "Current Session"
 
+#: components/modal/modals/CreateRegistrationInvite.tsx:91
+msgid "Custom Code"
+msgstr "Custom Code"
+
 #: components/modal/modals/CustomStatus.tsx:65
 msgid "Custom status"
 msgstr "Custom status"
 
-#: components/app/interface/settings/user/Native.tsx:99
+#: components/app/interface/settings/user/Native.tsx:65
 msgid "Custom window frame"
 msgstr "Custom window frame"
 
@@ -995,6 +1019,7 @@ msgid "Delete Channel"
 msgstr "Delete Channel"
 
 #: components/app/interface/settings/server/invites/ListServerInvites.tsx:86
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:192
 msgid "Delete Invite"
 msgstr "Delete Invite"
 
@@ -1017,7 +1042,7 @@ msgstr "Delete Server"
 msgid "Description provided by {0}"
 msgstr "Description provided by {0}"
 
-#: components/app/interface/settings/UserSettings.tsx:256
+#: components/app/interface/settings/UserSettings.tsx:261
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -1037,7 +1062,7 @@ msgstr "Disable one-time password authenticator"
 msgid "Disconnected"
 msgstr "Disconnected"
 
-#: components/app/interface/settings/user/Native.tsx:114
+#: components/app/interface/settings/user/Native.tsx:80
 msgid "Discord RPC"
 msgstr "Discord RPC"
 
@@ -1084,6 +1109,10 @@ msgstr "Done"
 #: components/modal/modals/ReportContent.tsx:63
 msgid "Drugs or illegal goods"
 msgstr "Drugs or illegal goods"
+
+#: components/modal/modals/CreateRegistrationInvite.tsx:109
+msgid "e.g., 2026-12-31T23:59:59Z"
+msgstr "e.g., 2026-12-31T23:59:59Z"
 
 #. placeholder {0}: props.member.displayName
 #: components/modal/modals/UserProfileRoles.tsx:26
@@ -1213,6 +1242,18 @@ msgstr "Enter your invite token."
 msgid "Enter your preferred username."
 msgstr "Enter your preferred username."
 
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:123
+msgid "Error loading invites"
+msgstr "Error loading invites"
+
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:105
+msgid "Expires"
+msgstr "Expires"
+
+#: components/modal/modals/CreateRegistrationInvite.tsx:108
+msgid "Expires At (ISO 8601)"
+msgstr "Expires At (ISO 8601)"
+
 #: components/modal/modals/LinkWarning.tsx:44
 msgid "External links can be dangerous!"
 msgstr "External links can be dangerous!"
@@ -1233,12 +1274,12 @@ msgstr "Failed to process the image you provided."
 msgid "Failed to send"
 msgstr "Failed to send"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:166
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:181
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:192
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:207
 msgid "Failed to start screen sharing."
 msgstr "Failed to start screen sharing."
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:92
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:96
 msgid "Failed to toggle camera."
 msgstr "Failed to toggle camera."
 
@@ -1246,7 +1287,7 @@ msgstr "Failed to toggle camera."
 msgid "Failed to verify!"
 msgstr "Failed to verify!"
 
-#: components/app/interface/settings/UserSettings.tsx:181
+#: components/app/interface/settings/UserSettings.tsx:186
 #: components/app/interface/settings/user/Feedback.tsx:75
 msgid "Feedback"
 msgstr "Feedback"
@@ -1368,7 +1409,7 @@ msgstr "Group Name"
 msgid "Harassment or cyberbullying"
 msgstr "Harassment or cyberbullying"
 
-#: components/app/interface/settings/user/Native.tsx:142
+#: components/app/interface/settings/user/Native.tsx:108
 msgid "Hardware Acceleration"
 msgstr "Hardware Acceleration"
 
@@ -1398,13 +1439,13 @@ msgstr "Here is your new invite code: <0>{0}</0>"
 #~ msgid "Hide messages"
 #~ msgstr "Hide messages"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:165
-#~ msgid "Hide text chat"
-#~ msgstr "Hide text chat"
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:169
+msgid "Hide text chat"
+msgstr "Hide text chat"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:153
-#~ msgid "Hide voice panel"
-#~ msgstr "Hide voice panel"
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:158
+msgid "Hide voice panel"
+msgstr "Hide voice panel"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:172
 msgid "High Contrast"
@@ -1442,7 +1483,11 @@ msgstr "Image by @fakurian"
 msgid "Impersonation"
 msgstr "Impersonation"
 
-#: components/app/interface/settings/user/Native.tsx:84
+#: components/app/interface/settings/UserSettings.tsx:272
+msgid "Instance Admin"
+msgstr "Instance Admin"
+
+#: components/app/interface/settings/user/Native.tsx:50
 msgid "Instead of closing, Stoat will hide in your tray."
 msgstr "Instead of closing, Stoat will hide in your tray."
 
@@ -1465,6 +1510,10 @@ msgstr "Invite Bot"
 #: components/app/interface/settings/server/invites/ListServerInvites.tsx:46
 msgid "Invite Code"
 msgstr "Invite Code"
+
+#: components/app/interface/settings/UserSettings.tsx:277
+msgid "Invite Codes"
+msgstr "Invite Codes"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:290
 msgid "Invite Others"
@@ -1554,7 +1603,7 @@ msgstr "Kick Member"
 msgid "Kick Members"
 msgstr "Kick Members"
 
-#: components/app/interface/settings/UserSettings.tsx:245
+#: components/app/interface/settings/UserSettings.tsx:250
 #: components/app/interface/settings/user/Sync.tsx:52
 msgid "Language"
 msgstr "Language"
@@ -1567,7 +1616,7 @@ msgstr "Last sync <0/>"
 msgid "Latest"
 msgstr "Latest"
 
-#: components/app/interface/settings/user/Native.tsx:70
+#: components/app/interface/settings/user/Native.tsx:36
 msgid "Launch Stoat when you log into your computer."
 msgstr "Launch Stoat when you log into your computer."
 
@@ -1587,6 +1636,10 @@ msgstr "Leave"
 msgid "Leave {0}?"
 msgstr "Leave {0}?"
 
+#: components/modal/modals/CreateRegistrationInvite.tsx:92
+msgid "Leave empty for auto-generated code"
+msgstr "Leave empty for auto-generated code"
+
 #: components/app/menus/ChannelContextMenu.tsx:149
 msgid "Leave group"
 msgstr "Leave group"
@@ -1595,7 +1648,7 @@ msgstr "Leave group"
 msgid "Leave server"
 msgstr "Leave server"
 
-#: components/app/interface/settings/user/Native.tsx:97
+#: components/app/interface/settings/user/Native.tsx:63
 msgid "Let Stoat use its own custom titlebar."
 msgstr "Let Stoat use its own custom titlebar."
 
@@ -1624,7 +1677,7 @@ msgstr "Loading sources..."
 msgid "Log In"
 msgstr "Log In"
 
-#: components/app/interface/settings/UserSettings.tsx:290
+#: components/app/interface/settings/UserSettings.tsx:306
 #: components/app/interface/settings/user/Sessions.tsx:168
 msgid "Log Out"
 msgstr "Log Out"
@@ -1708,6 +1761,10 @@ msgstr "Mark this channel as mature?"
 msgid "Masquerade"
 msgstr "Masquerade"
 
+#: components/modal/modals/CreateRegistrationInvite.tsx:101
+msgid "Max Uses"
+msgstr "Max Uses"
+
 #: components/app/interface/settings/ServerSettings.tsx:130
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:174
 msgid "Members"
@@ -1782,12 +1839,12 @@ msgstr "Message was sent on another platform"
 msgid "Messaging"
 msgstr "Messaging"
 
-#: components/app/interface/settings/user/Native.tsx:87
+#: components/app/interface/settings/user/Native.tsx:53
 msgid "Minimise to Tray"
 msgstr "Minimise to Tray"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:48
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:66
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:52
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:70
 msgid "Missing permission"
 msgstr "Missing permission"
 
@@ -1859,7 +1916,7 @@ msgstr "Mutual Groups"
 msgid "My Account"
 msgstr "My Account"
 
-#: components/app/interface/settings/UserSettings.tsx:176
+#: components/app/interface/settings/UserSettings.tsx:181
 msgid "My Bots"
 msgstr "My Bots"
 
@@ -1871,6 +1928,10 @@ msgstr "Name"
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:191
 msgid "Neutral"
 msgstr "Neutral"
+
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:182
+msgid "Never"
+msgstr "Never"
 
 #: components/ui/components/features/messaging/elements/MessageDivider.tsx:81
 msgid "NEW"
@@ -1898,9 +1959,13 @@ msgstr "New to the server"
 msgid "Nickname"
 msgstr "Nickname"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:90
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:94
 msgid "No camera found on this device."
 msgstr "No camera found on this device."
+
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:132
+msgid "No invites yet"
+msgstr "No invites yet"
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx:106
 msgid "No permissions set yet"
@@ -2091,7 +2156,7 @@ msgstr "Privacy Policy"
 msgid "Private Channel"
 msgstr "Private Channel"
 
-#: components/app/interface/settings/UserSettings.tsx:161
+#: components/app/interface/settings/UserSettings.tsx:166
 msgid "Profile"
 msgstr "Profile"
 
@@ -2212,7 +2277,7 @@ msgstr "Rename"
 msgid "Rename Session"
 msgstr "Rename Session"
 
-#: components/app/interface/settings/user/Native.tsx:112
+#: components/app/interface/settings/user/Native.tsx:78
 msgid "Rep Stoat using Discord rich presence."
 msgstr "Rep Stoat using Discord rich presence."
 
@@ -2321,7 +2386,7 @@ msgstr "Save to your notes"
 
 #: src/interface/navigation/channels/HomeSidebar.tsx:119
 #: src/interface/navigation/channels/HomeSidebar.tsx:136
-#: src/interface/channels/ChannelHeader.tsx:131
+#: src/interface/channels/ChannelHeader.tsx:146
 msgid "Saved Notes"
 msgstr "Saved Notes"
 
@@ -2329,7 +2394,7 @@ msgstr "Saved Notes"
 msgid "Scams or fraud"
 msgstr "Scams or fraud"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:164
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:190
 msgid "Screen sharing was cancelled or denied."
 msgstr "Screen sharing was cancelled or denied."
 
@@ -2455,7 +2520,7 @@ msgstr "Server Name"
 msgid "Server Roles"
 msgstr "Server Roles"
 
-#: components/app/interface/settings/UserSettings.tsx:166
+#: components/app/interface/settings/UserSettings.tsx:171
 msgid "Sessions"
 msgstr "Sessions"
 
@@ -2498,7 +2563,7 @@ msgstr "Share system audio"
 msgid "Share your screen"
 msgstr "Share your screen"
 
-#: components/app/interface/settings/user/Native.tsx:125
+#: components/app/interface/settings/user/Native.tsx:91
 msgid "Show corrections and suggestions as you type."
 msgstr "Show corrections and suggestions as you type."
 
@@ -2510,13 +2575,14 @@ msgstr "Show corrections and suggestions as you type."
 msgid "Show send message button"
 msgstr "Show send message button"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:165
-#~ msgid "Show text chat"
-#~ msgstr "Show text chat"
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:169
+msgid "Show text chat"
+msgstr "Show text chat"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:153
-#~ msgid "Show voice panel"
-#~ msgstr "Show voice panel"
+#: src/interface/channels/ChannelHeader.tsx:205
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:158
+msgid "Show voice panel"
+msgstr "Show voice panel"
 
 #: components/auth/src/flows/FlowLogin.tsx:80
 msgid "Sign into Stoat"
@@ -2551,7 +2617,7 @@ msgstr "Something went wrong! Try again later."
 msgid "Sounds"
 msgstr "Sounds"
 
-#: components/app/interface/settings/UserSettings.tsx:276
+#: components/app/interface/settings/UserSettings.tsx:292
 msgid "Source Code"
 msgstr "Source Code"
 
@@ -2563,15 +2629,15 @@ msgstr "Spam or similar platform abuse"
 msgid "Speak"
 msgstr "Speak"
 
-#: components/app/interface/settings/user/Native.tsx:128
+#: components/app/interface/settings/user/Native.tsx:94
 msgid "Spellchecker"
 msgstr "Spellchecker"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:105
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:109
 msgid "Start camera"
 msgstr "Start camera"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:138
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:142
 msgid "Start screen sharing"
 msgstr "Start screen sharing"
 
@@ -2579,11 +2645,12 @@ msgstr "Start screen sharing"
 msgid "Start the call"
 msgstr "Start the call"
 
-#: components/app/interface/settings/user/Native.tsx:73
+#: components/app/interface/settings/user/Native.tsx:39
 msgid "Start with Computer"
 msgstr "Start with Computer"
 
 #: components/ui/components/features/profiles/ProfileStatus.tsx:18
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:102
 msgid "Status"
 msgstr "Status"
 
@@ -2595,7 +2662,7 @@ msgstr "Status"
 msgid "Stoat Developer"
 msgstr "Stoat Developer"
 
-#: components/app/interface/settings/user/Native.tsx:155
+#: components/app/interface/settings/user/Native.tsx:121
 msgid "Stoat for Desktop"
 msgstr "Stoat for Desktop"
 
@@ -2607,11 +2674,11 @@ msgstr "Stoat Founder"
 msgid "Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime."
 msgstr "Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime."
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:105
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:109
 msgid "Stop camera"
 msgstr "Stop camera"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:138
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:142
 msgid "Stop screen sharing"
 msgstr "Stop screen sharing"
 
@@ -2627,7 +2694,7 @@ msgstr "Submit feedback"
 msgid "Submit to Discover"
 msgstr "Submit to Discover"
 
-#: components/app/interface/settings/UserSettings.tsx:191
+#: components/app/interface/settings/UserSettings.tsx:196
 msgid "Subscriptions"
 msgstr "Subscriptions"
 
@@ -2806,6 +2873,10 @@ msgstr "Unblock user"
 msgid "Unknown Server"
 msgstr "Unknown Server"
 
+#: components/modal/modals/CreateRegistrationInvite.tsx:102
+msgid "Unlimited"
+msgstr "Unlimited"
+
 #: components/modal/modals/ChannelToggleMature.tsx:38
 msgid "Unmark as mature"
 msgstr "Unmark as mature"
@@ -2851,7 +2922,7 @@ msgstr "Upload Files"
 msgid "Use a code or invite link"
 msgstr "Use a code or invite link"
 
-#: components/app/interface/settings/user/Native.tsx:139
+#: components/app/interface/settings/user/Native.tsx:105
 msgid "Use the graphics card to improve performance."
 msgstr "Use the graphics card to improve performance."
 
@@ -2876,7 +2947,7 @@ msgstr "User Left Call"
 msgid "User Management"
 msgstr "User Management"
 
-#: components/app/interface/settings/UserSettings.tsx:150
+#: components/app/interface/settings/UserSettings.tsx:155
 msgid "User Settings"
 msgstr "User Settings"
 
@@ -2909,6 +2980,10 @@ msgstr "Users will be asked to confirm their age before opening this channel."
 msgid "Users will no longer be asked to confirm their age before joining this channel.<0/> Please ensure the content is appropriate for all ages."
 msgstr "Users will no longer be asked to confirm their age before joining this channel.<0/> Please ensure the content is appropriate for all ages."
 
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:103
+msgid "Uses"
+msgstr "Uses"
+
 #: components/app/interface/settings/user/voice/VoiceInputOptions.tsx:47
 msgid "Using default microphone"
 msgstr "Using default microphone"
@@ -2925,8 +3000,8 @@ msgstr "Verified"
 msgid "Verifying your account…"
 msgstr "Verifying your account…"
 
-#: components/app/interface/settings/UserSettings.tsx:122
-#: components/app/interface/settings/user/Native.tsx:151
+#: components/app/interface/settings/UserSettings.tsx:127
+#: components/app/interface/settings/user/Native.tsx:117
 msgid "Version:"
 msgstr "Version:"
 
@@ -2942,7 +3017,7 @@ msgstr "View Channel"
 msgid "View currently active bug reports here."
 msgstr "View currently active bug reports here."
 
-#: src/interface/channels/ChannelHeader.tsx:229
+#: src/interface/channels/ChannelHeader.tsx:258
 msgid "View members"
 msgstr "View members"
 
@@ -2950,7 +3025,7 @@ msgstr "View members"
 #~ msgid "View older updates"
 #~ msgstr "View older updates"
 
-#: src/interface/channels/ChannelHeader.tsx:189
+#: src/interface/channels/ChannelHeader.tsx:218
 msgid "View pinned messages"
 msgstr "View pinned messages"
 
@@ -2962,7 +3037,7 @@ msgstr "View Recovery Codes"
 msgid "Viewing older messages"
 msgstr "Viewing older messages"
 
-#: components/app/interface/settings/UserSettings.tsx:214
+#: components/app/interface/settings/UserSettings.tsx:219
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:330
 msgid "Voice"
 msgstr "Voice"
@@ -3106,8 +3181,8 @@ msgstr "You do not have permission to do this."
 msgid "You don't have permission to send messages in this channel."
 msgstr "You don't have permission to send messages in this channel."
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:101
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:133
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:105
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:137
 msgid "You don't have permission to share video"
 msgstr "You don't have permission to share video"
 
@@ -3169,7 +3244,7 @@ msgstr "Your account and all of your data (including your messages and friends l
 msgid "Your account has been verified!"
 msgstr "Your account has been verified!"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:127
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:131
 msgid "Your browser doesn't support screen sharing"
 msgstr "Your browser doesn't support screen sharing"
 

@@ -24,26 +24,29 @@ import MdContentCopy from "@material-design-icons/svg/outlined/content_copy.svg?
 /**
  * Compute status for a registration invite
  */
-function getInviteStatus(invite: RegistrationInvite): {
+function getInviteStatus(
+  invite: RegistrationInvite,
+  t: any,
+): {
   label: string;
   color: string;
 } {
   if (invite.revoked) {
-    return { label: "Revoked", color: "var(--md-sys-color-error)" };
+    return { label: t`Revoked`, color: "var(--md-sys-color-error)" };
   }
 
   if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-    return { label: "Expired", color: "var(--md-sys-color-error)" };
+    return { label: t`Expired`, color: "var(--md-sys-color-error)" };
   }
 
   if (
     invite.max_uses !== undefined &&
     invite.times_used >= invite.max_uses
   ) {
-    return { label: "Fully Used", color: "var(--md-sys-color-tertiary)" };
+    return { label: t`Fully Used`, color: "var(--md-sys-color-tertiary)" };
   }
 
-  return { label: "Active", color: "var(--md-sys-color-primary)" };
+  return { label: t`Active`, color: "var(--md-sys-color-primary)" };
 }
 
 /**
@@ -139,7 +142,7 @@ export default function RegistrationInvites() {
                 )}
               >
                 {(item) => {
-                  const status = getInviteStatus(item);
+                  const status = getInviteStatus(item, t);
                   return (
                     <DataTable.Row>
                       <DataTable.Cell>
