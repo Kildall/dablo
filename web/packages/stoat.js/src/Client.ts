@@ -474,8 +474,17 @@ export class Client extends AsyncEventEmitter<Events> {
     max_uses?: number;
     expires_at?: string;
   }): Promise<RegistrationInvite> {
-    // @ts-ignore - admin endpoints not yet in stoat-api types
-    return await this.api.post("/admin/invites", data);
+    const [key, value] = this.authenticationHeader;
+    const response = await fetch(`${this.options.baseURL}/admin/invites`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [key]: value,
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) throw new Error(await response.text());
+    return response.json();
   }
 
   /**
@@ -483,8 +492,15 @@ export class Client extends AsyncEventEmitter<Events> {
    * @returns Array of registration invites
    */
   async listRegistrationInvites(): Promise<RegistrationInvite[]> {
-    // @ts-ignore - admin endpoints not yet in stoat-api types
-    return await this.api.get("/admin/invites");
+    const [key, value] = this.authenticationHeader;
+    const response = await fetch(`${this.options.baseURL}/admin/invites`, {
+      method: "GET",
+      headers: {
+        [key]: value,
+      },
+    });
+    if (!response.ok) throw new Error(await response.text());
+    return response.json();
   }
 
   /**
@@ -492,7 +508,16 @@ export class Client extends AsyncEventEmitter<Events> {
    * @param code The invite code to delete
    */
   async deleteRegistrationInvite(code: string): Promise<void> {
-    // @ts-ignore - admin endpoints not yet in stoat-api types
-    await this.api.delete(`/admin/invites/${code}`);
+    const [key, value] = this.authenticationHeader;
+    const response = await fetch(
+      `${this.options.baseURL}/admin/invites/${code}`,
+      {
+        method: "DELETE",
+        headers: {
+          [key]: value,
+        },
+      },
+    );
+    if (!response.ok) throw new Error(await response.text());
   }
 }
