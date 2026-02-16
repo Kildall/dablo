@@ -52,7 +52,6 @@ impl From<InviteClaim> for InviteClaimResponse {
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone)]
 pub struct RegistrationInviteResponse {
     /// Unique invite code
-    #[serde(rename = "_id")]
     pub code: String,
     /// ID of the admin user who created this invite
     pub created_by: String,

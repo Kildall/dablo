@@ -122,7 +122,16 @@ export default function RegistrationInvites() {
                 </DataTable.Cell>
               </DataTable.Row>
             </Match>
-            <Match when={query.data}>
+            <Match when={query.data && query.data.length === 0}>
+              <DataTable.Row>
+                <DataTable.Cell colspan={6}>
+                  <Text class="label">
+                    <Trans>No invites yet</Trans>
+                  </Text>
+                </DataTable.Cell>
+              </DataTable.Row>
+            </Match>
+            <Match when={query.data && query.data.length > 0}>
               <For
                 each={query.data!.slice(
                   page * itemsPerPage,
