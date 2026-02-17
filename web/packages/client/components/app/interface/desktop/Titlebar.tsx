@@ -33,7 +33,7 @@ export function Titlebar() {
   }
 
   function maximise() {
-    window.native.maximise();
+    window.native!.maximise();
     setIsMaximised((t) => !t);
   }
 
@@ -123,7 +123,7 @@ export function Titlebar() {
               </Show>
             </DragHandle>
             <Show when={window.native}>
-              <Action onClick={window.native.minimise}>
+              <Action onClick={window.native!.minimise}>
                 <Ripple />
                 <MdMinimize {...symbolSize(20)} />
               </Action>
@@ -136,7 +136,7 @@ export function Titlebar() {
                   <MdCollapseContent {...symbolSize(20)} />
                 </Show>
               </Action>
-              <Action onClick={window.native.close}>
+              <Action onClick={window.native!.close}>
                 <Ripple />
                 <MdClose {...symbolSize(20)} />
               </Action>

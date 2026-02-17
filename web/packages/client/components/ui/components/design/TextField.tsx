@@ -16,7 +16,8 @@ type Props = JSX.HTMLAttributes<HTMLInputElement> & {
   "min-rows"?: number;
   "max-rows"?: number;
   placeholder?: string;
-  type?: "text" | "password" | "email" | "file";
+  type?: "text" | "password" | "email" | "file" | "number" | "datetime-local";
+  helper?: string;
   variant?: "filled" | "outlined";
   enterkeyhint?:
     | "enter"

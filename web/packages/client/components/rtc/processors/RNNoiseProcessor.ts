@@ -55,8 +55,11 @@ export class RNNoiseProcessor
     // Create RNNoise worklet node
     this.#rnnoiseNode = new RnnoiseWorkletNode(audioContext, {
       wasmBinary,
-      maxChannels: 1, // Microphone input is mono
+      maxChannels: 1,
     });
+    // Force mono downmix so stereo mics don't lose the right channel.
+    this.#rnnoiseNode.channelCount = 1;
+    this.#rnnoiseNode.channelCountMode = "explicit";
 
     // Wire up: source → rnnoise → destination
     const stream = new MediaStream([track]);

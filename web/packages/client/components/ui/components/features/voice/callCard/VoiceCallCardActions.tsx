@@ -154,7 +154,9 @@ export function VoiceCallCardActions(props: {
           size={props.size}
           variant={props.showVoice ? "filled" : "tonal"}
           onPress={() => props.onToggleVoice?.()}
-          aria-label={props.showVoice ? t`Hide voice panel` : t`Show voice panel`}
+          aria-label={
+            props.showVoice ? t`Hide voice panel` : t`Show voice panel`
+          }
         >
           <Symbol>{props.showVoice ? "videocam" : "videocam_off"}</Symbol>
         </IconButton>

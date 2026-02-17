@@ -45,6 +45,21 @@ interface Props {
    * Set sidebar state
    */
   setSidebarState?: Setter<SidebarState>;
+
+  /**
+   * Whether the user is currently in a voice call in this channel
+   */
+  isInVoiceCall?: boolean;
+
+  /**
+   * Whether the voice panel is currently visible
+   */
+  showVoicePanel?: boolean;
+
+  /**
+   * Callback to toggle the voice panel visibility
+   */
+  onToggleVoicePanel?: () => void;
 }
 
 /**
@@ -179,6 +194,20 @@ export function ChannelHeader(props: Props) {
         >
           <MdPersonAdd />
         </Button>
+      </Show>
+
+      <Show when={props.isInVoiceCall && !props.showVoicePanel}>
+        <IconButton
+          onPress={() => props.onToggleVoicePanel?.()}
+          use:floating={{
+            tooltip: {
+              placement: "bottom",
+              content: t`Show voice panel`,
+            },
+          }}
+        >
+          <Symbol>videocam</Symbol>
+        </IconButton>
       </Show>
 
       <Show when={props.sidebarState}>

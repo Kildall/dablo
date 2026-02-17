@@ -22,6 +22,9 @@ worldwide = "ws://localhost/livekit"
 
 [api]
 
+[api.registration]
+invite_only = true
+
 [api.smtp]
 host = ""
 username = "smtp"

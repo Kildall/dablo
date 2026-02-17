@@ -6,8 +6,10 @@ import { RegistrationInvite } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
+import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
 import {
+  Avatar,
   Button,
   CircularProgress,
   Column,
@@ -143,6 +145,7 @@ export default function RegistrationInvites() {
               >
                 {(item) => {
                   const status = getInviteStatus(item, t);
+                  const creator = useUser(() => item.created_by);
                   return (
                     <DataTable.Row>
                       <DataTable.Cell>
@@ -173,7 +176,14 @@ export default function RegistrationInvites() {
                         {item.max_uses !== undefined ? item.max_uses : "∞"}
                       </DataTable.Cell>
                       <DataTable.Cell>
-                        <Text class="label">{item.created_by}</Text>
+                        <Row align>
+                          <Avatar
+                            src={creator().avatar}
+                            size={24}
+                            fallback={creator().username}
+                          />
+                          <Text class="label">{creator().username}</Text>
+                        </Row>
                       </DataTable.Cell>
                       <DataTable.Cell>
                         {item.expires_at ? (
