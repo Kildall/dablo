@@ -63,15 +63,8 @@ export function createSelectorWindow(): BrowserWindow {
 
   win.setMenu(null);
 
-  // Resolve selector HTML – from `.vite/build/` go up to project root
-  const selectorPath = join(
-    __dirname,
-    "..",
-    "..",
-    "src",
-    "selector",
-    "index.html",
-  );
+  // Resolve selector HTML – copied into `.vite/build/selector/` by vite.main.config.ts
+  const selectorPath = join(__dirname, "selector", "index.html");
   win.loadFile(selectorPath);
 
   selectorWindow = win;
