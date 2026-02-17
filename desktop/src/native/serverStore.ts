@@ -1,13 +1,5 @@
 import Store from "electron-store";
 
-const store = new Store({
-  name: "servers",
-  defaults: {
-    servers: [],
-    lastServerId: null,
-  } as ServerStoreSchema,
-});
-
 /**
  * Persistence adapter for server list state using electron-store.
  * Stores data in a separate `servers.json` file.
@@ -16,7 +8,13 @@ export class ServerStore {
   private store: Store;
 
   constructor() {
-    this.store = store;
+    this.store = new Store({
+      name: "servers",
+      defaults: {
+        servers: [],
+        lastServerId: null,
+      } as ServerStoreSchema,
+    });
   }
 
   getServers(): ServerEntry[] {
@@ -62,4 +60,11 @@ export class ServerStore {
   }
 }
 
-export const serverStore = new ServerStore();
+let _serverStore: ServerStore | null = null;
+
+export function getServerStore(): ServerStore {
+  if (_serverStore === null) {
+    _serverStore = new ServerStore();
+  }
+  return _serverStore;
+}
