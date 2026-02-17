@@ -202,7 +202,8 @@ export function VoiceCallCardActions(props: {
           onClose={() => setShowElectronPicker(false)}
           onSelect={async (sourceId, { audio }) => {
             setShowElectronPicker(false);
-            const result = await voice.toggleScreenshare({ audio, sourceId });
+            await window.native?.selectScreenSource?.(sourceId);
+            const result = await voice.toggleScreenshare({ audio });
             if (!result.success) {
               showToast(t`Failed to start screen sharing.`, "error");
             }
