@@ -382,6 +382,20 @@
       right: 10px;
     }
 
+    .btn-quick-reconnect {
+      background: var(--accent);
+      color: #fff;
+      flex: 2;
+      font-size: 14px;
+      padding: 10px 20px;
+      box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.4);
+    }
+
+    .btn-quick-reconnect:not(:disabled):hover {
+      background: var(--accent-hover);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.5);
+    }
+
     /* Inline confirmation */
     .confirm-overlay {
       position: absolute;
@@ -573,6 +587,16 @@
       const actions = document.createElement("div");
       actions.className = "card-actions";
 
+      if (isLast) {
+        const quickBtn = document.createElement("button");
+        quickBtn.className = "btn btn-quick-reconnect";
+        quickBtn.type = "button";
+        quickBtn.setAttribute("aria-label", "Quick reconnect to last server");
+        quickBtn.innerHTML = '<span class="spinner"></span><span class="btn-label">Quick Reconnect</span>';
+        quickBtn.addEventListener("click", () => handleConnect(entry.id, quickBtn, cardError));
+        actions.appendChild(quickBtn);
+      }
+
       const connectBtn = document.createElement("button");
       connectBtn.className = "btn btn-connect";
       connectBtn.type = "button";
@@ -596,7 +620,10 @@
 
     function renderList() {
       serverList.innerHTML = "";
-      servers.forEach((entry) => {
+      const sorted = lastServerId
+        ? [...servers].sort((a, b) => (a.id === lastServerId ? -1 : b.id === lastServerId ? 1 : 0))
+        : servers;
+      sorted.forEach((entry) => {
         serverList.appendChild(createCard(entry));
       });
       showEmpty();
@@ -649,6 +676,7 @@
     // ─── Connect ──────────────────────────────────────────────────────────────
     async function handleConnect(id, btn, errorEl) {
       btn.disabled = true;
+      btn.classList.add("loading");
       errorEl.textContent = "";
       errorEl.classList.remove("visible");
       try {
@@ -658,6 +686,7 @@
         errorEl.textContent = mapError(err && err.message);
         errorEl.classList.add("visible");
         btn.disabled = false;
+        btn.classList.remove("loading");
       }
     }
 
