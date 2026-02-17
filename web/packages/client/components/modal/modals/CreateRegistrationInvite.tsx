@@ -2,10 +2,9 @@ import { createFormControl, createFormGroup } from "solid-forms";
 
 import { Trans, useLingui } from "@lingui-solid/solid/macro";
 import { useQueryClient } from "@tanstack/solid-query";
-import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
-import { Dialog, DialogProps, Form2 } from "@revolt/ui";
+import { Column, Dialog, DialogProps, Form2 } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
@@ -48,7 +47,10 @@ export function CreateRegistrationInviteModal(
       }
 
       if (group.controls.expiresAt.value.trim()) {
-        data.expires_at = group.controls.expiresAt.value.trim();
+        // datetime-local gives "YYYY-MM-DDTHH:mm", convert to ISO 8601
+        data.expires_at = new Date(
+          group.controls.expiresAt.value,
+        ).toISOString();
       }
 
       await client().createRegistrationInvite(data);
@@ -85,39 +87,31 @@ export function CreateRegistrationInviteModal(
       isDisabled={group.isPending}
     >
       <form onSubmit={submit}>
-        <Form2.TextField
-          name="code"
-          control={group.controls.code}
-          label={t`Custom Code`}
-          placeholder={t`Leave empty for auto-generated code`}
-        />
-        <HelperText>
-          <Trans>Alphanumeric characters, hyphens, and underscores (3-64 chars)</Trans>
-        </HelperText>
+        <Column>
+          <Form2.TextField
+            name="code"
+            control={group.controls.code}
+            label={t`Custom Code`}
+            placeholder={t`Leave empty for auto-generated code`}
+            helper={t`Alphanumeric characters, hyphens, and underscores (3-64 chars)`}
+          />
 
-        <Form2.TextField
-          name="maxUses"
-          control={group.controls.maxUses}
-          label={t`Max Uses`}
-          placeholder={t`Unlimited`}
-        />
+          <Form2.TextField
+            name="maxUses"
+            type="number"
+            control={group.controls.maxUses}
+            label={t`Max Uses`}
+            placeholder={t`Unlimited`}
+          />
 
-        <Form2.TextField
-          name="expiresAt"
-          control={group.controls.expiresAt}
-          label={t`Expires At (ISO 8601)`}
-          placeholder={t`e.g., 2026-12-31T23:59:59Z`}
-        />
+          <Form2.TextField
+            name="expiresAt"
+            type="datetime-local"
+            control={group.controls.expiresAt}
+            label={t`Expires At`}
+          />
+        </Column>
       </form>
     </Dialog>
   );
 }
-
-const HelperText = styled("div", {
-  base: {
-    fontSize: "0.875rem",
-    opacity: 0.7,
-    marginTop: "-8px",
-    marginBottom: "8px",
-  },
-});

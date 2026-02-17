@@ -1,10 +1,10 @@
 import {
   type JSX,
-  splitProps,
   createSignal,
-  onCleanup,
-  Switch,
   Match,
+  onCleanup,
+  splitProps,
+  Switch,
 } from "solid-js";
 import { styled } from "styled-system/jsx";
 

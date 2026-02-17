@@ -5,40 +5,6 @@ import { Trans } from "@lingui-solid/solid/macro";
 import { CategoryButton, Checkbox, Column } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
-declare type DesktopConfig = {
-  firstLaunch: boolean;
-  customFrame: boolean;
-  minimiseToTray: boolean;
-  spellchecker: boolean;
-  hardwareAcceleration: boolean;
-  discordRpc: boolean;
-  windowState: {
-    isMaximised: boolean;
-  };
-};
-
-declare global {
-  interface Window {
-    native: {
-      versions: {
-        node(): string;
-        chrome(): string;
-        electron(): string;
-        desktop(): string;
-      };
-      minimise(): void;
-      maximise(): void;
-      close(): void;
-    };
-
-    desktopConfig: {
-      get(): DesktopConfig;
-      set(config: Partial<DesktopConfig>): void;
-      getAutostart(): boolean;
-      setAutostart(value: boolean): void;
-    };
-  }
-}
 
 /**
  * Desktop Configuration Page
@@ -148,7 +114,7 @@ export default function Native() {
           icon={<Symbol>desktop_windows</Symbol>}
           description={
             <>
-              <Trans>Version:</Trans> {window.native.versions.desktop()}
+              <Trans>Version:</Trans> {window.native!.versions.desktop()}
             </>
           }
         >

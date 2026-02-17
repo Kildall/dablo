@@ -13,6 +13,18 @@ interface ScreenSource {
 }
 
 declare global {
+  interface DesktopConfig {
+    firstLaunch: boolean;
+    customFrame: boolean;
+    minimiseToTray: boolean;
+    spellchecker: boolean;
+    hardwareAcceleration: boolean;
+    discordRpc: boolean;
+    windowState: {
+      isMaximised: boolean;
+    };
+  }
+
   interface Window {
     __TAURI__: object;
     native?: {
@@ -27,6 +39,12 @@ declare global {
       close: () => void;
       setBadgeCount: (count: number) => void;
       getScreenSources?: () => Promise<ScreenSource[]>;
+    };
+    desktopConfig: {
+      get(): DesktopConfig;
+      set(config: Partial<DesktopConfig>): void;
+      getAutostart(): boolean;
+      setAutostart(value: boolean): void;
     };
   }
 }

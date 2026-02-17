@@ -223,8 +223,7 @@ export function VoiceChannelCallCardMount(props: { channel: Channel }) {
   const [ref, setRef] = createSignal<HTMLDivElement>();
   const updateSize = useContext(callCardContext)!;
 
-  const ongoingCallElsewhere = () =>
-    voice.channel() && voice.channel()?.id !== props.channel.id;
+  const notInCallHere = () => voice.channel()?.id !== props.channel.id;
 
   createEffect(() => {
     const rect = ref()?.getBoundingClientRect();
@@ -263,7 +262,7 @@ export function VoiceChannelCallCardMount(props: { channel: Channel }) {
         </AutoSizer>
       </div>
 
-      <Show when={ongoingCallElsewhere()}>
+      <Show when={notInCallHere()}>
         <VoiceCallCard channel={props.channel} />
       </Show>
     </div>
