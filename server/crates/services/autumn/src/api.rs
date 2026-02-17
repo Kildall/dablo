@@ -386,8 +386,9 @@ async fn fetch_preview(
     if !matches!(hash.metadata, Metadata::Image { .. })
         || (is_animated && !matches!(tag, Tag::avatars | Tag::icons))
     {
+        let autumn_url = &config().await.hosts.autumn;
         return Ok(
-            Redirect::permanent(&format!("/{tag_str}/{file_id}/{}", file.filename)).into_response(),
+            Redirect::permanent(&format!("{autumn_url}/{tag_str}/{file_id}/{}", file.filename)).into_response(),
         );
     }
 
@@ -449,8 +450,9 @@ async fn fetch_file(
     // Ensure filename is correct
     if file_name != file.filename {
         if file_name == "original" {
+            let autumn_url = &config().await.hosts.autumn;
             return Ok(
-                Redirect::permanent(&format!("/{tag}/{file_id}/{}", file.filename)).into_response(),
+                Redirect::permanent(&format!("{autumn_url}/{tag}/{file_id}/{}", file.filename)).into_response(),
             );
         }
 
