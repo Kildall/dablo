@@ -3,7 +3,12 @@ import { Menu, Tray, nativeImage } from "electron";
 import trayIconAsset from "../../assets/desktop/icon.png?asset";
 import { version } from "../../package.json";
 
-import { getActiveChatWindow, getSelectorWindow, quitApp } from "./window";
+import {
+  getActiveChatWindow,
+  getSelectorWindow,
+  quitApp,
+  switchToSelector,
+} from "./window";
 
 // internal tray state
 let tray: Tray = null;
@@ -48,6 +53,12 @@ export function updateTrayMenu() {
             enabled: false,
           },
         ]),
+      },
+      {
+        label: "Switch Server",
+        type: "normal",
+        enabled: !!getActiveChatWindow(),
+        click: () => switchToSelector(),
       },
       { type: "separator" },
       {
