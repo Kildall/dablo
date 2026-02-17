@@ -3,7 +3,7 @@ import { Menu, Tray, nativeImage } from "electron";
 import trayIconAsset from "../../assets/desktop/icon.png?asset";
 import { version } from "../../package.json";
 
-import { mainWindow, quitApp } from "./window";
+import { getActiveChatWindow, getSelectorWindow, quitApp } from "./window";
 
 // internal tray state
 let tray: Tray = null;
@@ -19,8 +19,6 @@ function createTrayIcon() {
   return resized;
 }
 
-// trayIcon.setTemplateImage(true);
-
 export function initTray() {
   const trayIcon = createTrayIcon();
   tray = new Tray(trayIcon);
@@ -28,12 +26,14 @@ export function initTray() {
   tray.setToolTip("Stoat for Desktop");
   tray.setImage(trayIcon);
   tray.on("click", () => {
-    mainWindow.show();
-    mainWindow.focus();
+    const win = getActiveChatWindow() ?? getSelectorWindow();
+    win?.show();
+    win?.focus();
   });
 }
 
 export function updateTrayMenu() {
+  const win = getActiveChatWindow() ?? getSelectorWindow();
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Stoat for Desktop", type: "normal", enabled: false },
@@ -50,13 +50,14 @@ export function updateTrayMenu() {
       },
       { type: "separator" },
       {
-        label: mainWindow.isVisible() ? "Hide App" : "Show App",
+        label: win?.isVisible() ? "Hide App" : "Show App",
         type: "normal",
         click() {
-          if (mainWindow.isVisible()) {
-            mainWindow.hide();
+          const current = getActiveChatWindow() ?? getSelectorWindow();
+          if (current?.isVisible()) {
+            current.hide();
           } else {
-            mainWindow.show();
+            current?.show();
           }
         },
       },

@@ -1,6 +1,6 @@
-import { desktopCapturer, ipcMain, session } from "electron";
+import { desktopCapturer, ipcMain } from "electron";
 
-import { BUILD_URL } from "./window";
+import { getActiveServerOrigin } from "./window";
 
 interface ScreenSource {
   id: string;
@@ -12,8 +12,13 @@ interface ScreenSource {
 
 export function initScreenCapture() {
   ipcMain.handle("getScreenSources", async (event) => {
+    const activeOrigin = getActiveServerOrigin();
+    if (!activeOrigin) {
+      throw new Error("No active server");
+    }
+
     const senderUrl = new URL(event.senderFrame.url);
-    if (senderUrl.origin !== BUILD_URL.origin) {
+    if (senderUrl.origin !== activeOrigin) {
       throw new Error("Unauthorized origin");
     }
 
@@ -33,53 +38,4 @@ export function initScreenCapture() {
       }),
     );
   });
-
-  session.defaultSession.setDisplayMediaRequestHandler(
-    async (_request, callback) => {
-      const sources = await desktopCapturer.getSources({
-        types: ["screen"],
-      });
-
-      if (sources.length > 0) {
-        callback({ video: sources[0], audio: "loopback" });
-      } else {
-        callback({});
-      }
-    },
-  );
-
-  session.defaultSession.setPermissionRequestHandler(
-    (webContents, permission, callback) => {
-      const url = new URL(webContents.getURL());
-      if (url.origin !== BUILD_URL.origin) {
-        callback(false);
-        return;
-      }
-
-      if (
-        ["media", "display-capture", "mediaKeySystem"].includes(permission)
-      ) {
-        callback(true);
-        return;
-      }
-
-      if (permission === "notifications") {
-        callback(true);
-        return;
-      }
-
-      callback(false);
-    },
-  );
-
-  session.defaultSession.setPermissionCheckHandler(
-    (_webContents, permission, _requestingOrigin) => {
-      if (
-        ["media", "display-capture", "mediaKeySystem"].includes(permission)
-      ) {
-        return true;
-      }
-      return false;
-    },
-  );
 }
