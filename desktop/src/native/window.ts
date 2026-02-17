@@ -5,8 +5,10 @@ import {
   Menu,
   MenuItem,
   app,
+  desktopCapturer,
   ipcMain,
   nativeImage,
+  session,
 } from "electron";
 
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
@@ -14,26 +16,37 @@ import windowIconAsset from "../../assets/desktop/icon.png?asset";
 import { config } from "./config";
 import { updateTrayMenu } from "./tray";
 
-// global reference to main window
-export let mainWindow: BrowserWindow;
+// ── Module-level state ──────────────────────────────────────────────
 
-// currently in-use build
-export const BUILD_URL = new URL("https://dablo.kildall.ar");
-
-// internal window state
+let activeServerOrigin: string | null = null;
+let activeChatWindow: BrowserWindow | null = null;
+let selectorWindow: BrowserWindow | null = null;
 let shouldQuit = false;
 
-// load the window icon
 const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
 
-// windowIcon.setTemplateImage(true);
+// ── Getter exports ──────────────────────────────────────────────────
+
+export function getActiveServerOrigin(): string | null {
+  return activeServerOrigin;
+}
+
+export function getActiveChatWindow(): BrowserWindow | null {
+  return activeChatWindow;
+}
+
+export function getSelectorWindow(): BrowserWindow | null {
+  return selectorWindow;
+}
+
+// ── Selector window ─────────────────────────────────────────────────
 
 /**
- * Create the main application window
+ * Create the server-selector window.
+ * Uses the default session (no partition).
  */
-export function createMainWindow() {
-  // create the window
-  mainWindow = new BrowserWindow({
+export function createSelectorWindow(): BrowserWindow {
+  const win = new BrowserWindow({
     minWidth: 300,
     minHeight: 300,
     width: 1280,
@@ -42,95 +55,145 @@ export function createMainWindow() {
     frame: !config.customFrame,
     icon: windowIcon,
     webPreferences: {
-      // relative to `.vite/build`
-      preload: join(__dirname, "preload.js"),
+      preload: join(__dirname, "selectorPreload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      spellcheck: true,
     },
   });
 
-  // hide the options
-  mainWindow.setMenu(null);
+  win.setMenu(null);
 
-  // maximise the window if it was maximised before
+  // Resolve selector HTML – from `.vite/build/` go up to project root
+  const selectorPath = join(
+    __dirname,
+    "..",
+    "..",
+    "src",
+    "selector",
+    "index.html",
+  );
+  win.loadFile(selectorPath);
+
+  selectorWindow = win;
+
+  win.on("close", () => {
+    selectorWindow = null;
+  });
+  win.on("show", updateTrayMenu);
+  win.on("hide", updateTrayMenu);
+
+  return win;
+}
+
+// ── Chat window ─────────────────────────────────────────────────────
+
+/**
+ * Create a chat window for a specific server.
+ * Each server gets its own persisted Electron session partition.
+ */
+export async function createChatWindow(
+  server: ServerEntry,
+): Promise<BrowserWindow> {
+  // Set origin BEFORE loadURL so any early checks can reference it
+  activeServerOrigin = new URL(server.appUrl).origin;
+
+  const partitionName = `persist:server-${server.id}`;
+
+  const win = new BrowserWindow({
+    minWidth: 300,
+    minHeight: 300,
+    width: 1280,
+    height: 720,
+    backgroundColor: "#191919",
+    frame: !config.customFrame,
+    icon: windowIcon,
+    webPreferences: {
+      preload: join(__dirname, "preload.js"),
+      partition: partitionName,
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: config.spellchecker,
+    },
+  });
+
+  win.setMenu(null);
+
   if (config.windowState.isMaximised) {
-    mainWindow.maximize();
+    win.maximize();
   }
 
-  // load the entrypoint
-  mainWindow.loadURL(BUILD_URL.toString());
+  win.loadURL(server.appUrl);
 
-  // minimise window to tray
-  mainWindow.on("close", (event) => {
-    if (!shouldQuit && config.minimiseToTray) {
-      event.preventDefault();
-      mainWindow.hide();
+  // ── Configure partition session ─────────────────────────────────
+
+  const sess = session.fromPartition(partitionName);
+
+  sess.setPermissionRequestHandler((webContents, permission, callback) => {
+    const url = new URL(webContents.getURL());
+    if (url.origin !== new URL(server.appUrl).origin) {
+      callback(false);
+      return;
+    }
+    callback(
+      ["media", "display-capture", "mediaKeySystem", "notifications"].includes(
+        permission,
+      ),
+    );
+  });
+
+  sess.setPermissionCheckHandler((_webContents, permission) => {
+    return ["media", "display-capture", "mediaKeySystem"].includes(permission);
+  });
+
+  sess.setDisplayMediaRequestHandler(async (_request, callback) => {
+    const sources = await desktopCapturer.getSources({ types: ["screen"] });
+    if (sources.length > 0) {
+      callback({ video: sources[0], audio: "loopback" });
+    } else {
+      callback({});
     }
   });
 
-  // update tray menu when window is shown/hidden
-  mainWindow.on("show", updateTrayMenu);
-  mainWindow.on("hide", updateTrayMenu);
+  sess.setSpellCheckerEnabled(config.spellchecker);
 
-  // keep track of window state
-  function generateState() {
-    config.windowState = {
-      isMaximised: mainWindow.isMaximized(),
-    };
-  }
+  // ── Zoom controls ───────────────────────────────────────────────
 
-  mainWindow.on("maximize", generateState);
-  mainWindow.on("unmaximize", generateState);
-
-  // rebind zoom controls to be more sensible
-  mainWindow.webContents.on("before-input-event", (event, input) => {
+  win.webContents.on("before-input-event", (event, input) => {
     if (input.control && input.key === "=") {
-      // zoom in (+)
       event.preventDefault();
-      mainWindow.webContents.setZoomLevel(
-        mainWindow.webContents.getZoomLevel() + 1,
-      );
+      win.webContents.setZoomLevel(win.webContents.getZoomLevel() + 1);
     } else if (input.control && input.key === "-") {
-      // zoom out (-)
       event.preventDefault();
-      mainWindow.webContents.setZoomLevel(
-        mainWindow.webContents.getZoomLevel() - 1,
-      );
+      win.webContents.setZoomLevel(win.webContents.getZoomLevel() - 1);
     }
   });
 
-  // send the config
-  mainWindow.webContents.on("did-finish-load", () => config.sync());
+  // ── Spellcheck context menu ─────────────────────────────────────
 
-  // configure spellchecker context menu
-  mainWindow.webContents.on("context-menu", (_, params) => {
+  win.webContents.on("context-menu", (_, params) => {
     const menu = new Menu();
 
-    // add all suggestions
     for (const suggestion of params.dictionarySuggestions) {
       menu.append(
         new MenuItem({
           label: suggestion,
-          click: () => mainWindow.webContents.replaceMisspelling(suggestion),
+          click: () => win.webContents.replaceMisspelling(suggestion),
         }),
       );
     }
 
-    // allow users to add the misspelled word to the dictionary
     if (params.misspelledWord) {
       menu.append(
         new MenuItem({
           label: "Add to dictionary",
           click: () =>
-            mainWindow.webContents.session.addWordToSpellCheckerDictionary(
+            win.webContents.session.addWordToSpellCheckerDictionary(
               params.misspelledWord,
             ),
         }),
       );
     }
 
-    // add an option to toggle spellchecker
     menu.append(
       new MenuItem({
         label: "Toggle spellcheck",
@@ -140,34 +203,100 @@ export function createMainWindow() {
       }),
     );
 
-    // show menu if we've generated enough entries
     if (menu.items.length > 0) {
       menu.popup();
     }
   });
 
-  // push world events to the window
-  ipcMain.on("minimise", () => mainWindow.minimize());
-  ipcMain.on("maximise", () =>
-    mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize(),
-  );
-  ipcMain.on("close", () => mainWindow.close());
+  // ── Close-to-tray ───────────────────────────────────────────────
 
-  // mainWindow.webContents.openDevTools();
+  win.on("close", (event) => {
+    if (!shouldQuit && config.minimiseToTray) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
 
-  // let i = 0;
-  // setInterval(() => setBadgeCount((++i % 30) + 1), 1000);
+  // ── Tray updates ────────────────────────────────────────────────
+
+  win.on("show", updateTrayMenu);
+  win.on("hide", updateTrayMenu);
+
+  // ── Window-state tracking ───────────────────────────────────────
+
+  function generateState() {
+    config.windowState = { isMaximised: win.isMaximized() };
+  }
+  win.on("maximize", generateState);
+  win.on("unmaximize", generateState);
+
+  // ── Sync config on load ─────────────────────────────────────────
+
+  win.webContents.on("did-finish-load", () => config.sync());
+
+  // ── Store reference ─────────────────────────────────────────────
+
+  activeChatWindow = win;
+
+  win.on("closed", () => {
+    activeChatWindow = null;
+    activeServerOrigin = null;
+  });
+
+  return win;
 }
 
+// ── Window switching ────────────────────────────────────────────────
+
 /**
- * Quit the entire app
+ * Destroy the chat window and show the selector.
+ */
+export function switchToSelector(): void {
+  if (activeChatWindow) {
+    activeChatWindow.destroy();
+    activeChatWindow = null;
+  }
+  activeServerOrigin = null;
+  createSelectorWindow();
+}
+
+// ── Quit ────────────────────────────────────────────────────────────
+
+/**
+ * Quit the entire app.
  */
 export function quitApp() {
   shouldQuit = true;
-  mainWindow.close();
+  if (activeChatWindow) {
+    activeChatWindow.close();
+  } else if (selectorWindow) {
+    selectorWindow.close();
+  } else {
+    app.quit();
+  }
 }
 
-// Ensure global app quit works properly
 app.on("before-quit", () => {
   shouldQuit = true;
 });
+
+// ── IPC handlers (registered once at module level) ──────────────────
+
+ipcMain.on("minimise", () => {
+  const win = getActiveChatWindow() ?? getSelectorWindow();
+  win?.minimize();
+});
+
+ipcMain.on("maximise", () => {
+  const win = getActiveChatWindow() ?? getSelectorWindow();
+  if (win) {
+    win.isMaximized() ? win.unmaximize() : win.maximize();
+  }
+});
+
+ipcMain.on("close", () => {
+  const win = getActiveChatWindow() ?? getSelectorWindow();
+  win?.close();
+});
+
+ipcMain.on("switchServer", () => switchToSelector());
