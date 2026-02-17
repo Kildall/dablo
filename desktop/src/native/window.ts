@@ -22,6 +22,7 @@ let activeServerOrigin: string | null = null;
 let activeChatWindow: BrowserWindow | null = null;
 let selectorWindow: BrowserWindow | null = null;
 let shouldQuit = false;
+let transitioning = false;
 
 const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
 
@@ -37,6 +38,10 @@ export function getActiveChatWindow(): BrowserWindow | null {
 
 export function getSelectorWindow(): BrowserWindow | null {
   return selectorWindow;
+}
+
+export function isTransitioning(): boolean {
+  return transitioning;
 }
 
 // ── Selector window ─────────────────────────────────────────────────
@@ -87,6 +92,8 @@ export function createSelectorWindow(): BrowserWindow {
 export async function createChatWindow(
   server: ServerEntry,
 ): Promise<BrowserWindow> {
+  transitioning = true;
+
   // Set origin BEFORE loadURL so any early checks can reference it
   activeServerOrigin = new URL(server.appUrl).origin;
 
@@ -238,10 +245,12 @@ export async function createChatWindow(
     activeServerOrigin = null;
   });
 
+  transitioning = false;
   return win;
 
   } catch (err) {
     activeServerOrigin = null;
+    transitioning = false;
     throw err;
   }
 }
@@ -252,6 +261,8 @@ export async function createChatWindow(
  * Destroy the chat window and show the selector.
  */
 export function switchToSelector(): void {
+  if (transitioning) return;
+  transitioning = true;
   if (activeChatWindow) {
     activeChatWindow.destroy();
     activeChatWindow = null;
@@ -263,6 +274,7 @@ export function switchToSelector(): void {
     selectorWindow.show();
     selectorWindow.focus();
   }
+  transitioning = false;
 }
 
 // ── Quit ────────────────────────────────────────────────────────────
