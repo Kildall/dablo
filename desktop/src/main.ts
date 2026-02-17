@@ -8,7 +8,15 @@ import { config } from "./native/config";
 import { initDiscordRpc } from "./native/discordRpc";
 import { initScreenCapture } from "./native/screenCapture";
 import { initTray } from "./native/tray";
-import { BUILD_URL, createMainWindow, mainWindow } from "./native/window";
+import { ServerManager } from "./native/serverManager";
+import { getServerStore } from "./native/serverStore";
+import {
+  getActiveServerOrigin,
+  getActiveChatWindow,
+  getSelectorWindow,
+  createSelectorWindow,
+  createChatWindow,
+} from "./native/window";
 
 // Squirrel-specific logic
 // create/remove shortcuts on Windows when installing / uninstalling
@@ -38,8 +46,21 @@ if (acquiredLock) {
       }
     }
 
-    // create window and application contexts
-    createMainWindow();
+    // instantiate server infrastructure
+    const serverStore = getServerStore();
+    const serverManager = new ServerManager(serverStore);
+
+    serverManager.registerIpcHandlers(async (server) => {
+      getSelectorWindow()?.destroy();
+      try {
+        await createChatWindow(server);
+      } catch (err) {
+        createSelectorWindow();
+        throw err;
+      }
+    });
+
+    createSelectorWindow();
     initScreenCapture();
     initTray();
     initDiscordRpc();
@@ -52,9 +73,12 @@ if (acquiredLock) {
 
   // focus the window if we try to launch again
   app.on("second-instance", () => {
-    mainWindow.show();
-    mainWindow.restore();
-    mainWindow.focus();
+    const win = getActiveChatWindow() ?? getSelectorWindow();
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
   });
 
   // macOS specific behaviour to keep app active in dock:
@@ -68,20 +92,22 @@ if (acquiredLock) {
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow();
+      createSelectorWindow();
     } else {
-      mainWindow.show();
-      mainWindow.focus();
+      const win = getActiveChatWindow() ?? getSelectorWindow();
+      win?.show();
+      win?.focus();
     }
   });
 
   // ensure URLs launch in external context
   app.on("web-contents-created", (_, contents) => {
-    // prevent navigation out of build URL origin
+    // prevent navigation out of active server origin
     contents.on("will-navigate", (event, navigationUrl) => {
-      if (new URL(navigationUrl).origin !== BUILD_URL.origin) {
-        event.preventDefault();
-      }
+      const origin = new URL(navigationUrl).origin;
+      if (getActiveServerOrigin() && origin === getActiveServerOrigin()) return;
+      if (origin === "file://") return;
+      event.preventDefault();
     });
 
     // handle links externally

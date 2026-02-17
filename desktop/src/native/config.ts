@@ -4,7 +4,7 @@ import { ipcMain } from "electron";
 import Store from "electron-store";
 
 import { destroyDiscordRpc, initDiscordRpc } from "./discordRpc";
-import { mainWindow } from "./window";
+import { getActiveChatWindow } from "./window";
 
 const schema = {
   firstLaunch: {
@@ -67,7 +67,7 @@ const store = new Store({
  */
 class Config {
   sync() {
-    mainWindow.webContents.send("config", {
+    getActiveChatWindow()?.webContents.send("config", {
       firstLaunch: this.firstLaunch,
       customFrame: this.customFrame,
       minimiseToTray: this.minimiseToTray,
@@ -124,7 +124,7 @@ class Config {
   }
 
   set spellchecker(value: boolean) {
-    mainWindow.webContents.session.setSpellCheckerEnabled(value);
+    getActiveChatWindow()?.webContents.session.setSpellCheckerEnabled(value);
 
     (store as never as { set(k: string, value: boolean): void }).set(
       "spellchecker",

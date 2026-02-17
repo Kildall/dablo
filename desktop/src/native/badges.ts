@@ -2,18 +2,22 @@ import dbus from "@homebridge/dbus-native";
 
 import { NativeImage, app, ipcMain, nativeImage } from "electron";
 
-import { mainWindow } from "./window";
+import { getActiveChatWindow } from "./window";
 
 // internal state
 const nativeIcons: Record<number, NativeImage> = {};
 let sessionBus: dbus.MessageBus | null;
 
 export async function setBadgeCount(count: number) {
+  const win = getActiveChatWindow();
+
   switch (process.platform) {
     case "win32":
     case "linux":
+      if (!win) return;
+
       if (count === 0) {
-        mainWindow.setOverlayIcon(null, "No Notifications");
+        win.setOverlayIcon(null, "No Notifications");
         break;
       }
 
@@ -24,7 +28,7 @@ export async function setBadgeCount(count: number) {
           ).then((asset) => asset.default),
         );
 
-      mainWindow.setOverlayIcon(
+      win.setOverlayIcon(
         nativeIcons[count],
         count === -1 ? `Unread Messages` : `${count} Notifications`,
       );

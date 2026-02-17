@@ -2,7 +2,7 @@ import AutoLaunch from "auto-launch";
 
 import { ipcMain } from "electron";
 
-import { mainWindow } from "./window";
+import { getActiveChatWindow } from "./window";
 
 export const autoLaunch = new AutoLaunch({
   name: "Stoat",
@@ -11,7 +11,9 @@ export const autoLaunch = new AutoLaunch({
 ipcMain.on("isAutostart?", () =>
   autoLaunch
     .isEnabled()
-    .then((enabled) => mainWindow.webContents.send("isAutostart", enabled)),
+    .then((enabled) =>
+      getActiveChatWindow()?.webContents.send("isAutostart", enabled),
+    ),
 );
 
 ipcMain.on("setAutostart", (_event, state: boolean) => {
