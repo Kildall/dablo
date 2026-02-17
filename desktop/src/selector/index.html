@@ -570,7 +570,7 @@
     // ─── Render helpers ───────────────────────────────────────────────────────
     function showEmpty() {
       const hasServers = servers.length > 0;
-      emptyState.style.display = hasServers ? "none" : "block";
+      emptyState.style.display = hasServers ? "none" : "flex";
     }
 
     function createCard(entry) {
@@ -662,7 +662,7 @@
       const connectBtn = document.createElement("button");
       connectBtn.className = "btn btn-connect";
       connectBtn.type = "button";
-      connectBtn.textContent = "Connect";
+      connectBtn.innerHTML = '<span class="spinner"></span><span class="btn-label">Connect</span>';
       connectBtn.addEventListener("click", () => handleConnect(entry.id, connectBtn, cardError));
 
       actions.appendChild(connectBtn);
