@@ -41,6 +41,57 @@
       padding: 40px 16px 60px;
     }
 
+    /* Title bar */
+    .titlebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      -webkit-app-region: drag;
+      z-index: 100;
+      padding: 0;
+    }
+
+    .titlebar-controls {
+      display: flex;
+      -webkit-app-region: no-drag;
+      height: 100%;
+    }
+
+    .titlebar-btn {
+      width: 46px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    .titlebar-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .titlebar-btn.close:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .titlebar-btn svg {
+      width: 10px;
+      height: 10px;
+      fill: currentColor;
+    }
+
     .header {
       text-align: center;
       margin-bottom: 36px;
@@ -335,6 +386,7 @@
       flex-shrink: 0;
       flex-wrap: wrap;
       justify-content: flex-end;
+      padding-right: 32px;
     }
 
     .badge {
@@ -500,6 +552,21 @@
   </style>
 </head>
 <body>
+  <!-- Window controls (frameless window) -->
+  <div class="titlebar">
+    <div class="titlebar-controls">
+      <button class="titlebar-btn" id="min-btn" title="Minimize">
+        <svg viewBox="0 0 10 1"><rect width="10" height="1"/></svg>
+      </button>
+      <button class="titlebar-btn" id="max-btn" title="Maximize">
+        <svg viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+      <button class="titlebar-btn close" id="close-btn" title="Close">
+        <svg viewBox="0 0 10 10"><line x1="0" y1="0" x2="10" y2="10" stroke="currentColor" stroke-width="1.2"/><line x1="10" y1="0" x2="0" y2="10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </div>
+
   <div class="header">
     <h1>Stoat</h1>
     <p>Server Selector</p>
@@ -823,6 +890,16 @@
     }
 
     // ─── Event listeners ──────────────────────────────────────────────────────
+    document.getElementById("min-btn").addEventListener("click", () => {
+      window.serverSelector.minimise();
+    });
+    document.getElementById("max-btn").addEventListener("click", () => {
+      window.serverSelector.maximise();
+    });
+    document.getElementById("close-btn").addEventListener("click", () => {
+      window.serverSelector.close();
+    });
+
     addBtn.addEventListener("click", handleAdd);
 
     urlInput.addEventListener("keydown", (e) => {
