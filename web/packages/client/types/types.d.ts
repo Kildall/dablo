@@ -39,6 +39,7 @@ declare global {
       close: () => void;
       setBadgeCount: (count: number) => void;
       getScreenSources?: () => Promise<ScreenSource[]>;
+      switchServer?: () => void;
     };
     desktopConfig: {
       get(): DesktopConfig;
