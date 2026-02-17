@@ -23,6 +23,7 @@ let activeChatWindow: BrowserWindow | null = null;
 let selectorWindow: BrowserWindow | null = null;
 let shouldQuit = false;
 let transitioning = false;
+let pendingScreenSourceId: string | null = null;
 
 const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
 
@@ -142,7 +143,17 @@ export async function createChatWindow(
   });
 
   sess.setDisplayMediaRequestHandler(async (_request, callback) => {
-    const sources = await desktopCapturer.getSources({ types: ["screen"] });
+    const sources = await desktopCapturer.getSources({
+      types: ["screen", "window"],
+    });
+    if (pendingScreenSourceId) {
+      const selected = sources.find((s) => s.id === pendingScreenSourceId);
+      pendingScreenSourceId = null;
+      if (selected) {
+        callback({ video: selected, audio: "loopback" });
+        return;
+      }
+    }
     if (sources.length > 0) {
       callback({ video: sources[0], audio: "loopback" });
     } else {
@@ -167,6 +178,9 @@ export async function createChatWindow(
     } else if (input.control && input.key === "-") {
       event.preventDefault();
       win.webContents.setZoomLevel(win.webContents.getZoomLevel() - 1);
+    } else if (input.control && input.shift && input.key === "S") {
+      event.preventDefault();
+      switchToSelector();
     }
   });
 
@@ -263,17 +277,24 @@ export async function createChatWindow(
 export function switchToSelector(): void {
   if (transitioning) return;
   transitioning = true;
-  if (activeChatWindow) {
-    activeChatWindow.destroy();
-    activeChatWindow = null;
-  }
+
+  const chatWin = activeChatWindow;
   activeServerOrigin = null;
+  activeChatWindow = null;
+
+  // Create/show the selector BEFORE destroying chat to avoid
+  // window-all-closed firing and quitting the app on Windows.
   if (!selectorWindow) {
     createSelectorWindow();
   } else {
     selectorWindow.show();
     selectorWindow.focus();
   }
+
+  if (chatWin) {
+    chatWin.destroy();
+  }
+
   transitioning = false;
 }
 
@@ -311,3 +332,7 @@ ipcMain.on("close", () => {
 });
 
 ipcMain.on("switchServer", () => switchToSelector());
+
+ipcMain.handle("screen:selectSource", (_event, sourceId: string) => {
+  pendingScreenSourceId = sourceId;
+});
