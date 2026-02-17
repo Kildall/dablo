@@ -10,11 +10,14 @@ ARG BUILDPLATFORM
 ARG TARGETPLATFORM
 
 # Install OS-level build dependencies
+# Install native libssl-dev first (needed to compile sccache for the build platform),
+# then the target-arch libssl-dev for cross-compiling the project
 RUN dpkg --add-architecture "${TARGETARCH}" && \
     apt-get update && \
     apt-get install -y \
       make \
       pkg-config \
+      libssl-dev \
       libssl-dev:"${TARGETARCH}"
 
 # Install cross-compilation toolchain if needed

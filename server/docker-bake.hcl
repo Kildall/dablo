@@ -15,7 +15,7 @@ group "default" {
 }
 
 target "_common" {
-  context    = "."
+  context    = "./server"
   dockerfile = "Dockerfile"
   platforms  = [PLATFORM]
 }
