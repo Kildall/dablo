@@ -249,12 +249,12 @@
     }
 
     .empty-state .empty-icon {
-      font-size: 40px;
-      margin-bottom: 12px;
+      font-size: 48px;
+      margin-bottom: 14px;
     }
 
     .empty-state p {
-      font-size: 15px;
+      font-size: 17px;
       margin-bottom: 8px;
       color: var(--text);
     }
@@ -266,8 +266,10 @@
 
     .empty-arrow {
       display: block;
-      margin-top: 16px;
-      font-size: 24px;
+      margin-top: 20px;
+      font-size: 28px;
+      color: var(--accent);
+      opacity: 0.8;
       animation: bounce 1.2s ease infinite;
     }
 
@@ -438,6 +440,63 @@
     .card-error.visible {
       display: block;
     }
+
+    /* Card entry/exit animations */
+    @keyframes cardSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes cardFadeOut {
+      from {
+        opacity: 1;
+        transform: scale(1);
+        max-height: 200px;
+        margin-bottom: 0;
+      }
+      to {
+        opacity: 0;
+        transform: scale(0.96);
+        max-height: 0;
+        margin-bottom: -10px;
+      }
+    }
+
+    .server-card.card-entering {
+      animation: cardSlideIn 0.22s ease forwards;
+    }
+
+    .server-card.card-leaving {
+      animation: cardFadeOut 0.22s ease forwards;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Keyboard focus styles */
+    .server-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(88, 101, 242, 0.25);
+    }
+
+    .server-card:focus {
+      outline: none;
+    }
+
+    /* Enhanced empty state centering */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+    }
   </style>
 </head>
 <body>
@@ -469,7 +528,7 @@
     <!-- Server List -->
     <div id="list-section">
       <div class="list-header">Your servers</div>
-      <div id="server-list" class="server-list">
+      <div id="server-list" class="server-list" role="list">
         <!-- cards rendered here -->
       </div>
 
@@ -501,10 +560,10 @@
     function mapError(raw) {
       if (!raw) return "An unexpected error occurred";
       const msg = String(raw);
-      if (msg.includes("TIMEOUT")) return "Server took too long to respond";
-      if (msg.includes("INVALID_RESPONSE")) return "Not a valid Revolt/Stoat server";
-      if (msg.includes("DUPLICATE")) return "This server is already in your list";
-      if (msg.includes("NETWORK_ERROR")) return "Could not reach server";
+      if (msg.includes("TIMEOUT")) return "Server took too long to respond. Check the URL and try again.";
+      if (msg.includes("INVALID_RESPONSE")) return "Not a valid Revolt/Stoat server at this address.";
+      if (msg.includes("DUPLICATE")) return "This server is already in your list.";
+      if (msg.includes("NETWORK_ERROR")) return "Could not reach the server. Check your connection and the URL.";
       return msg;
     }
 
@@ -520,6 +579,9 @@
       const card = document.createElement("div");
       card.className = "server-card" + (isLast ? " last-connected" : "");
       card.dataset.id = entry.id;
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("role", "listitem");
+      card.setAttribute("aria-label", entry.label + " server at " + entry.baseUrl);
 
       // Card top row
       const cardTop = document.createElement("div");
@@ -615,6 +677,21 @@
       card.appendChild(actions);
       card.appendChild(cardError);
 
+      // Keyboard navigation on the card itself
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          // Trigger connect (use the connect button's handler)
+          handleConnect(entry.id, connectBtn, cardError);
+        } else if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          showConfirm(card, entry);
+        } else if (e.key === "Escape") {
+          const overlay = card.querySelector(".confirm-overlay");
+          if (overlay) overlay.remove();
+        }
+      });
+
       return card;
     }
 
@@ -624,7 +701,8 @@
         ? [...servers].sort((a, b) => (a.id === lastServerId ? -1 : b.id === lastServerId ? 1 : 0))
         : servers;
       sorted.forEach((entry) => {
-        serverList.appendChild(createCard(entry));
+        const card = createCard(entry);
+        serverList.appendChild(card);
       });
       showEmpty();
     }
@@ -659,8 +737,11 @@
         try {
           await window.serverSelector.removeServer(entry.id);
           servers = servers.filter((s) => s.id !== entry.id);
-          card.remove();
-          showEmpty();
+          card.classList.add("card-leaving");
+          card.addEventListener("animationend", () => {
+            card.remove();
+            showEmpty();
+          }, { once: true });
         } catch (err) {
           overlay.remove();
         }
@@ -728,7 +809,9 @@
       try {
         const entry = await window.serverSelector.addServer(url);
         servers.push(entry);
-        serverList.appendChild(createCard(entry));
+        const newCard = createCard(entry);
+        newCard.classList.add("card-entering");
+        serverList.appendChild(newCard);
         showEmpty();
         urlInput.value = "";
       } catch (err) {
@@ -746,6 +829,17 @@
       if (e.key === "Enter") {
         e.preventDefault();
         handleAdd();
+      }
+    });
+
+    // Global Escape: close any open confirm overlay
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const overlay = serverList.querySelector(".confirm-overlay");
+        if (overlay) {
+          e.preventDefault();
+          overlay.remove();
+        }
       }
     });
 
