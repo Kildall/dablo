@@ -35,7 +35,11 @@ const acquiredLock = app.requestSingleInstanceLock();
 
 if (acquiredLock) {
   // start auto update logic
-  updateElectronApp();
+  try {
+    updateElectronApp();
+  } catch {
+    // Squirrel not available (e.g. unpacked build)
+  }
 
   // create and configure the app when electron is ready
   app.on("ready", () => {

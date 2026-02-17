@@ -57,7 +57,6 @@ export function updateTrayMenu() {
       {
         label: "Switch Server",
         type: "normal",
-        enabled: !!getActiveChatWindow(),
         click: () => switchToSelector(),
       },
       { type: "separator" },
