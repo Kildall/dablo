@@ -69,7 +69,7 @@ export function createSelectorWindow(): BrowserWindow {
 
   selectorWindow = win;
 
-  win.on("close", () => {
+  win.on("closed", () => {
     selectorWindow = null;
   });
   win.on("show", updateTrayMenu);
@@ -89,6 +89,8 @@ export async function createChatWindow(
 ): Promise<BrowserWindow> {
   // Set origin BEFORE loadURL so any early checks can reference it
   activeServerOrigin = new URL(server.appUrl).origin;
+
+  try {
 
   const partitionName = `persist:server-${server.id}`;
 
@@ -110,12 +112,6 @@ export async function createChatWindow(
   });
 
   win.setMenu(null);
-
-  if (config.windowState.isMaximised) {
-    win.maximize();
-  }
-
-  win.loadURL(server.appUrl);
 
   // ── Configure partition session ─────────────────────────────────
 
@@ -143,11 +139,17 @@ export async function createChatWindow(
     if (sources.length > 0) {
       callback({ video: sources[0], audio: "loopback" });
     } else {
-      callback({});
+      callback(null);
     }
   });
 
   sess.setSpellCheckerEnabled(config.spellchecker);
+
+  if (config.windowState.isMaximised) {
+    win.maximize();
+  }
+
+  win.loadURL(server.appUrl);
 
   // ── Zoom controls ───────────────────────────────────────────────
 
@@ -217,9 +219,9 @@ export async function createChatWindow(
 
   // ── Window-state tracking ───────────────────────────────────────
 
-  function generateState() {
+  const generateState = () => {
     config.windowState = { isMaximised: win.isMaximized() };
-  }
+  };
   win.on("maximize", generateState);
   win.on("unmaximize", generateState);
 
@@ -237,6 +239,11 @@ export async function createChatWindow(
   });
 
   return win;
+
+  } catch (err) {
+    activeServerOrigin = null;
+    throw err;
+  }
 }
 
 // ── Window switching ────────────────────────────────────────────────
@@ -250,7 +257,12 @@ export function switchToSelector(): void {
     activeChatWindow = null;
   }
   activeServerOrigin = null;
-  createSelectorWindow();
+  if (!selectorWindow) {
+    createSelectorWindow();
+  } else {
+    selectorWindow.show();
+    selectorWindow.focus();
+  }
 }
 
 // ── Quit ────────────────────────────────────────────────────────────
@@ -260,13 +272,7 @@ export function switchToSelector(): void {
  */
 export function quitApp() {
   shouldQuit = true;
-  if (activeChatWindow) {
-    activeChatWindow.close();
-  } else if (selectorWindow) {
-    selectorWindow.close();
-  } else {
-    app.quit();
-  }
+  app.quit();
 }
 
 app.on("before-quit", () => {

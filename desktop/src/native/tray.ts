@@ -33,6 +33,7 @@ export function initTray() {
 }
 
 export function updateTrayMenu() {
+  if (!tray) return;
   const win = getActiveChatWindow() ?? getSelectorWindow();
   tray.setContextMenu(
     Menu.buildFromTemplate([
