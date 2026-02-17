@@ -50,13 +50,23 @@ if (acquiredLock) {
     const serverStore = getServerStore();
     const serverManager = new ServerManager(serverStore);
 
+    let isConnecting = false;
     serverManager.registerIpcHandlers(async (server) => {
-      getSelectorWindow()?.destroy();
+      if (isConnecting) return;
+      isConnecting = true;
       try {
-        await createChatWindow(server);
-      } catch (err) {
-        createSelectorWindow();
-        throw err;
+        const sel = getSelectorWindow();
+        sel?.hide();
+        try {
+          await createChatWindow(server);
+          sel?.destroy();
+        } catch (err) {
+          sel?.show();
+          if (!sel) createSelectorWindow();
+          throw err;
+        }
+      } finally {
+        isConnecting = false;
       }
     });
 
@@ -104,9 +114,13 @@ if (acquiredLock) {
   app.on("web-contents-created", (_, contents) => {
     // prevent navigation out of active server origin
     contents.on("will-navigate", (event, navigationUrl) => {
-      const origin = new URL(navigationUrl).origin;
-      if (getActiveServerOrigin() && origin === getActiveServerOrigin()) return;
-      if (origin === "file://") return;
+      try {
+        const origin = new URL(navigationUrl).origin;
+        if (getActiveServerOrigin() && origin === getActiveServerOrigin()) return;
+        if (origin === "file://") return;
+      } catch {
+        // Malformed URL -- block navigation
+      }
       event.preventDefault();
     });
 

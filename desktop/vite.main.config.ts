@@ -8,13 +8,12 @@ export default defineConfig({
   plugins: [
     {
       name: "copy-selector",
-      closeBundle() {
-        mkdirSync(join(__dirname, ".vite", "build", "selector"), {
-          recursive: true,
-        });
+      writeBundle(options) {
+        const outDir = options.dir ?? join(__dirname, ".vite", "build");
+        mkdirSync(join(outDir, "selector"), { recursive: true });
         copyFileSync(
           join(__dirname, "src", "selector", "index.html"),
-          join(__dirname, ".vite", "build", "selector", "index.html"),
+          join(outDir, "selector", "index.html"),
         );
       },
     },
