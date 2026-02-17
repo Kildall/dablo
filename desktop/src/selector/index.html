@@ -674,8 +674,15 @@
     }
 
     // ─── Connect ──────────────────────────────────────────────────────────────
+    function getAllConnectBtns() {
+      return Array.from(
+        serverList.querySelectorAll(".btn-connect, .btn-quick-reconnect")
+      );
+    }
+
     async function handleConnect(id, btn, errorEl) {
-      btn.disabled = true;
+      const allBtns = getAllConnectBtns();
+      allBtns.forEach((b) => { b.disabled = true; });
       btn.classList.add("loading");
       errorEl.textContent = "";
       errorEl.classList.remove("visible");
@@ -685,7 +692,7 @@
       } catch (err) {
         errorEl.textContent = mapError(err && err.message);
         errorEl.classList.add("visible");
-        btn.disabled = false;
+        allBtns.forEach((b) => { b.disabled = false; });
         btn.classList.remove("loading");
       }
     }
