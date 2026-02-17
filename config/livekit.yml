@@ -1,0 +1,27 @@
+port: 7880
+redis:
+  address: redis:6379
+  username: ""
+  password: ""
+webhook:
+  api_key: worldwide
+  urls:
+    - "http://voice-ingress:8500/worldwide"
+room:
+  auto_create: true
+  empty_timeout: 300
+rtc:
+  port_range_start: 7882
+  port_range_end: 7892
+  use_external_ip: false
+  node_ip: 127.0.0.1
+turn:
+  enabled: true
+  udp_port: 3478
+audio:
+  active_red_encoding: true
+  enable_loss_proxying: true
+logging:
+  level: debug
+keys:
+  worldwide: ZjCofRlfm6GGtjlifmNpCDkcQbEIIVC0

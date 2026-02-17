@@ -31,6 +31,3 @@ out/
 # Specs
 *-spec.md
 *-spec-sprint-plan.md
-
-# LiveKit config (only example committed via config/)
-livekit.yml
