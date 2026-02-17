@@ -31,58 +31,79 @@ export class ServerManager {
     }
     normalized = normalized.replace(/\/+$/, "");
 
-    // Check for duplicates
+    // Check for duplicates (normalize origins for comparison)
     const existing = this.store.getServers();
-    const isDuplicate = existing.some((s) => s.baseUrl === normalized);
+    const normalizedOrigin = new URL(normalized).origin.toLowerCase();
+    const isDuplicate = existing.some(
+      (s) => new URL(s.baseUrl).origin.toLowerCase() === normalizedOrigin,
+    );
     if (isDuplicate) {
       throw new Error("DUPLICATE_URL");
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-
     let data: Record<string, unknown>;
 
-    try {
-      const apiUrl = `${normalized}/api/`;
-      let response: Response;
+    const apiUrl = `${normalized}/api/`;
+    let response: Response;
 
+    const primaryController = new AbortController();
+    const primaryTimeout = setTimeout(
+      () => primaryController.abort(),
+      10_000,
+    );
+
+    try {
       try {
         response = await net.fetch(apiUrl, {
-          signal: controller.signal,
+          signal: primaryController.signal,
         });
       } catch (err) {
         if ((err as Error).name === "AbortError") {
           throw new Error("TIMEOUT");
         }
-        // Fall back to root
+        // Fall back to root on network error
+        const fallbackController = new AbortController();
+        const fallbackTimeout = setTimeout(
+          () => fallbackController.abort(),
+          10_000,
+        );
         try {
           response = await net.fetch(`${normalized}/`, {
-            signal: controller.signal,
+            signal: fallbackController.signal,
           });
         } catch (fallbackErr) {
           if ((fallbackErr as Error).name === "AbortError") {
             throw new Error("TIMEOUT");
           }
           throw new Error("NETWORK_ERROR");
+        } finally {
+          clearTimeout(fallbackTimeout);
         }
       }
 
       if (!response.ok) {
         // Fall back to root on non-2xx from /api/
+        const fallbackController = new AbortController();
+        const fallbackTimeout = setTimeout(
+          () => fallbackController.abort(),
+          10_000,
+        );
         try {
           const fallback = await net.fetch(`${normalized}/`, {
-            signal: controller.signal,
+            signal: fallbackController.signal,
           });
+          if (!fallback.ok) throw new Error("INVALID_RESPONSE");
           data = (await fallback.json()) as Record<string, unknown>;
         } catch {
           throw new Error("NETWORK_ERROR");
+        } finally {
+          clearTimeout(fallbackTimeout);
         }
       } else {
         data = (await response.json()) as Record<string, unknown>;
       }
     } finally {
-      clearTimeout(timeout);
+      clearTimeout(primaryTimeout);
     }
 
     // Validate required fields
@@ -138,6 +159,9 @@ export class ServerManager {
    */
   async removeServer(id: string): Promise<void> {
     this.store.removeServer(id);
+    if (this.store.getLastServerId() === id) {
+      this.store.setLastServerId(null);
+    }
     await session.fromPartition(`persist:server-${id}`).clearStorageData();
   }
 
@@ -162,12 +186,12 @@ export class ServerManager {
       throw new Error(`Server not found: ${id}`);
     }
 
-    this.store.updateServer(id, {
-      lastConnectedAt: new Date().toISOString(),
-    });
+    const lastConnectedAt = new Date().toISOString();
+    this.store.updateServer(id, { lastConnectedAt });
     this.store.setLastServerId(id);
 
-    await onConnect(server);
+    const updatedServer: ServerEntry = { ...server, lastConnectedAt };
+    await onConnect(updatedServer);
   }
 
   /**
@@ -180,17 +204,20 @@ export class ServerManager {
   ): void {
     ipcMain.handle("server:list", () => this.listServers());
 
-    ipcMain.handle("server:add", (_event, url: string) =>
-      this.addServer(url),
-    );
+    ipcMain.handle("server:add", (_event, url: string) => {
+      if (typeof url !== "string") throw new Error("INVALID_INPUT");
+      return this.addServer(url);
+    });
 
-    ipcMain.handle("server:remove", (_event, id: string) =>
-      this.removeServer(id),
-    );
+    ipcMain.handle("server:remove", (_event, id: string) => {
+      if (typeof id !== "string") throw new Error("INVALID_INPUT");
+      return this.removeServer(id);
+    });
 
-    ipcMain.handle("server:connect", (_event, id: string) =>
-      this.connectToServer(id, onConnect),
-    );
+    ipcMain.handle("server:connect", (_event, id: string) => {
+      if (typeof id !== "string") throw new Error("INVALID_INPUT");
+      return this.connectToServer(id, onConnect);
+    });
 
     ipcMain.handle("server:getLastServerId", () =>
       this.store.getLastServerId(),
