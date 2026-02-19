@@ -132,14 +132,14 @@ export async function createChatWindow(
       return;
     }
     callback(
-      ["media", "display-capture", "mediaKeySystem", "notifications"].includes(
+      ["media", "display-capture", "mediaKeySystem", "notifications", "fullscreen"].includes(
         permission,
       ),
     );
   });
 
   sess.setPermissionCheckHandler((_webContents, permission) => {
-    return ["media", "display-capture", "mediaKeySystem"].includes(permission);
+    return ["media", "display-capture", "mediaKeySystem", "fullscreen"].includes(permission);
   });
 
   sess.setDisplayMediaRequestHandler(async (_request, callback) => {
