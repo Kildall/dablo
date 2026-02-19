@@ -854,16 +854,22 @@ export async function handleEvent(
       break;
     }
     case "UserRelationship": {
-      handleEvent(
-        client,
-        {
-          type: "UserUpdate",
-          id: event.user._id,
-          data: {
-            relationship: event.user.relationship!,
-          },
-        },
-        setReady,
+      const existingUser = client.users.get(event.user._id);
+      const previousRelationship = existingUser
+        ? client.users.getUnderlyingObject(event.user._id).relationship ?? "None"
+        : "None";
+
+      const user = client.users.getOrCreate(event.user._id, event.user);
+
+      client.users.updateUnderlyingObject(event.user._id, {
+        relationship: event.user.relationship,
+      } as never);
+
+      client.emit(
+        "userRelationshipChanged",
+        user,
+        previousRelationship,
+        event.user.relationship!,
       );
       break;
     }
