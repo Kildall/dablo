@@ -50,6 +50,7 @@ export function AddFriendModal(
    * Debounced user lookup
    */
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  let lookupRequestId = 0;
 
   createEffect(
     on([username, tag], () => {
@@ -65,11 +66,16 @@ export function AddFriendModal(
       setLookupLoading(true);
 
       debounceTimer = setTimeout(async () => {
+        lookupRequestId += 1;
+        const thisRequestId = lookupRequestId;
+
         try {
           const user = await props.client.users.lookupUser(
             username().trim(),
             tag(),
           );
+
+          if (thisRequestId !== lookupRequestId) return;
 
           if (user) {
             setLookedUpUser(user);
@@ -79,10 +85,13 @@ export function AddFriendModal(
             setLookupFailed(true);
           }
         } catch {
+          if (thisRequestId !== lookupRequestId) return;
           setLookedUpUser(undefined);
           setLookupFailed(true);
         } finally {
-          setLookupLoading(false);
+          if (thisRequestId === lookupRequestId) {
+            setLookupLoading(false);
+          }
         }
       }, 300);
     }),
@@ -97,7 +106,7 @@ export function AddFriendModal(
    */
   function handleUsernamePaste(e: ClipboardEvent) {
     const pasted = e.clipboardData?.getData("text") ?? "";
-    const match = pasted.match(/^(.+)#(\d{1,4})$/);
+    const match = pasted.match(/^(.+)#(\d{4})$/);
     if (match) {
       e.preventDefault();
       setUsername(match[1]);
