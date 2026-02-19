@@ -371,14 +371,15 @@ class Voice {
     }
 
     try {
+      const savedSourceId = this.#lastElectronSourceId;
       await room.localParticipant.setScreenShareEnabled(false);
       this.#setScreenshare(false);
 
-      if (this.#lastElectronSourceId) {
+      if (savedSourceId) {
         try {
-          await (window as any).native?.selectScreenSource?.(this.#lastElectronSourceId);
+          await (window as any).native?.selectScreenSource?.(savedSourceId);
         } catch {
-          // Source selection failed (e.g., window closed), fall through to normal toggle
+          // Source selection failed, fall through to normal toggle
         }
       }
 
