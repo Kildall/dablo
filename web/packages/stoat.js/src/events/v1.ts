@@ -871,6 +871,24 @@ export async function handleEvent(
         previousRelationship,
         event.user.relationship!,
       );
+
+      if (event.user.relationship === "None") {
+        const userId = event.user._id;
+        const hasSharedChannel = client.channels.find((channel) => {
+          const type = channel.type;
+          return (
+            (type === "DirectMessage" || type === "Group") &&
+            channel.recipientIds.has(userId)
+          );
+        });
+        const hasSharedServer = client.serverMembers.find(
+          (member) => member.id.user === userId,
+        );
+
+        if (!hasSharedChannel && !hasSharedServer) {
+          client.users.delete(userId);
+        }
+      }
       break;
     }
     case "UserPresence": {
