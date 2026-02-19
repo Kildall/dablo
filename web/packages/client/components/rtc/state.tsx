@@ -49,6 +49,7 @@ class Voice {
   #reconnectAttempts = 0;
   #maxReconnectAttempts = 5;
   #reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  #lastElectronSourceId: string | undefined;
 
   channel: Accessor<Channel | undefined>;
   #setChannel: Setter<Channel | undefined>;
@@ -153,6 +154,9 @@ class Voice {
     room.addListener("localTrackUnpublished", () => {
       this.#setVideo(room.localParticipant.isCameraEnabled);
       this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+      if (!room.localParticipant.isScreenShareEnabled) {
+        this.#lastElectronSourceId = undefined;
+      }
     });
 
     room.on(RoomEvent.ParticipantConnected, () => {
@@ -244,6 +248,7 @@ class Voice {
 
   #cleanup() {
     this.#reconnectAttempts = 0;
+    this.#lastElectronSourceId = undefined;
     clearTimeout(this.#reconnectTimer);
     const room = this.room();
     if (room) {
@@ -344,6 +349,45 @@ class Voice {
       if (e instanceof Error && e.name === "NotAllowedError") {
         return { success: false, error: "permission_denied" };
       }
+      return { success: false, error: "unknown" };
+    }
+  }
+
+  setLastElectronSourceId(id: string | undefined) {
+    this.#lastElectronSourceId = id;
+  }
+
+  get hasElectronSourceId(): boolean {
+    return !!this.#lastElectronSourceId;
+  }
+
+  async restartScreenshare(options: {
+    resolution: ScreenShareResolution;
+    frameRate: ScreenShareFrameRate;
+  }): Promise<{ success: boolean; error?: string }> {
+    const room = this.room();
+    if (!room || !room.localParticipant.isScreenShareEnabled) {
+      return { success: false, error: "not_sharing" };
+    }
+
+    try {
+      await room.localParticipant.setScreenShareEnabled(false);
+      this.#setScreenshare(false);
+
+      if (this.#lastElectronSourceId) {
+        try {
+          await (window as any).native?.selectScreenSource?.(this.#lastElectronSourceId);
+        } catch {
+          // Source selection failed (e.g., window closed), fall through to normal toggle
+        }
+      }
+
+      return await this.toggleScreenshare({
+        resolution: options.resolution,
+        frameRate: options.frameRate,
+      });
+    } catch (e) {
+      this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
       return { success: false, error: "unknown" };
     }
   }
