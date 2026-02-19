@@ -9,7 +9,7 @@ import {
   splitProps,
 } from "solid-js";
 
-import { Trans, useLingui } from "@lingui-solid/solid/macro";
+import { Plural, Trans, useLingui } from "@lingui-solid/solid/macro";
 import { VirtualContainer } from "@minht11/solid-virtual-container";
 import type { User } from "stoat.js";
 import { styled } from "styled-system/jsx";
@@ -196,17 +196,18 @@ export function Friends() {
    */
   async function createGroupDM() {
     const selected = selectedFriends();
-    if (selected.size === 0) return;
+    if (selected.size === 0 || isCreating()) return;
 
     setIsCreating(true);
     try {
-      const name =
+      const generatedName =
         groupName().trim() ||
         t`Group with ${Array.from(selected)
           .map(
             (id) => client()!.users.get(id)?.displayName ?? t`Unknown`,
           )
           .join(", ")}`;
+      const name = generatedName.slice(0, 32);
       const channel = await client()!.channels.createGroup(
         name,
         Array.from(selected),
@@ -457,12 +458,7 @@ export function Friends() {
                   aria-label={t`Group creation actions`}
                 >
                   <Text class="body" size="medium">
-                    <Trans>
-                      {selectedFriends().size}{" "}
-                      {selectedFriends().size === 1
-                        ? t`friend selected`
-                        : t`friends selected`}
-                    </Trans>
+                    <Plural value={selectedFriends().size} one="# friend selected" other="# friends selected" />
                   </Text>
                   <TextField
                     value={groupName()}
@@ -662,30 +658,28 @@ function Entry(
       role={local.selectionMode ? "option" : undefined}
     >
       <ListItem>
-        <Show when={local.selectionMode}>
-          <CheckboxWrapper slot="icon">
+        <CheckboxWrapper slot="icon">
+          <Show when={local.selectionMode}>
             <Checkbox
               checked={local.selected}
               aria-label={t`Select ${local.user.displayName}`}
-              onChange={() => local.onToggleSelection?.(local.user.id)}
             />
-          </CheckboxWrapper>
-        </Show>
-        <Avatar
-          slot={local.selectionMode ? undefined : "icon"}
-          size={36}
-          src={local.user.animatedAvatarURL}
-          holepunch={
-            props.user.relationship === "Friend" ? "bottom-right" : "none"
-          }
-          overlay={
-            <Show when={props.user.relationship === "Friend"}>
-              <UserStatus.Graphic
-                status={props.user.status?.presence ?? "Online"}
-              />
-            </Show>
-          }
-        />
+          </Show>
+          <Avatar
+            size={36}
+            src={local.user.animatedAvatarURL}
+            holepunch={
+              props.user.relationship === "Friend" ? "bottom-right" : "none"
+            }
+            overlay={
+              <Show when={props.user.relationship === "Friend"}>
+                <UserStatus.Graphic
+                  status={props.user.status?.presence ?? "Online"}
+                />
+              </Show>
+            }
+          />
+        </CheckboxWrapper>
         <OverflowingText>{local.user.displayName}</OverflowingText>
         <Show when={local.showActions && !local.selectionMode}>
           <EntryActions
