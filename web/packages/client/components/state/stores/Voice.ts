@@ -2,6 +2,9 @@ import { State } from "..";
 
 import { AbstractStore } from ".";
 
+type ScreenShareResolution = "720p" | "1080p" | "1440p" | "4k" | "source";
+type ScreenShareFrameRate = 5 | 15 | 30 | 60;
+
 export interface TypeVoice {
   preferredAudioInputDevice?: string;
   preferredAudioOutputDevice?: string;
@@ -15,6 +18,9 @@ export interface TypeVoice {
 
   userVolumes: Record<string, number>;
   userMutes: Record<string, boolean>;
+
+  screenShareResolution: ScreenShareResolution;
+  screenShareFrameRate: ScreenShareFrameRate;
 }
 
 /**
@@ -48,6 +54,8 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       outputVolume: 1.0,
       userVolumes: {},
       userMutes: {},
+      screenShareResolution: "1080p",
+      screenShareFrameRate: 30,
     };
   }
 
@@ -100,6 +108,16 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
           ([userId, muted]) => typeof userId === "string" && muted === true,
         )
         .forEach(([k, v]) => (data.userMutes[k] = v));
+    }
+
+    const validResolutions: ScreenShareResolution[] = ["720p", "1080p", "1440p", "4k", "source"];
+    if (typeof input.screenShareResolution === "string" && validResolutions.includes(input.screenShareResolution as ScreenShareResolution)) {
+      data.screenShareResolution = input.screenShareResolution as ScreenShareResolution;
+    }
+
+    const validFrameRates: ScreenShareFrameRate[] = [5, 15, 30, 60];
+    if (typeof input.screenShareFrameRate === "number" && validFrameRates.includes(input.screenShareFrameRate as ScreenShareFrameRate)) {
+      data.screenShareFrameRate = input.screenShareFrameRate as ScreenShareFrameRate;
     }
 
     return data;
@@ -237,5 +255,33 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    */
   get outputVolume(): number {
     return this.get().outputVolume;
+  }
+
+  /**
+   * Set screen share resolution
+   */
+  set screenShareResolution(value: ScreenShareResolution) {
+    this.set("screenShareResolution", value);
+  }
+
+  /**
+   * Set screen share frame rate
+   */
+  set screenShareFrameRate(value: ScreenShareFrameRate) {
+    this.set("screenShareFrameRate", value);
+  }
+
+  /**
+   * Get screen share resolution
+   */
+  get screenShareResolution(): ScreenShareResolution {
+    return this.get().screenShareResolution;
+  }
+
+  /**
+   * Get screen share frame rate
+   */
+  get screenShareFrameRate(): ScreenShareFrameRate {
+    return this.get().screenShareFrameRate;
   }
 }
