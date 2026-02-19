@@ -14,6 +14,7 @@ import {
 } from "@revolt/rtc/utils";
 import { ElectronScreenPicker } from "../ElectronScreenPicker";
 import { ScreenShareDialog } from "../ScreenShareDialog";
+import { ScreenShareQualityPopover } from "../ScreenShareQualityPopover";
 
 const isElectron =
   typeof window !== "undefined" &&
@@ -32,6 +33,7 @@ export function VoiceCallCardActions(props: {
   const state = useState();
   const [showScreenShareDialog, setShowScreenShareDialog] = createSignal(false);
   const [showElectronPicker, setShowElectronPicker] = createSignal(false);
+  const [showQualityPopover, setShowQualityPopover] = createSignal(false);
 
   return (
     <Actions>
@@ -151,6 +153,16 @@ export function VoiceCallCardActions(props: {
           <Symbol>stop_screen_share</Symbol>
         </Show>
       </IconButton>
+      <Show when={voice.screenshare()}>
+        <IconButton
+          size={props.size}
+          variant="tonal"
+          onPress={() => setShowQualityPopover(true)}
+          aria-label={t`Change Quality`}
+        >
+          <Symbol>tune</Symbol>
+        </IconButton>
+      </Show>
       <Show when={props.onToggleVoice}>
         <IconButton
           size={props.size}
@@ -211,6 +223,7 @@ export function VoiceCallCardActions(props: {
             state.voice.screenShareResolution = resolution;
             state.voice.screenShareFrameRate = frameRate;
             await window.native?.selectScreenSource?.(sourceId);
+            voice.setLastElectronSourceId(sourceId);
             const result = await voice.toggleScreenshare({ audio, resolution, frameRate });
             if (!result.success) {
               showToast(t`Failed to start screen sharing.`, "error");
@@ -220,6 +233,26 @@ export function VoiceCallCardActions(props: {
           defaultFrameRate={state.voice.screenShareFrameRate}
         />
       </Show>
+      <ScreenShareQualityPopover
+        show={showQualityPopover()}
+        onClose={() => setShowQualityPopover(false)}
+        onConfirm={async ({ resolution, frameRate }) => {
+          setShowQualityPopover(false);
+          state.voice.screenShareResolution = resolution;
+          state.voice.screenShareFrameRate = frameRate;
+          const result = await voice.restartScreenshare({ resolution, frameRate });
+          if (!result.success) {
+            if (isElectron) {
+              setShowElectronPicker(true);
+            } else {
+              showToast(t`Failed to change screen share quality.`, "error");
+            }
+          }
+        }}
+        defaultResolution={state.voice.screenShareResolution}
+        defaultFrameRate={state.voice.screenShareFrameRate}
+        showBrowserWarning={!isElectron}
+      />
     </Actions>
   );
 }
