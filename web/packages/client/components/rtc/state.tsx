@@ -30,6 +30,8 @@ import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callC
 
 import { ToastContainer } from "@revolt/ui/components/design";
 
+import type { ScreenShareResolution, ScreenShareFrameRate } from "./screenSharePresets";
+import { getScreenSharePreset } from "./screenSharePresets";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
 import { RNNoiseProcessor } from "./processors/RNNoiseProcessor";
@@ -297,6 +299,8 @@ class Voice {
   async toggleScreenshare(options?: {
     audio?: boolean;
     sourceId?: string;
+    resolution?: ScreenShareResolution;
+    frameRate?: ScreenShareFrameRate;
   }): Promise<{ success: boolean; error?: string }> {
     const room = this.room();
     if (!room) return { success: false, error: "not_connected" };
@@ -311,10 +315,27 @@ class Voice {
           } as any,
         });
       } else {
-        await room.localParticipant.setScreenShareEnabled(
-          !room.localParticipant.isScreenShareEnabled,
-          options ? { audio: options.audio } : undefined,
-        );
+        const enabling = !room.localParticipant.isScreenShareEnabled;
+        if (enabling && options?.resolution && options?.frameRate) {
+          const preset = getScreenSharePreset(options.resolution, options.frameRate);
+          await room.localParticipant.setScreenShareEnabled(
+            true,
+            {
+              audio: options.audio,
+              ...(preset.width && preset.height
+                ? { resolution: { width: preset.width, height: preset.height } }
+                : {}),
+            },
+            {
+              screenShareEncoding: preset.encoding,
+            },
+          );
+        } else {
+          await room.localParticipant.setScreenShareEnabled(
+            !room.localParticipant.isScreenShareEnabled,
+            options ? { audio: options.audio } : undefined,
+          );
+        }
       }
       this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
       return { success: true };
