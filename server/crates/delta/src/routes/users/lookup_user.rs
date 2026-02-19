@@ -1,0 +1,20 @@
+use revolt_database::{Database, User};
+use revolt_models::v0;
+use revolt_result::Result;
+use rocket::serde::json::Json;
+use rocket::State;
+
+/// # Lookup User
+///
+/// Retrieve public user information by username and discriminator.
+#[openapi(tag = "User Information")]
+#[get("/lookup?<username>&<discriminator>")]
+pub async fn lookup_user(
+    db: &State<Database>,
+    user: User,
+    username: &str,
+    discriminator: &str,
+) -> Result<Json<v0::User>> {
+    let target = db.fetch_user_by_username(username, discriminator).await?;
+    Ok(Json(target.into(db, &user).await))
+}
