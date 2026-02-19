@@ -4,6 +4,7 @@ import { useLingui } from "@lingui-solid/solid/macro";
 import { styled } from "styled-system/jsx";
 
 import { useVoice } from "@revolt/rtc";
+import { useState } from "@revolt/state";
 import { Button, IconButton, showToast } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
@@ -28,6 +29,7 @@ export function VoiceCallCardActions(props: {
 }) {
   const voice = useVoice();
   const { t } = useLingui();
+  const state = useState();
   const [showScreenShareDialog, setShowScreenShareDialog] = createSignal(false);
   const [showElectronPicker, setShowElectronPicker] = createSignal(false);
 
@@ -182,9 +184,11 @@ export function VoiceCallCardActions(props: {
       <ScreenShareDialog
         show={showScreenShareDialog()}
         onClose={() => setShowScreenShareDialog(false)}
-        onConfirm={async ({ audio }) => {
+        onConfirm={async ({ audio, resolution, frameRate }) => {
           setShowScreenShareDialog(false);
-          const result = await voice.toggleScreenshare({ audio });
+          state.voice.screenShareResolution = resolution;
+          state.voice.screenShareFrameRate = frameRate;
+          const result = await voice.toggleScreenshare({ audio, resolution, frameRate });
           if (!result.success) {
             if (result.error === "permission_denied") {
               showToast(t`Screen sharing was cancelled or denied.`, "error");
@@ -194,24 +198,26 @@ export function VoiceCallCardActions(props: {
           }
         }}
         audioSupported={isSystemAudioCaptureSupported()}
-        defaultResolution="source"
-        defaultFrameRate={15}
+        defaultResolution={state.voice.screenShareResolution}
+        defaultFrameRate={state.voice.screenShareFrameRate}
       />
 
       <Show when={isElectron}>
         <ElectronScreenPicker
           show={showElectronPicker()}
           onClose={() => setShowElectronPicker(false)}
-          onSelect={async (sourceId, { audio }) => {
+          onSelect={async (sourceId, { audio, resolution, frameRate }) => {
             setShowElectronPicker(false);
+            state.voice.screenShareResolution = resolution;
+            state.voice.screenShareFrameRate = frameRate;
             await window.native?.selectScreenSource?.(sourceId);
-            const result = await voice.toggleScreenshare({ audio });
+            const result = await voice.toggleScreenshare({ audio, resolution, frameRate });
             if (!result.success) {
               showToast(t`Failed to start screen sharing.`, "error");
             }
           }}
-          defaultResolution="source"
-          defaultFrameRate={15}
+          defaultResolution={state.voice.screenShareResolution}
+          defaultFrameRate={state.voice.screenShareFrameRate}
         />
       </Show>
     </Actions>
