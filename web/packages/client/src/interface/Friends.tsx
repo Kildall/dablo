@@ -20,6 +20,8 @@ import { useModals } from "@revolt/modal";
 import {
   Avatar,
   Badge,
+  Button,
+  Column,
   Deferred,
   Header,
   IconButton,
@@ -29,12 +31,31 @@ import {
   NavigationRail,
   NavigationRailItem,
   OverflowingText,
+  Row,
+  Text,
   UserStatus,
   main,
 } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { HeaderIcon } from "./common/CommonHeader";
+
+/**
+ * Centered empty state container for the friends list
+ */
+const EmptyStateContainer = styled("div", {
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "var(--gap-lg)",
+    padding: "var(--gap-xl)",
+    flex: 1,
+    textAlign: "center",
+    color: "var(--md-sys-color-on-surface-variant)",
+  },
+});
 
 /**
  * Base layout of the friends page
@@ -173,6 +194,13 @@ export function Friends() {
                     title="Online"
                     users={lists().online}
                     scrollTargetElement={targetSignal}
+                    emptyState={
+                      <FriendsEmptyState
+                        onAddFriend={() =>
+                          openModal({ type: "add_friend", client: client() })
+                        }
+                      />
+                    }
                   />
                 }
               >
@@ -181,6 +209,13 @@ export function Friends() {
                     title="All"
                     users={lists().friends}
                     scrollTargetElement={targetSignal}
+                    emptyState={
+                      <FriendsEmptyState
+                        onAddFriend={() =>
+                          openModal({ type: "add_friend", client: client() })
+                        }
+                      />
+                    }
                   />
                 </Match>
                 <Match when={page() === "pending"}>
@@ -212,12 +247,37 @@ export function Friends() {
 }
 
 /**
+ * Welcoming empty state shown when the friends list is empty
+ */
+function FriendsEmptyState(props: { onAddFriend: () => void }) {
+  return (
+    <EmptyStateContainer>
+      <Column align gap="sm">
+        <Symbol size={48}>group</Symbol>
+        <Text class="headline" size="small">
+          <Trans>Your friends list is empty</Trans>
+        </Text>
+        <Text class="body" size="medium">
+          <Trans>Add friends to start chatting!</Trans>
+        </Text>
+      </Column>
+      <Row gap="sm">
+        <Button variant="filled" onPress={props.onAddFriend}>
+          <Trans>Add Friend</Trans>
+        </Button>
+      </Row>
+    </EmptyStateContainer>
+  );
+}
+
+/**
  * List of users
  */
 function People(props: {
   users: User[];
   title: string;
   scrollTargetElement: Accessor<HTMLDivElement>;
+  emptyState?: JSX.Element;
 }) {
   return (
     <List>
@@ -226,9 +286,16 @@ function People(props: {
       </ListSubheader>
 
       <Show when={props.users.length === 0}>
-        <ListItem disabled>
-          <Trans>Nobody here right now!</Trans>
-        </ListItem>
+        <Show
+          when={props.emptyState}
+          fallback={
+            <ListItem disabled>
+              <Trans>Nobody here right now!</Trans>
+            </ListItem>
+          }
+        >
+          {props.emptyState}
+        </Show>
       </Show>
 
       <VirtualContainer
