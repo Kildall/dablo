@@ -22,6 +22,7 @@ import MdClose from "@material-design-icons/svg/outlined/close.svg?component-sol
 import MdDoNotDisturbOn from "@material-design-icons/svg/outlined/do_not_disturb_on.svg?component-solid";
 import MdFace from "@material-design-icons/svg/outlined/face.svg?component-solid";
 import MdMicOff from "@material-design-icons/svg/outlined/mic_off.svg?component-solid";
+import MdGroupAdd from "@material-design-icons/svg/outlined/group_add.svg?component-solid";
 import MdPersonAddAlt from "@material-design-icons/svg/outlined/person_add_alt.svg?component-solid";
 import MdPersonRemove from "@material-design-icons/svg/outlined/person_remove.svg?component-solid";
 import MdReport from "@material-design-icons/svg/outlined/report.svg?component-solid";
@@ -33,7 +34,9 @@ import {
   ContextMenu,
   ContextMenuButton,
   ContextMenuDivider,
+  ContextMenuSubMenu,
 } from "./ContextMenu";
+import { InviteToServerSubMenu } from "./InviteToServerSubMenu";
 import { NotificationContextMenu } from "./shared/NotificationContextMenu";
 
 /**
@@ -342,6 +345,21 @@ export function UserContextMenu(props: {
         >
           <Trans>Ban user</Trans>
         </ContextMenuButton>
+      </Show>
+
+      <Show
+        when={
+          !props.user.self &&
+          props.user.relationship !== "Blocked" &&
+          props.user.relationship !== "BlockedOther"
+        }
+      >
+        <ContextMenuSubMenu
+          icon={MdGroupAdd}
+          buttonContent={<Trans>Invite to Server</Trans>}
+        >
+          <InviteToServerSubMenu userId={props.user.id} />
+        </ContextMenuSubMenu>
       </Show>
 
       <Show when={!props.user.self}>
