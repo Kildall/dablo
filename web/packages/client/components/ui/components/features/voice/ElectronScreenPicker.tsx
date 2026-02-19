@@ -3,6 +3,11 @@ import { For, Show, createEffect, createSignal } from "solid-js";
 import { Trans, useLingui } from "@lingui-solid/solid/macro";
 import { styled } from "styled-system/jsx";
 
+import {
+  type ScreenShareFrameRate,
+  type ScreenShareResolution,
+  getAvailableResolutions,
+} from "@revolt/rtc";
 import { Dialog } from "@revolt/ui/components/design";
 
 interface ScreenSource {
@@ -16,7 +21,16 @@ interface ScreenSource {
 interface ElectronScreenPickerProps {
   show: boolean;
   onClose: () => void;
-  onSelect: (sourceId: string, options: { audio: boolean }) => void;
+  onSelect: (
+    sourceId: string,
+    options: {
+      audio: boolean;
+      resolution: ScreenShareResolution;
+      frameRate: ScreenShareFrameRate;
+    }
+  ) => void;
+  defaultResolution: ScreenShareResolution;
+  defaultFrameRate: ScreenShareFrameRate;
 }
 
 export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
@@ -25,6 +39,17 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const [shareAudio, setShareAudio] = createSignal(false);
   const [loading, setLoading] = createSignal(true);
+
+  const availableResolutions = getAvailableResolutions(window.screen.height);
+
+  const [resolution, setResolution] = createSignal<ScreenShareResolution>(
+    availableResolutions.includes(props.defaultResolution)
+      ? props.defaultResolution
+      : "source"
+  );
+  const [frameRate, setFrameRate] = createSignal<ScreenShareFrameRate>(
+    props.defaultFrameRate
+  );
 
   createEffect(() => {
     if (props.show) {
@@ -40,7 +65,11 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
   const handleConfirm = () => {
     const id = selectedId();
     if (id) {
-      props.onSelect(id, { audio: shareAudio() });
+      props.onSelect(id, {
+        audio: shareAudio(),
+        resolution: resolution(),
+        frameRate: frameRate(),
+      });
     }
   };
 
@@ -105,6 +134,84 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
           />
           <Trans>Share system audio</Trans>
         </label>
+
+        <div style={{ display: "flex", gap: "12px", "margin-top": "12px" }}>
+          <div style={{ flex: 1 }}>
+            <label
+              style={{
+                display: "block",
+                "font-size": "0.85em",
+                "margin-bottom": "4px",
+                opacity: 0.7,
+              }}
+            >
+              <Trans>Resolution</Trans>
+            </label>
+            <select
+              value={resolution()}
+              onChange={(e) =>
+                setResolution(e.currentTarget.value as ScreenShareResolution)
+              }
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                "border-radius": "6px",
+                border: "1px solid var(--md-sys-color-outline)",
+                background: "var(--md-sys-color-surface-container)",
+                color: "var(--md-sys-color-on-surface)",
+              }}
+            >
+              <For each={availableResolutions}>
+                {(res) => (
+                  <option value={res}>
+                    {res === "source" ? t`Source` : res === "4k" ? "4K" : res}
+                  </option>
+                )}
+              </For>
+            </select>
+          </div>
+          <div style={{ flex: 1 }}>
+            <label
+              style={{
+                display: "block",
+                "font-size": "0.85em",
+                "margin-bottom": "4px",
+                opacity: 0.7,
+              }}
+            >
+              <Trans>Frame Rate</Trans>
+            </label>
+            <select
+              value={frameRate()}
+              onChange={(e) =>
+                setFrameRate(
+                  Number(e.currentTarget.value) as ScreenShareFrameRate
+                )
+              }
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                "border-radius": "6px",
+                border: "1px solid var(--md-sys-color-outline)",
+                background: "var(--md-sys-color-surface-container)",
+                color: "var(--md-sys-color-on-surface)",
+              }}
+            >
+              <For each={[5, 15, 30, 60] as ScreenShareFrameRate[]}>
+                {(fps) => <option value={fps}>{fps} fps</option>}
+              </For>
+            </select>
+          </div>
+        </div>
+        <p
+          style={{
+            "font-size": "0.8em",
+            "margin-top": "8px",
+            opacity: 0.6,
+          }}
+        >
+          <Trans>Higher settings use more bandwidth</Trans>
+        </p>
       </Show>
     </Dialog>
   );
