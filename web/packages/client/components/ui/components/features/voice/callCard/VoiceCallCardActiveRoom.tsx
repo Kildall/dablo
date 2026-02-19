@@ -359,7 +359,7 @@ function UserTile(props: { onFocus: (id: string) => void; compact?: boolean; hid
           </AvatarOnly>
         }
       >
-        <Match when={isTrackReference(track)}>
+        <Match when={isTrackReference(track) && isCameraActive()}>
           <VideoTrack
             style={{ "grid-area": "1/1" }}
             trackRef={track as TrackReference}
