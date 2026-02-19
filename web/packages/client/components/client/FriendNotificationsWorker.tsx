@@ -16,17 +16,24 @@ export function FriendNotificationsWorker() {
   const client = useClient();
   const navigate = useNavigate();
 
+  const recentlyNotified = new Set<string>();
+
   /**
    * Handle user relationship changes
    * @param user The user whose relationship changed
    * @param previousRelationship Previous relationship status
    * @param newRelationship New relationship status
    */
-  async function onUserRelationshipChanged(
+  function onUserRelationshipChanged(
     user: User,
     previousRelationship: string,
     newRelationship: string,
   ) {
+    const key = `${user.id}-${newRelationship}`;
+    if (recentlyNotified.has(key)) return;
+    recentlyNotified.add(key);
+    setTimeout(() => recentlyNotified.delete(key), 5000);
+
     const name = user.displayName;
     const icon = user.avatarURL;
 
@@ -59,11 +66,7 @@ export function FriendNotificationsWorker() {
         });
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((window.native as any)?.flashFrame) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window.native as any).flashFrame();
-      }
+      window.native?.flashFrame();
     } else if (
       newRelationship === "Friend" &&
       previousRelationship === "Outgoing"
