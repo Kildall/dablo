@@ -73,30 +73,16 @@ export const HomeSidebar = (props: Props) => {
             <Trans>Conversations</Trans>
           </SidebarTitle>
 
-          <a href="/app">
-            <MenuButton
-              size="normal"
-              icon={<Symbol>home</Symbol>}
-              attention={location.pathname === "/app" ? "selected" : "normal"}
-            >
-              <ButtonTitle>
-                <Trans>Home</Trans>
-              </ButtonTitle>
-            </MenuButton>
-          </a>
-
-          <div style={{ height: "5px" }} />
-
           <a href="/friends">
             <MenuButton
               size="normal"
-              icon={<Symbol>group</Symbol>}
+              icon={<Symbol>home</Symbol>}
               attention={
                 location.pathname === "/friends" ? "selected" : "normal"
               }
             >
               <ButtonTitle>
-                <Trans>Friends</Trans>
+                <Trans>Home</Trans>
                 <div style={{ flex: "1 1 auto" }} />
                 <Show when={pendingRequests()}>
                   <PendingBadge>{pendingRequests()} requests</PendingBadge>
