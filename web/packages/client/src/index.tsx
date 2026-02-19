@@ -43,7 +43,6 @@ import "./index.css";
 import { DevelopmentPage } from "./interface/Development";
 import { Discover } from "./interface/Discover";
 import { Friends } from "./interface/Friends";
-import { HomePage } from "./interface/Home";
 import { ServerHome } from "./interface/ServerHome";
 import { ChannelPage } from "./interface/channels/ChannelPage";
 import "./serviceWorkerInterface";
@@ -172,7 +171,8 @@ render(
             <Route path="/*" component={ServerHome} />
           </Route>
           <Route path="/channel/:channel/*" component={ChannelPage} />
-          <Route path="/*" component={HomePage} />
+          <Route path="/app" component={() => <Navigate href="/friends" />} />
+          <Route path="/*" component={() => <Navigate href="/friends" />} />
         </Route>
       </Router>
 
