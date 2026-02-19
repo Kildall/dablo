@@ -194,6 +194,8 @@ export function VoiceCallCardActions(props: {
           }
         }}
         audioSupported={isSystemAudioCaptureSupported()}
+        defaultResolution="source"
+        defaultFrameRate={15}
       />
 
       <Show when={isElectron}>
@@ -208,6 +210,8 @@ export function VoiceCallCardActions(props: {
               showToast(t`Failed to start screen sharing.`, "error");
             }
           }}
+          defaultResolution="source"
+          defaultFrameRate={15}
         />
       </Show>
     </Actions>
