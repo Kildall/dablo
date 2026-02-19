@@ -55,6 +55,33 @@ export class UserCollection extends ClassCollection<User, HydratedUser> {
   }
 
   /**
+   * Look up a user by username and discriminator
+   * @param username Username
+   * @param discriminator Discriminator
+   * @returns User if found, undefined if not found (404)
+   */
+  async lookupUser(
+    username: string,
+    discriminator: string,
+  ): Promise<User | undefined> {
+    const [key, value] = this.client.authenticationHeader;
+    const response = await fetch(
+      `${this.client.options.baseURL}/users/lookup?username=${encodeURIComponent(username)}&discriminator=${encodeURIComponent(discriminator)}`,
+      {
+        headers: {
+          [key]: value,
+        },
+      },
+    );
+
+    if (response.status === 404) return undefined;
+    if (!response.ok) throw new Error(await response.text());
+
+    const data: APIUser = await response.json();
+    return this.getOrCreate(data._id, data);
+  }
+
+  /**
    * Get or return partial
    * @param id Id
    */
