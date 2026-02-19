@@ -5,7 +5,7 @@ import { useNavigate } from "@solidjs/router";
 
 import { useClient } from "@revolt/client";
 import { CONFIGURATION } from "@revolt/common";
-import { showToast } from "@revolt/ui";
+import { dismissFloatingElements, showToast } from "@revolt/ui";
 
 import { ContextMenu, ContextMenuButton } from "./ContextMenu";
 
@@ -20,6 +20,7 @@ export function InviteToServerSubMenu(props: { userId: string }) {
   const { t } = useLingui();
 
   const [search, setSearch] = createSignal("");
+  const [sending, setSending] = createSignal(false);
 
   /**
    * All servers where the current user has InviteOthers on at least one channel
@@ -59,57 +60,67 @@ export function InviteToServerSubMenu(props: { userId: string }) {
    * Handle clicking a server: create invite → open DM → send message → navigate
    */
   async function sendInvite(serverId: string) {
-    const server = client().servers.get(serverId);
-    if (!server) return;
+    if (sending()) return;
+    setSending(true);
 
-    // Find first channel in this server with InviteOthers permission
-    const channel = server.orderedChannels
-      .flatMap((cat) => cat.channels)
-      .find((ch) => ch.havePermission("InviteOthers"));
-
-    if (!channel) {
-      showToast(t`Could not find an invitable channel in ${server.name}`, "error");
-      return;
-    }
-
-    // Step 1: Create invite
-    let inviteCode: string;
     try {
-      const invite = await channel.createInvite();
-      inviteCode = invite._id;
-    } catch {
-      showToast(t`Failed to create invite for ${server.name}`, "error");
-      return;
+      const server = client().servers.get(serverId);
+      if (!server) return;
+
+      // Find first channel in this server with InviteOthers permission
+      const channel = server.orderedChannels
+        .flatMap((cat) => cat.channels)
+        .find((ch) => ch.havePermission("InviteOthers"));
+
+      if (!channel) {
+        showToast(t`Could not find an invitable channel in ${server.name}`, "error");
+        return;
+      }
+
+      // Step 1: Create invite
+      let inviteCode: string;
+      try {
+        const invite = await channel.createInvite();
+        inviteCode = invite._id;
+      } catch {
+        showToast(t`Failed to create invite for ${server.name}`, "error");
+        return;
+      }
+
+      // Step 2: Open DM with target user
+      const user = client().users.get(props.userId);
+      if (!user) {
+        showToast(t`Could not find user`, "error");
+        return;
+      }
+
+      let dmChannel: Awaited<ReturnType<typeof user.openDM>>;
+      try {
+        dmChannel = await user.openDM();
+      } catch {
+        showToast(t`Failed to open DM with ${user.displayName}`, "error");
+        return;
+      }
+
+      // Step 3: Send invite link
+      try {
+        await dmChannel.sendMessage(buildInviteUrl(inviteCode));
+      } catch {
+        showToast(t`Failed to send invite message`, "error");
+        return;
+      }
+
+      // Step 4: Navigate to DM channel
+      navigate(dmChannel.path);
+
+      // Step 5: Show success toast
+      showToast(t`Invite sent to ${user.displayName}`);
+
+      // Step 6: Close the context menu
+      dismissFloatingElements();
+    } finally {
+      setSending(false);
     }
-
-    // Step 2: Open DM with target user
-    const user = client().users.get(props.userId);
-    if (!user) {
-      showToast(t`Could not find user`, "error");
-      return;
-    }
-
-    let dmChannel: Awaited<ReturnType<typeof user.openDM>>;
-    try {
-      dmChannel = await user.openDM();
-    } catch {
-      showToast(t`Failed to open DM with ${user.displayName}`, "error");
-      return;
-    }
-
-    // Step 3: Send invite link
-    try {
-      await dmChannel.sendMessage(buildInviteUrl(inviteCode));
-    } catch {
-      showToast(t`Failed to send invite message`, "error");
-      return;
-    }
-
-    // Step 4: Navigate to DM channel
-    navigate(dmChannel.path);
-
-    // Step 5: Show success toast
-    showToast(t`Invite sent to ${user.displayName}`);
   }
 
   return (
@@ -146,6 +157,7 @@ export function InviteToServerSubMenu(props: { userId: string }) {
           <ContextMenuButton
             _titleCase={false}
             aria-label={t`Invite to ${server.name}`}
+            aria-disabled={sending() || undefined}
             onClick={() => sendInvite(server.id)}
           >
             {server.iconURL && (

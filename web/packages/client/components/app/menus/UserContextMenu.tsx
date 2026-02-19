@@ -350,10 +350,12 @@ export function UserContextMenu(props: {
       <Show
         when={
           !props.user.self &&
+          !props.user.bot &&
           props.user.relationship !== "Blocked" &&
           props.user.relationship !== "BlockedOther"
         }
       >
+        <ContextMenuDivider />
         <ContextMenuSubMenu
           icon={MdGroupAdd}
           buttonContent={<Trans>Invite to Server</Trans>}
