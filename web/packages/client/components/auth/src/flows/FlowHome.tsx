@@ -21,7 +21,7 @@ export default function FlowHome() {
       fallback={
         <>
           <Show when={isLoggedIn()}>
-            <Navigate href="/app" />
+            <Navigate href="/friends" />
           </Show>
 
           <Column gap="xl">

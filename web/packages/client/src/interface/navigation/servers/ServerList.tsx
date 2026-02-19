@@ -122,7 +122,7 @@ export const ServerList = (props: Props) => {
           class={entryContainer({
             indicator: !props.selectedServer() ? "selected" : undefined,
           })}
-          href="/app"
+          href="/friends"
           use:floating={{
             tooltip: {
               content: `You have ${homeNotifications()} pending friend requests.`,

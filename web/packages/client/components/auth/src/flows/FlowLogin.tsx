@@ -109,7 +109,7 @@ export default function FlowLogin() {
         }
       >
         <Match when={isLoggedIn()}>
-          <Navigate href="/app" />
+          <Navigate href="/friends" />
         </Match>
         <Match when={lifecycle.state() === State.LoggingIn}>
           <CircularProgress />

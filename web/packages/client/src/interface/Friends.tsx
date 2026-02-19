@@ -18,7 +18,6 @@ import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
-import { useVoice } from "@revolt/rtc";
 import {
   Avatar,
   Badge,
@@ -37,6 +36,7 @@ import {
   Text,
   UserStatus,
   main,
+  showToast,
 } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
@@ -348,8 +348,12 @@ const EntryAnchor = styled("a", {
   base: {
     "& .entry-actions": {
       opacity: 0,
+      transition: "opacity 0.15s ease",
     },
     "&:hover .entry-actions": {
+      opacity: 1,
+    },
+    "&:focus-within .entry-actions": {
       opacity: 1,
     },
   },
@@ -380,7 +384,6 @@ function Entry(
   const { t } = useLingui();
   const { openModal } = useModals();
   const navigate = useNavigate();
-  const voice = useVoice();
   const [local, remote] = splitProps(props, ["user", "showActions"]);
 
   return (
@@ -420,7 +423,8 @@ function Entry(
               onPress={() => {
                 local.user
                   .openDM()
-                  .then((channel) => navigate(`/channel/${channel.id}`));
+                  .then((channel) => navigate(`/channel/${channel.id}`))
+                  .catch(() => showToast(t`Failed to open DM`, "error"));
               }}
             >
               <Symbol>chat</Symbol>
@@ -429,10 +433,10 @@ function Entry(
               size="xs"
               aria-label={t`Start voice call`}
               onPress={() => {
-                local.user.openDM().then((channel) => {
-                  navigate(`/channel/${channel.id}`);
-                  voice.connect(channel);
-                });
+                local.user
+                  .openDM()
+                  .then((channel) => navigate(`/channel/${channel.id}`))
+                  .catch(() => showToast(t`Failed to open DM`, "error"));
               }}
             >
               <Symbol>call</Symbol>
