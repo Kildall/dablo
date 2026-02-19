@@ -30,7 +30,7 @@ export async function loadAndSwitchLocale(
       [key]: data,
     });
 
-    i18n.activate(key);
+    i18n.activate(key, key.replace(/_/g, "-"));
 
     loadTimeLocale(Languages[key], localeOptions);
   }
