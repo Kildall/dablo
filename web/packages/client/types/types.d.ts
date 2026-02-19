@@ -38,6 +38,7 @@ declare global {
       maximise: () => void;
       close: () => void;
       setBadgeCount: (count: number) => void;
+      flashFrame: () => void;
       getScreenSources?: () => Promise<ScreenSource[]>;
       selectScreenSource?: (sourceId: string) => Promise<void>;
       switchServer?: () => void;

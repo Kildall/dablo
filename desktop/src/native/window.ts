@@ -336,3 +336,8 @@ ipcMain.on("switchServer", () => switchToSelector());
 ipcMain.handle("screen:selectSource", (_event, sourceId: string) => {
   pendingScreenSourceId = sourceId;
 });
+
+ipcMain.on("flashFrame", () => {
+  const win = getActiveChatWindow();
+  win?.flashFrame(true);
+});

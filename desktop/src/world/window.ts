@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("native", {
   switchServer: () => ipcRenderer.send("switchServer"),
 
   setBadgeCount: (count: number) => ipcRenderer.send("setBadgeCount", count),
+  flashFrame: () => ipcRenderer.send("flashFrame"),
 
   getScreenSources: () => ipcRenderer.invoke("getScreenSources"),
   selectScreenSource: (sourceId: string) =>
