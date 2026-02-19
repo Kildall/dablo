@@ -108,8 +108,8 @@ export function VoiceCallCardActions(props: {
         isDisabled={!voice.videoPermission}
         aria-label={voice.video() ? t`Stop camera` : t`Start camera`}
       >
-        <Show when={voice.video()} fallback={<Symbol>camera_video</Symbol>}>
-          <Symbol>camera_video_off</Symbol>
+        <Show when={voice.video()} fallback={<Symbol>video_camera_front_off</Symbol>}>
+          <Symbol>video_camera_front</Symbol>
         </Show>
       </IconButton>
       <IconButton
