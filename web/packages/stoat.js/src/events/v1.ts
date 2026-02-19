@@ -854,41 +854,45 @@ export async function handleEvent(
       break;
     }
     case "UserRelationship": {
-      const existingUser = client.users.get(event.user._id);
-      const previousRelationship = existingUser
-        ? client.users.getUnderlyingObject(event.user._id).relationship ?? "None"
-        : "None";
+      batch(() => {
+        const existingUser = client.users.get(event.user._id);
+        const previousRelationship = existingUser
+          ? client.users.getUnderlyingObject(event.user._id).relationship ?? "None"
+          : "None";
 
-      const user = client.users.getOrCreate(event.user._id, event.user);
+        const user = client.users.getOrCreate(event.user._id, event.user);
 
-      client.users.updateUnderlyingObject(event.user._id, {
-        relationship: event.user.relationship,
-      } as never);
+        client.users.updateUnderlyingObject(event.user._id, {
+          relationship: event.user.relationship,
+        } as never);
 
-      client.emit(
-        "userRelationshipChanged",
-        user,
-        previousRelationship,
-        event.user.relationship!,
-      );
-
-      if (event.user.relationship === "None") {
-        const userId = event.user._id;
-        const hasSharedChannel = client.channels.find((channel) => {
-          const type = channel.type;
-          return (
-            (type === "DirectMessage" || type === "Group") &&
-            channel.recipientIds.has(userId)
-          );
-        });
-        const hasSharedServer = client.serverMembers.find(
-          (member) => member.id.user === userId,
+        client.emit(
+          "userRelationshipChanged",
+          user,
+          previousRelationship,
+          event.user.relationship,
         );
 
-        if (!hasSharedChannel && !hasSharedServer) {
-          client.users.delete(userId);
+        if (event.user.relationship === "None") {
+          const userId = event.user._id;
+          if (userId !== client.user?.id) {
+            const hasSharedChannel = client.channels.find((channel) => {
+              const type = channel.type;
+              return (
+                (type === "DirectMessage" || type === "Group") &&
+                channel.recipientIds.has(userId)
+              );
+            });
+            const hasSharedServer = client.serverMembers.find(
+              (member) => member.id.user === userId,
+            );
+
+            if (!hasSharedChannel && !hasSharedServer) {
+              client.users.delete(userId);
+            }
+          }
         }
-      }
+      });
       break;
     }
     case "UserPresence": {
