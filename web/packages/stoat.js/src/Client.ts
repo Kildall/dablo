@@ -102,7 +102,7 @@ export type Events = {
   serverMemberLeave: [member: HydratedServerMember];
 
   userUpdate: [user: User, previousUser: HydratedUser];
-  // ^ userRelationshipChanged: [user: User, previousRelationship: RelationshipStatus];
+  userRelationshipChanged: [user: User, previousRelationship: string, newRelationship: string];
   // ^ userPresenceChanged: [user: User, previousPresence: boolean];
   userSettingsUpdate: [id: string, update: Record<string, [number, string]>];
 
