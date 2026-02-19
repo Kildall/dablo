@@ -62,6 +62,15 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
     }
   });
 
+  createEffect(() => {
+    if (props.show) {
+      setResolution(
+        availableResolutions.includes(props.defaultResolution) ? props.defaultResolution : "source"
+      );
+      setFrameRate(props.defaultFrameRate);
+    }
+  });
+
   const handleConfirm = () => {
     const id = selectedId();
     if (id) {
@@ -198,7 +207,7 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
               }}
             >
               <For each={[5, 15, 30, 60] as ScreenShareFrameRate[]}>
-                {(fps) => <option value={fps}>{fps} fps</option>}
+                {(fps) => <option value={fps}>{t`${fps} fps`}</option>}
               </For>
             </select>
           </div>

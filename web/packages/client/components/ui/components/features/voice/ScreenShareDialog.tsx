@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui-solid/solid/macro";
 
@@ -38,6 +38,15 @@ export function ScreenShareDialog(props: ScreenShareDialogProps) {
   const [frameRate, setFrameRate] = createSignal<ScreenShareFrameRate>(
     props.defaultFrameRate,
   );
+
+  createEffect(() => {
+    if (props.show) {
+      setResolution(
+        availableResolutions.includes(props.defaultResolution) ? props.defaultResolution : "source"
+      );
+      setFrameRate(props.defaultFrameRate);
+    }
+  });
 
   return (
     <Dialog
@@ -120,7 +129,7 @@ export function ScreenShareDialog(props: ScreenShareDialogProps) {
             }}
           >
             <For each={[5, 15, 30, 60] as ScreenShareFrameRate[]}>
-              {(fps) => <option value={fps}>{fps} fps</option>}
+              {(fps) => <option value={fps}>{t`${fps} fps`}</option>}
             </For>
           </select>
         </div>

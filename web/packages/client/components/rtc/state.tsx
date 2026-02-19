@@ -323,7 +323,7 @@ class Voice {
             {
               audio: options.audio,
               ...(preset.width && preset.height
-                ? { resolution: { width: preset.width, height: preset.height } }
+                ? { resolution: { width: preset.width, height: preset.height, frameRate: options.frameRate } }
                 : {}),
             },
             {
