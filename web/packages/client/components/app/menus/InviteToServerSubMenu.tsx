@@ -1,13 +1,14 @@
-import { For, createMemo, createSignal } from "solid-js";
+import { For, Show, createMemo, createSignal } from "solid-js";
 
 import { Trans, useLingui } from "@lingui-solid/solid/macro";
 import { useNavigate } from "@solidjs/router";
+import { css } from "styled-system/css";
 
 import { useClient } from "@revolt/client";
 import { CONFIGURATION } from "@revolt/common";
 import { dismissFloatingElements, showToast } from "@revolt/ui";
 
-import { ContextMenu, ContextMenuButton } from "./ContextMenu";
+import { ContextMenuButton } from "./ContextMenu";
 
 /**
  * SubMenu listing servers where the current user can create invites,
@@ -123,28 +124,32 @@ export function InviteToServerSubMenu(props: { userId: string }) {
     }
   }
 
+  const showSearch = () => eligibleServers().length > 5;
+
   return (
-    <ContextMenu>
-      <input
-        ref={(el) => setTimeout(() => el?.focus(), 0)}
-        type="search"
-        placeholder={t`Search servers`}
-        aria-label={t`Search servers to invite to`}
-        value={search()}
-        onInput={(e) => setSearch(e.currentTarget.value)}
-        style={{
-          margin: "var(--gap-sm) var(--gap-md)",
-          padding: "var(--gap-sm) var(--gap-md)",
-          background: "var(--md-sys-color-surface-variant)",
-          color: "var(--md-sys-color-on-surface-variant)",
-          border: "none",
-          "border-radius": "var(--borderRadius-xs)",
-          outline: "none",
-          width: "calc(100% - calc(var(--gap-md) * 2))",
-          "box-sizing": "border-box",
-          "font-size": "0.875rem",
-        }}
-      />
+    <>
+      <Show when={showSearch()}>
+        <input
+          ref={(el) => setTimeout(() => el?.focus(), 0)}
+          type="search"
+          placeholder={t`Search servers`}
+          aria-label={t`Search servers to invite to`}
+          value={search()}
+          onInput={(e) => setSearch(e.currentTarget.value)}
+          class={css({
+            margin: "0 var(--gap-md) var(--gap-sm)",
+            padding: "var(--gap-sm) var(--gap-md)",
+            background: "var(--md-sys-color-surface-variant)",
+            color: "var(--md-sys-color-on-surface-variant)",
+            border: "none",
+            borderRadius: "var(--borderRadius-xs)",
+            outline: "none",
+            width: "calc(100% - calc(var(--gap-md) * 2))",
+            boxSizing: "border-box",
+            fontSize: "0.875rem",
+          })}
+        />
+      </Show>
       <For
         each={filteredServers()}
         fallback={
@@ -159,6 +164,14 @@ export function InviteToServerSubMenu(props: { userId: string }) {
             aria-label={t`Invite to ${server.name}`}
             aria-disabled={sending() || undefined}
             onClick={() => sendInvite(server.id)}
+            class={css({
+              "& span": {
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              },
+            })}
           >
             {server.iconURL && (
               <img
@@ -178,6 +191,6 @@ export function InviteToServerSubMenu(props: { userId: string }) {
           </ContextMenuButton>
         )}
       </For>
-    </ContextMenu>
+    </>
   );
 }
