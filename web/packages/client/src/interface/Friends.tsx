@@ -17,6 +17,8 @@ import { styled } from "styled-system/jsx";
 import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
+import { useNavigate } from "@revolt/routing";
+import { useVoice } from "@revolt/rtc";
 import {
   Avatar,
   Badge,
@@ -194,6 +196,7 @@ export function Friends() {
                     title="Online"
                     users={lists().online}
                     scrollTargetElement={targetSignal}
+                    showActions
                     emptyState={
                       <FriendsEmptyState
                         onAddFriend={() =>
@@ -209,6 +212,7 @@ export function Friends() {
                     title="All"
                     users={lists().friends}
                     scrollTargetElement={targetSignal}
+                    showActions
                     emptyState={
                       <FriendsEmptyState
                         onAddFriend={() =>
@@ -278,6 +282,7 @@ function People(props: {
   title: string;
   scrollTargetElement: Accessor<HTMLDivElement>;
   emptyState?: JSX.Element;
+  showActions?: boolean;
 }) {
   return (
     <List>
@@ -320,6 +325,7 @@ function People(props: {
               tabIndex={item.tabIndex}
               style={item.style}
               user={item.item}
+              showActions={props.showActions}
             />
           </ContainerListEntry>
         )}
@@ -335,19 +341,50 @@ const ContainerListEntry = styled("div", {
 });
 
 /**
+ * Wrapper around the friend entry anchor that exposes hover state to children.
+ * On hover, child elements with the `.entry-actions` class become visible.
+ */
+const EntryAnchor = styled("a", {
+  base: {
+    "& .entry-actions": {
+      opacity: 0,
+    },
+    "&:hover .entry-actions": {
+      opacity: 1,
+    },
+  },
+});
+
+/**
+ * Container for hover-visible quick action buttons on a friend entry.
+ * Hidden by default; revealed when the parent EntryAnchor is hovered.
+ */
+const EntryActions = styled("div", {
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--gap-xs)",
+    flexShrink: 0,
+  },
+});
+
+/**
  * Single user entry
  */
 function Entry(
-  props: { user: User } & Omit<
+  props: { user: User; showActions?: boolean } & Omit<
     JSX.AnchorHTMLAttributes<HTMLAnchorElement>,
     "href"
   >,
 ) {
+  const { t } = useLingui();
   const { openModal } = useModals();
-  const [local, remote] = splitProps(props, ["user"]);
+  const navigate = useNavigate();
+  const voice = useVoice();
+  const [local, remote] = splitProps(props, ["user", "showActions"]);
 
   return (
-    <a
+    <EntryAnchor
       {...remote}
       use:floating={{
         contextMenu: () => <UserContextMenu user={local.user} />,
@@ -371,7 +408,38 @@ function Entry(
           }
         />
         <OverflowingText>{local.user.displayName}</OverflowingText>
+        <Show when={local.showActions}>
+          <EntryActions
+            class="entry-actions"
+            slot="end-icon"
+            onClick={(e: MouseEvent) => e.stopPropagation()}
+          >
+            <IconButton
+              size="xs"
+              aria-label={t`Message`}
+              onPress={() => {
+                local.user
+                  .openDM()
+                  .then((channel) => navigate(`/channel/${channel.id}`));
+              }}
+            >
+              <Symbol>chat</Symbol>
+            </IconButton>
+            <IconButton
+              size="xs"
+              aria-label={t`Start voice call`}
+              onPress={() => {
+                local.user.openDM().then((channel) => {
+                  navigate(`/channel/${channel.id}`);
+                  voice.connect(channel);
+                });
+              }}
+            >
+              <Symbol>call</Symbol>
+            </IconButton>
+          </EntryActions>
+        </Show>
       </ListItem>
-    </a>
+    </EntryAnchor>
   );
 }
