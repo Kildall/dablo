@@ -110,14 +110,28 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
         .forEach(([k, v]) => (data.userMutes[k] = v));
     }
 
-    const validResolutions: ScreenShareResolution[] = ["720p", "1080p", "1440p", "4k", "source"];
-    if (typeof input.screenShareResolution === "string" && validResolutions.includes(input.screenShareResolution as ScreenShareResolution)) {
-      data.screenShareResolution = input.screenShareResolution as ScreenShareResolution;
+    const validResolutions: ScreenShareResolution[] = [
+      "720p", "1080p", "1440p", "4k", "source",
+    ];
+    if (
+      typeof input.screenShareResolution === "string" &&
+      validResolutions.includes(
+        input.screenShareResolution as ScreenShareResolution,
+      )
+    ) {
+      data.screenShareResolution =
+        input.screenShareResolution as ScreenShareResolution;
     }
 
     const validFrameRates: ScreenShareFrameRate[] = [5, 15, 30, 60];
-    if (typeof input.screenShareFrameRate === "number" && validFrameRates.includes(input.screenShareFrameRate as ScreenShareFrameRate)) {
-      data.screenShareFrameRate = input.screenShareFrameRate as ScreenShareFrameRate;
+    if (
+      typeof input.screenShareFrameRate === "number" &&
+      validFrameRates.includes(
+        input.screenShareFrameRate as ScreenShareFrameRate,
+      )
+    ) {
+      data.screenShareFrameRate =
+        input.screenShareFrameRate as ScreenShareFrameRate;
     }
 
     return data;
