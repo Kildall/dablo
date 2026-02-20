@@ -19,9 +19,6 @@ api = "http://local.revolt.chat/api"
 events = "ws://local.revolt.chat/ws"
 autumn = "http://local.revolt.chat/autumn"
 january = "http://local.revolt.chat/january"
-voso_legacy = ""
-voso_legacy_ws = ""
-
 [hosts.livekit]
 
 [rabbit]
@@ -52,8 +49,6 @@ from_address = "noreply@example.com"
 [api.security]
 # Authifier Shield API key
 authifier_shield_key = ""
-# Legacy voice server management token
-voso_legacy_token = ""
 # Whether services are behind the Cloudflare network
 trust_cloudflare = false
 # easypwned endpoint

@@ -14,8 +14,6 @@ api = "http://localhost:14702"
 events = "ws://localhost:14703"
 autumn = "http://localhost:14704"
 january = "http://localhost:14705"
-voso_legacy = ""
-voso_legacy_ws = ""
 
 [hosts.livekit]
 worldwide = "ws://localhost/livekit"
@@ -23,7 +21,7 @@ worldwide = "ws://localhost/livekit"
 [api]
 
 [api.registration]
-invite_only = true
+invite_only = false
 
 [api.smtp]
 host = ""
