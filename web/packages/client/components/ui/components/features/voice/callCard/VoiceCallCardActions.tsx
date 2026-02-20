@@ -200,7 +200,11 @@ export function VoiceCallCardActions(props: {
           setShowScreenShareDialog(false);
           state.voice.screenShareResolution = resolution;
           state.voice.screenShareFrameRate = frameRate;
-          const result = await voice.toggleScreenshare({ audio, resolution, frameRate });
+          const result = await voice.toggleScreenshare({
+            audio,
+            resolution,
+            frameRate,
+          });
           if (!result.success) {
             if (result.error === "permission_denied") {
               showToast(t`Screen sharing was cancelled or denied.`, "error");
@@ -224,7 +228,11 @@ export function VoiceCallCardActions(props: {
             state.voice.screenShareFrameRate = frameRate;
             await window.native?.selectScreenSource?.(sourceId);
             voice.setLastElectronSourceId(sourceId);
-            const result = await voice.toggleScreenshare({ audio, resolution, frameRate });
+            const result = await voice.toggleScreenshare({
+              audio,
+              resolution,
+              frameRate,
+            });
             if (!result.success) {
               showToast(t`Failed to start screen sharing.`, "error");
             }
@@ -240,7 +248,10 @@ export function VoiceCallCardActions(props: {
           setShowQualityPopover(false);
           state.voice.screenShareResolution = resolution;
           state.voice.screenShareFrameRate = frameRate;
-          const result = await voice.restartScreenshare({ resolution, frameRate });
+          const result = await voice.restartScreenshare({
+            resolution,
+            frameRate,
+          });
           if (!result.success) {
             if (isElectron) {
               setShowElectronPicker(true);

@@ -3,6 +3,10 @@
         reverse_proxy api:14702
     }
 
+    handle /api/ {
+        reverse_proxy api:14702
+    }
+
     handle /ws {
         reverse_proxy events:14703
     }

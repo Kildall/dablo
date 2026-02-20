@@ -111,7 +111,11 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
     }
 
     const validResolutions: ScreenShareResolution[] = [
-      "720p", "1080p", "1440p", "4k", "source",
+      "720p",
+      "1080p",
+      "1440p",
+      "4k",
+      "source",
     ];
     if (
       typeof input.screenShareResolution === "string" &&

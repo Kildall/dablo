@@ -30,11 +30,14 @@ import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callC
 
 import { ToastContainer } from "@revolt/ui/components/design";
 
-import type { ScreenShareResolution, ScreenShareFrameRate } from "./screenSharePresets";
-import { getScreenSharePreset } from "./screenSharePresets";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
 import { RNNoiseProcessor } from "./processors/RNNoiseProcessor";
+import type {
+  ScreenShareFrameRate,
+  ScreenShareResolution,
+} from "./screenSharePresets";
+import { getScreenSharePreset } from "./screenSharePresets";
 
 type State =
   | "READY"
@@ -322,13 +325,22 @@ class Voice {
       } else {
         const enabling = !room.localParticipant.isScreenShareEnabled;
         if (enabling && options?.resolution && options?.frameRate) {
-          const preset = getScreenSharePreset(options.resolution, options.frameRate);
+          const preset = getScreenSharePreset(
+            options.resolution,
+            options.frameRate,
+          );
           await room.localParticipant.setScreenShareEnabled(
             true,
             {
               audio: options.audio,
               ...(preset.width && preset.height
-                ? { resolution: { width: preset.width, height: preset.height, frameRate: options.frameRate } }
+                ? {
+                    resolution: {
+                      width: preset.width,
+                      height: preset.height,
+                      frameRate: options.frameRate,
+                    },
+                  }
                 : {}),
             },
             {

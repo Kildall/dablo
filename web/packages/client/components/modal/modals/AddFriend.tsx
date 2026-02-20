@@ -11,7 +11,6 @@ import {
   Dialog,
   DialogProps,
   Row,
-  UserStatus,
 } from "@revolt/ui";
 
 import { useModals } from "..";
@@ -156,9 +155,7 @@ export function AddFriendModal(
   /**
    * Handle tag input — digits only, max 4 chars
    */
-  function handleTagInput(
-    e: InputEvent & { currentTarget: HTMLInputElement },
-  ) {
+  function handleTagInput(e: InputEvent & { currentTarget: HTMLInputElement }) {
     const filtered = e.currentTarget.value.replace(/\D/g, "").slice(0, 4);
     setTag(filtered);
     e.currentTarget.value = filtered;
@@ -263,8 +260,7 @@ export function AddFriendModal(
                     fontSize: "14px",
                     borderRadius: "var(--borderRadius-sm)",
                     border: "1px solid var(--md-sys-color-outline)",
-                    background:
-                      "var(--md-sys-color-surface-container-highest)",
+                    background: "var(--md-sys-color-surface-container-highest)",
                     color: "var(--md-sys-color-on-surface)",
                     outline: "none",
                     textAlign: "center",
@@ -293,7 +289,11 @@ export function AddFriendModal(
               <Show
                 when={!lookupLoading()}
                 fallback={
-                  <Row align gap="sm" class={css({ width: "100%", justifyContent: "center" })}>
+                  <Row
+                    align
+                    gap="sm"
+                    class={css({ width: "100%", justifyContent: "center" })}
+                  >
                     <CircularProgress />
                   </Row>
                 }
@@ -321,8 +321,6 @@ export function AddFriendModal(
                         src={user.animatedAvatarURL}
                         fallback={user.displayName}
                         size={40}
-                        holepunch="bottom-right"
-                        overlay={<UserStatus.Graphic status={user.presence} />}
                       />
                       <Column gap="none">
                         <span
@@ -340,8 +338,6 @@ export function AddFriendModal(
                           })}
                         >
                           {user.username}#{user.discriminator}
-                          <span class={css({ margin: "0 4px" })}>&middot;</span>
-                          {user.online ? <Trans>Online</Trans> : <Trans>Offline</Trans>}
                         </span>
                       </Column>
                     </Row>

@@ -8,7 +8,8 @@ import {
   type ScreenShareResolution,
   getAvailableResolutions,
 } from "@revolt/rtc";
-import { Dialog } from "@revolt/ui/components/design";
+import { Button, Dialog } from "@revolt/ui/components/design";
+import { Row } from "../../layout";
 
 interface ScreenSource {
   id: string;
@@ -27,7 +28,7 @@ interface ElectronScreenPickerProps {
       audio: boolean;
       resolution: ScreenShareResolution;
       frameRate: ScreenShareFrameRate;
-    }
+    },
   ) => void;
   defaultResolution: ScreenShareResolution;
   defaultFrameRate: ScreenShareFrameRate;
@@ -45,10 +46,10 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
   const [resolution, setResolution] = createSignal<ScreenShareResolution>(
     availableResolutions.includes(props.defaultResolution)
       ? props.defaultResolution
-      : "source"
+      : "source",
   );
   const [frameRate, setFrameRate] = createSignal<ScreenShareFrameRate>(
-    props.defaultFrameRate
+    props.defaultFrameRate,
   );
 
   createEffect(() => {
@@ -65,7 +66,9 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
   createEffect(() => {
     if (props.show) {
       setResolution(
-        availableResolutions.includes(props.defaultResolution) ? props.defaultResolution : "source"
+        availableResolutions.includes(props.defaultResolution)
+          ? props.defaultResolution
+          : "source",
       );
       setFrameRate(props.defaultFrameRate);
     }
@@ -144,74 +147,84 @@ export function ElectronScreenPicker(props: ElectronScreenPickerProps) {
           <Trans>Share system audio</Trans>
         </label>
 
-        <div style={{ display: "flex", gap: "12px", "margin-top": "12px" }}>
-          <div style={{ flex: 1 }}>
-            <label
-              style={{
-                display: "block",
-                "font-size": "0.85em",
-                "margin-bottom": "4px",
-                opacity: 0.7,
-              }}
-            >
-              <Trans>Resolution</Trans>
-            </label>
-            <select
-              value={resolution()}
-              onChange={(e) =>
-                setResolution(e.currentTarget.value as ScreenShareResolution)
-              }
-              style={{
-                width: "100%",
-                padding: "6px 8px",
-                "border-radius": "6px",
-                border: "1px solid var(--md-sys-color-outline)",
-                background: "var(--md-sys-color-surface-container)",
-                color: "var(--md-sys-color-on-surface)",
-              }}
-            >
-              <For each={availableResolutions}>
-                {(res) => (
-                  <option value={res}>
-                    {res === "source" ? t`Source` : res === "4k" ? "4K" : res}
-                  </option>
-                )}
-              </For>
-            </select>
-          </div>
-          <div style={{ flex: 1 }}>
-            <label
-              style={{
-                display: "block",
-                "font-size": "0.85em",
-                "margin-bottom": "4px",
-                opacity: 0.7,
-              }}
-            >
-              <Trans>Frame Rate</Trans>
-            </label>
-            <select
-              value={frameRate()}
-              onChange={(e) =>
-                setFrameRate(
-                  Number(e.currentTarget.value) as ScreenShareFrameRate
-                )
-              }
-              style={{
-                width: "100%",
-                padding: "6px 8px",
-                "border-radius": "6px",
-                border: "1px solid var(--md-sys-color-outline)",
-                background: "var(--md-sys-color-surface-container)",
-                color: "var(--md-sys-color-on-surface)",
-              }}
-            >
-              <For each={[5, 15, 30, 60] as ScreenShareFrameRate[]}>
-                {(fps) => <option value={fps}>{t`${fps} fps`}</option>}
-              </For>
-            </select>
-          </div>
-        </div>
+        <label
+          style={{
+            display: "block",
+            "font-size": "0.85em",
+            "margin-top": "12px",
+            "margin-bottom": "4px",
+            opacity: 0.7,
+          }}
+        >
+          <Trans>Resolution</Trans>
+        </label>
+        <Row justify="stretch" gap="none">
+          <For each={availableResolutions}>
+            {(res, i) => (
+              <Button
+                size="xs"
+                group={
+                  i() === 0
+                    ? "connected-start"
+                    : i() === availableResolutions.length - 1
+                      ? "connected-end"
+                      : "connected"
+                }
+                groupActive={resolution() === res}
+                onPress={() => setResolution(res)}
+              >
+                {res === "source" ? t`Source` : res === "4k" ? "4K" : res}
+              </Button>
+            )}
+          </For>
+        </Row>
+
+        <label
+          style={{
+            display: "block",
+            "font-size": "0.85em",
+            "margin-bottom": "4px",
+            "margin-top": "12px",
+            opacity: 0.7,
+          }}
+        >
+          <Trans>Frame Rate</Trans>
+        </label>
+        <Row justify="stretch" gap="none">
+          <Button
+            size="xs"
+            group="connected-start"
+            groupActive={frameRate() === 5}
+            onPress={() => setFrameRate(5)}
+          >
+            {t`${5} fps`}
+          </Button>
+          <Button
+            size="xs"
+            group="connected"
+            groupActive={frameRate() === 15}
+            onPress={() => setFrameRate(15)}
+          >
+            {t`${15} fps`}
+          </Button>
+          <Button
+            size="xs"
+            group="connected"
+            groupActive={frameRate() === 30}
+            onPress={() => setFrameRate(30)}
+          >
+            {t`${30} fps`}
+          </Button>
+          <Button
+            size="xs"
+            group="connected-end"
+            groupActive={frameRate() === 60}
+            onPress={() => setFrameRate(60)}
+          >
+            {t`${60} fps`}
+          </Button>
+        </Row>
+
         <p
           style={{
             "font-size": "0.8em",

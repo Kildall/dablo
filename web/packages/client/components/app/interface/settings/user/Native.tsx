@@ -5,7 +5,6 @@ import { Trans } from "@lingui-solid/solid/macro";
 import { CategoryButton, Checkbox, Column } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
-
 /**
  * Desktop Configuration Page
  */

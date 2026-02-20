@@ -110,9 +110,9 @@ export function FriendNotificationsWorker() {
   });
 
   createEffect(() => {
-    const pendingCount = client()
-      .users.filter((user) => user.relationship === "Incoming")
-      .length;
+    const pendingCount = client().users.filter(
+      (user) => user.relationship === "Incoming",
+    ).length;
     window.native?.setBadgeCount(pendingCount);
   });
 

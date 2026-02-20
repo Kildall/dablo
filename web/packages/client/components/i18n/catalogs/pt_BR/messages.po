@@ -42,114 +42,123 @@ msgstr ""
 msgid "(changes are being saved…)"
 msgstr ""
 
-#. placeholder {0}: props.count
 #: components/ui/components/features/messaging/elements/BlockedMessage.tsx:46
 msgid "{0, plural, one {# blocked message} other {# blocked messages}}"
 msgstr ""
+
+#: src/interface/Friends.tsx:461
+#~ msgid "{0, plural, one {# friend selected} other {# friends selected}}"
+#~ msgstr ""
 
 #: src/interface/navigation/channels/HomeSidebar.tsx:364
 #~ msgid "{0, plural, one {# Member} other {# Members}}"
 #~ msgstr ""
 
-#. placeholder {0}: items().length
 #: components/ui/components/utils/files/FileDropAnywhereCollector.tsx:189
 msgid "{0, plural, one {Drop a file} other {Drop # files}}"
 msgstr ""
 
-#. placeholder {0}: users() .slice(0, -1) .map((user) => user!.username) .join(", ")
-#. placeholder {1}: users().slice(-1)[0]!.username
 #: components/ui/components/features/messaging/composition/TypingIndicator.tsx:68
 msgid "{0} and {1} are typing…"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as ChannelEditSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:131
 msgid "{0} changed the channel description"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as ChannelEditSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:136
 msgid "{0} changed the channel icon"
 msgstr ""
 
-#. placeholder {0}: CONFIGURATION.MAX_EMOJI - props.server.emojis.length
 #: components/app/interface/settings/server/emojis/EmojiList.tsx:101
 msgid "{0} emoji slots remaining"
 msgstr ""
 
-#. placeholder {0}: rejectedFiles.length
 #: src/interface/channels/text/Composition.tsx:226
 msgid "{0} files exceed the maximum size limit of {maxSizeFormatted} and were not uploaded."
 msgstr ""
 
-#. placeholder {0}: users()[0]!.username
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:121
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:129
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:137
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:145
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:123
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:131
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:139
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:147
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:200
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:208
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:216
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:224
+msgid "{0} fps"
+msgstr ""
+
 #: components/ui/components/features/messaging/composition/TypingIndicator.tsx:65
 msgid "{0} is typing…"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as UserSystemMessage).user?.username
 #: components/client/NotificationsWorker.tsx:110
 msgid "{0} joined"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as UserSystemMessage).user?.username
 #: components/client/NotificationsWorker.tsx:114
 msgid "{0} left"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as ChannelOwnershipChangeSystemMessage).from?.username
-#. placeholder {1}: (message.systemMessage as ChannelOwnershipChangeSystemMessage).to?.username
 #: components/client/NotificationsWorker.tsx:141
 msgid "{0} made {1} the new group owner"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as MessagePinnedSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:146
 msgid "{0} pinned a message"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as ChannelRenamedSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:126
 msgid "{0} renamed the channel"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as MessagePinnedSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:151
 msgid "{0} unpinned a message"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as UserModeratedSystemMessage).user?.username
-#. placeholder {1}: (message.systemMessage as UserModeratedSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:100
 msgid "{0} was added by {1}"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as UserSystemMessage).user?.username
 #: components/client/NotificationsWorker.tsx:122
 msgid "{0} was banned"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as UserSystemMessage).user?.username
 #: components/client/NotificationsWorker.tsx:118
 msgid "{0} was kicked"
 msgstr ""
 
-#. placeholder {0}: (message.systemMessage as UserModeratedSystemMessage).user?.username
-#. placeholder {1}: (message.systemMessage as UserModeratedSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx:105
 msgid "{0} was removed by {1}"
 msgstr ""
 
-#. placeholder {0}: page() * itemsPerPage() + 1
-#. placeholder {1}: Math.min( props.itemCount!, page() * itemsPerPage() + itemsPerPage(), )
-#. placeholder {2}: props.itemCount
 #: components/ui/components/design/DataTable.tsx:89
 msgid "{0}-{1} of {2}"
 msgstr ""
 
-#. placeholder {0}: props.member.displayName
 #: components/modal/modals/UserProfileRoles.tsx:24
 msgid "{0}'s roles"
+msgstr ""
+
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:132
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:132
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:210
+#~ msgid "{fps} fps"
+#~ msgstr ""
+
+#: components/client/FriendNotificationsWorker.tsx:76
+#: components/client/FriendNotificationsWorker.tsx:96
+msgid "{name} accepted your friend request"
+msgstr ""
+
+#: components/client/FriendNotificationsWorker.tsx:43
+#: components/client/FriendNotificationsWorker.tsx:65
+msgid "{name} sent you a friend request"
 msgstr ""
 
 #: components/ui/components/features/messaging/elements/Reactions.tsx:189
@@ -220,13 +229,16 @@ msgstr ""
 msgid "<0/> updated the group icon "
 msgstr ""
 
-#. placeholder {0}: (props.systemMessage as ChannelRenamedSystemMessage).name
 #: components/ui/components/features/messaging/elements/SystemMessage.tsx:123
 msgid "<0/> updated the group name to <1>{0}</1>"
 msgstr ""
 
 #: components/modal/modals/LinkWarning.tsx:81
 msgid "<0>Be careful!</0><1/>This is not the same as the link that was displayed:"
+msgstr ""
+
+#: components/modal/modals/AddFriend.tsx:254
+msgid "0000"
 msgstr ""
 
 #: components/ui/components/features/messaging/elements/Reactions.tsx:187
@@ -261,10 +273,11 @@ msgid "About"
 msgstr "Sobre"
 
 #: components/modal/modals/SignOutSessions.tsx:30
+#: components/client/FriendNotificationsWorker.tsx:47
 msgid "Accept"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:364
+#: components/app/menus/UserContextMenu.tsx:372
 msgid "Accept friend request"
 msgstr "Aceitar solicitação de amizade"
 
@@ -277,18 +290,26 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: src/interface/Friends.tsx:135
-#: components/modal/modals/AddFriend.tsx:41
+#: src/interface/Friends.tsx:158
+#: components/modal/modals/AddFriend.tsx:193
 msgid "Add a new friend"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:354
+#: components/app/menus/UserContextMenu.tsx:362
 msgid "Add friend"
 msgstr "Adicionar amigo"
+
+#: src/interface/Friends.tsx:276
+msgid "Add Friend"
+msgstr ""
 
 #: src/interface/channels/ChannelHeader.tsx:191
 #: components/modal/modals/AddMembersToGroup.tsx:68
 msgid "Add friends to group"
+msgstr ""
+
+#: src/interface/Friends.tsx:271
+msgid "Add friends to start chatting!"
 msgstr ""
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:292
@@ -303,12 +324,12 @@ msgstr ""
 msgid "Admin"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:400
+#: components/app/menus/UserContextMenu.tsx:420
 #: components/app/menus/ServerContextMenu.tsx:321
 #: components/app/menus/MessageContextMenu.tsx:255
 #: components/app/menus/ChannelContextMenu.tsx:166
-msgid "Admin Panel"
-msgstr ""
+#~ msgid "Admin Panel"
+#~ msgstr ""
 
 #: components/app/interface/settings/UserSettings.tsx:297
 msgid "Advanced"
@@ -323,11 +344,11 @@ msgstr ""
 msgid "Affects all roles and users"
 msgstr ""
 
-#: src/interface/Friends.tsx:150
+#: src/interface/Friends.tsx:173
 msgid "All"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:249
+#: components/app/menus/ServerContextMenu.tsx:238
 #: components/app/menus/shared/NotificationContextMenu.tsx:122
 #: components/app/menus/shared/NotificationContextMenu.tsx:148
 msgid "All Messages"
@@ -345,7 +366,7 @@ msgstr ""
 msgid "Alphanumeric characters, hyphens, and underscores (3-64 chars)"
 msgstr ""
 
-#: components/i18n/errors.tsx:36
+#: components/i18n/errors.tsx:46
 msgid "Already friends with this user."
 msgstr "Já possui uma amizade com esse usuário."
 
@@ -358,12 +379,11 @@ msgstr ""
 msgid "An error occurred."
 msgstr ""
 
-#. placeholder {0}: err.location
-#: components/i18n/errors.tsx:107
+#: components/i18n/errors.tsx:117
 msgid "An internal error occurred. ({0})"
 msgstr ""
 
-#: components/i18n/errors.tsx:182
+#: components/i18n/errors.tsx:192
 msgid "An invite code is required to create an account."
 msgstr ""
 
@@ -432,7 +452,7 @@ msgstr ""
 msgid "Ban lower-ranking members from the server"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:325
+#: components/app/menus/UserContextMenu.tsx:317
 msgid "Ban member"
 msgstr "Banir membro"
 
@@ -444,7 +464,7 @@ msgstr ""
 msgid "Ban Members"
 msgstr "Banir membros"
 
-#: components/app/menus/UserContextMenu.tsx:343
+#: components/app/menus/UserContextMenu.tsx:335
 msgid "Ban user"
 msgstr ""
 
@@ -460,11 +480,11 @@ msgstr ""
 msgid "Bans"
 msgstr "Banimentos"
 
-#: components/app/menus/UserContextMenu.tsx:379
+#: components/app/menus/UserContextMenu.tsx:387
 msgid "Block user"
 msgstr "Bloquear usuário"
 
-#: src/interface/Friends.tsx:164
+#: src/interface/Friends.tsx:187
 msgid "Blocked"
 msgstr "Bloqueado"
 
@@ -488,7 +508,7 @@ msgstr ""
 msgid "Bug Tracker"
 msgstr "Rastreador de bugs"
 
-#: src/interface/navigation/channels/HomeSidebar.tsx:282
+#: src/interface/navigation/channels/HomeSidebar.tsx:268
 #: src/interface/channels/text/MemberSidebar.tsx:383
 #: components/ui/components/features/profiles/ProfileStatus.tsx:25
 msgid "Busy"
@@ -502,12 +522,13 @@ msgstr ""
 msgid "By creating this server, you agree to the <0>Acceptable Use Policy</0>."
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:90
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:94
 msgid "Camera access was denied. Check your browser permissions."
 msgstr ""
 
-#: components/ui/components/features/voice/ScreenShareDialog.tsx:26
-#: components/ui/components/features/voice/ElectronScreenPicker.tsx:54
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:60
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:61
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:95
 #: components/modal/modals/SignOutSessions.tsx:28
 #: components/modal/modals/ServerIdentity.tsx:75
 #: components/modal/modals/ReportContent.tsx:149
@@ -527,12 +548,13 @@ msgstr ""
 #: components/modal/modals/DeleteBot.tsx:34
 #: components/modal/modals/BanNonMember.tsx:43
 #: components/modal/modals/BanMember.tsx:43
+#: components/modal/modals/AddFriend.tsx:195
 #: components/modal/modals/AddBot.tsx:87
 #: components/auth/src/flows/FlowLogin.tsx:149
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: components/app/menus/UserContextMenu.tsx:374
+#: components/app/menus/UserContextMenu.tsx:382
 msgid "Cancel friend request"
 msgstr "Cancelar pedido de amizade"
 
@@ -540,16 +562,20 @@ msgstr "Cancelar pedido de amizade"
 msgid "Cancel message"
 msgstr ""
 
+#: src/interface/Friends.tsx:283
+#~ msgid "Cancel selection"
+#~ msgstr ""
+
 #: components/app/interface/settings/user/Account.tsx:322
 msgid "Cannot delete account until servers are deleted or transferred"
 msgstr "Não é possível excluir a conta até que os servidores sejam excluídos ou transferidos"
 
-#: components/i18n/errors.tsx:56
+#: components/i18n/errors.tsx:66
 msgid "Cannot edit this message."
 msgstr ""
 
-#: components/i18n/errors.tsx:78
-#: components/i18n/errors.tsx:184
+#: components/i18n/errors.tsx:88
+#: components/i18n/errors.tsx:194
 msgid "Captcha verification failed. Please try again."
 msgstr ""
 
@@ -562,7 +588,6 @@ msgstr "Alterar"
 msgid "Change Avatar"
 msgstr "Alterar avatar"
 
-#. placeholder {0}: props.member.server!.name
 #: components/modal/modals/ServerIdentity.tsx:73
 msgid "Change identity on {0}"
 msgstr ""
@@ -589,6 +614,12 @@ msgstr ""
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:211
 msgid "Change own nickname"
+msgstr ""
+
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:58
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:62
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:161
+msgid "Change Quality"
 msgstr ""
 
 #: components/modal/modals/EditUsername.tsx:57
@@ -636,7 +667,7 @@ msgstr "Confira sua caixa de entrada!"
 msgid "Choose username"
 msgstr ""
 
-#: components/ui/components/features/voice/ElectronScreenPicker.tsx:51
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:92
 msgid "Choose what to share"
 msgstr ""
 
@@ -684,21 +715,19 @@ msgstr "Configurações do aplicativo"
 #: components/modal/modals/ChannelInfo.tsx:16
 #: components/modal/modals/Changelog.tsx:108
 #: components/modal/modals/AddMembersToGroup.tsx:70
-#: components/modal/modals/AddFriend.tsx:43
 msgid "Close"
 msgstr "Fechar"
 
-#: components/app/menus/UserContextMenu.tsx:235
+#: components/app/menus/UserContextMenu.tsx:227
 msgid "Close chat"
 msgstr ""
 
-#. placeholder {0}: props.channel.recipient?.displayName
 #: components/modal/modals/DeleteChannel.tsx:34
 msgid "Close conversation with {0}?"
 msgstr ""
 
 #: components/modal/modals/JoinServer.tsx:78
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:103
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:100
 msgid "Code"
 msgstr ""
 
@@ -761,11 +790,11 @@ msgstr "Conversas"
 msgid "Copy category ID"
 msgstr ""
 
-#: components/app/menus/ChannelContextMenu.tsx:174
+#: components/app/menus/ChannelContextMenu.tsx:158
 msgid "Copy channel ID"
 msgstr "Copiar ID do canal"
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:160
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:157
 msgid "Copy Code"
 msgstr ""
 
@@ -777,9 +806,9 @@ msgstr "Copiar ID"
 msgid "Copy Invite URL"
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:139
-#: components/app/menus/MessageContextMenu.tsx:259
-#: components/app/menus/ChannelContextMenu.tsx:170
+#: components/app/menus/MessageContextMenu.tsx:128
+#: components/app/menus/MessageContextMenu.tsx:243
+#: components/app/menus/ChannelContextMenu.tsx:154
 msgid "Copy link"
 msgstr "Copiar link"
 
@@ -787,7 +816,7 @@ msgstr "Copiar link"
 msgid "Copy Link"
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:263
+#: components/app/menus/MessageContextMenu.tsx:247
 msgid "Copy message ID"
 msgstr "Copiar ID da mensagem"
 
@@ -795,16 +824,16 @@ msgstr "Copiar ID da mensagem"
 msgid "Copy role ID"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:326
+#: components/app/menus/ServerContextMenu.tsx:305
 msgid "Copy server ID"
 msgstr "Copiar ID do servidor"
 
-#: components/app/menus/MessageContextMenu.tsx:163
+#: components/app/menus/MessageContextMenu.tsx:152
 msgid "Copy text"
 msgstr "Copiar texto"
 
 #: src/interface/navigation/servers/UserMenu.tsx:248
-#: components/app/menus/UserContextMenu.tsx:405
+#: components/app/menus/UserContextMenu.tsx:403
 msgid "Copy user ID"
 msgstr "Copiar ID de usuário"
 
@@ -812,16 +841,25 @@ msgstr "Copiar ID de usuário"
 msgid "Copy webhook URL"
 msgstr ""
 
-#: components/i18n/errors.tsx:15
-#: components/i18n/errors.tsx:23
+#: components/i18n/errors.tsx:21
+#: components/i18n/errors.tsx:24
+#: components/i18n/errors.tsx:33
 msgid "Could not connect to the server. Please check your connection and try again."
 msgstr ""
 
-#: components/i18n/errors.tsx:94
+#: components/i18n/errors.tsx:104
 msgid "Could not create your account. Please try again later."
 msgstr ""
 
-#: components/i18n/errors.tsx:122
+#: components/app/menus/InviteToServerSubMenu.tsx:77
+msgid "Could not find an invitable channel in {0}"
+msgstr ""
+
+#: components/app/menus/InviteToServerSubMenu.tsx:96
+msgid "Could not find user"
+msgstr ""
+
+#: components/i18n/errors.tsx:132
 msgid "Could not find what you requested."
 msgstr ""
 
@@ -853,7 +891,7 @@ msgstr "Criar um novo bot"
 msgid "Create a new category"
 msgstr ""
 
-#: src/interface/navigation/channels/HomeSidebar.tsx:158
+#: src/interface/navigation/channels/HomeSidebar.tsx:144
 #: components/modal/modals/CreateGroup.tsx:70
 msgid "Create a new group"
 msgstr ""
@@ -891,17 +929,25 @@ msgstr "Criar categoria"
 
 #: components/modal/modals/CreateChannel.tsx:51
 #: components/app/menus/ServerSidebarContextMenu.tsx:42
-#: components/app/menus/ChannelContextMenu.tsx:135
+#: components/app/menus/ChannelContextMenu.tsx:124
 msgid "Create channel"
 msgstr "Criar canal"
 
-#: components/app/menus/ServerContextMenu.tsx:278
-#: components/app/menus/ChannelContextMenu.tsx:123
+#: src/interface/Friends.tsx:477
+#~ msgid "Create group"
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:479
+#~ msgid "Create Group"
+#~ msgstr ""
+
+#: components/app/menus/ServerContextMenu.tsx:267
+#: components/app/menus/ChannelContextMenu.tsx:112
 msgid "Create invite"
 msgstr "Criar convite"
 
 #: components/modal/modals/CreateInvite.tsx:60
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:97
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:94
 msgid "Create Invite"
 msgstr ""
 
@@ -934,9 +980,13 @@ msgstr ""
 msgid "Created <0/>"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:106
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:103
 msgid "Created By"
 msgstr ""
+
+#: src/interface/Friends.tsx:480
+#~ msgid "Creating..."
+#~ msgstr ""
 
 #: components/modal/modals/EditUsername.tsx:84
 #: components/modal/modals/EditPassword.tsx:69
@@ -956,7 +1006,7 @@ msgstr ""
 msgid "Custom status"
 msgstr "Status personalizado"
 
-#: components/app/interface/settings/user/Native.tsx:65
+#: components/app/interface/settings/user/Native.tsx:64
 msgid "Custom window frame"
 msgstr ""
 
@@ -968,8 +1018,7 @@ msgstr "Customização"
 msgid "Dark"
 msgstr ""
 
-#. placeholder {0}: err.location
-#: components/i18n/errors.tsx:68
+#: components/i18n/errors.tsx:78
 msgid "Database error, please contact support. ({0})"
 msgstr ""
 
@@ -1003,9 +1052,6 @@ msgstr ""
 msgid "Delete"
 msgstr "Deletar"
 
-#. placeholder {0}: props.server.name
-#. placeholder {0}: props.role.name
-#. placeholder {0}: props.channel.name
 #: components/modal/modals/DeleteServer.tsx:32
 #: components/modal/modals/DeleteRole.tsx:26
 #: components/modal/modals/DeleteChannel.tsx:29
@@ -1028,7 +1074,7 @@ msgstr ""
 msgid "Delete category"
 msgstr ""
 
-#: components/app/menus/ChannelContextMenu.tsx:147
+#: components/app/menus/ChannelContextMenu.tsx:136
 msgid "Delete channel"
 msgstr "Deletar canal"
 
@@ -1037,12 +1083,12 @@ msgid "Delete Channel"
 msgstr ""
 
 #: components/app/interface/settings/server/invites/ListServerInvites.tsx:86
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:202
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:199
 msgid "Delete Invite"
 msgstr ""
 
 #: components/modal/modals/DeleteMessage.tsx:26
-#: components/app/menus/MessageContextMenu.tsx:244
+#: components/app/menus/MessageContextMenu.tsx:233
 #: components/app/menus/DraftMessageContextMenu.tsx:63
 msgid "Delete message"
 msgstr "Deletar mensagem"
@@ -1055,7 +1101,6 @@ msgstr "Deletar cargo"
 msgid "Delete Server"
 msgstr ""
 
-#. placeholder {0}: props.invite.username
 #: components/modal/modals/AddBot.tsx:122
 msgid "Description provided by {0}"
 msgstr ""
@@ -1080,7 +1125,7 @@ msgstr ""
 msgid "Disconnected"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:80
+#: components/app/interface/settings/user/Native.tsx:79
 msgid "Discord RPC"
 msgstr ""
 
@@ -1132,7 +1177,6 @@ msgstr ""
 #~ msgid "e.g., 2026-12-31T23:59:59Z"
 #~ msgstr ""
 
-#. placeholder {0}: props.member.displayName
 #: components/modal/modals/UserProfileRoles.tsx:26
 msgid "Edit {0}'s roles"
 msgstr ""
@@ -1157,7 +1201,7 @@ msgstr ""
 msgid "Edit group name and description"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:277
+#: components/app/menus/UserContextMenu.tsx:269
 msgid "Edit identity"
 msgstr "Editar identidade"
 
@@ -1165,11 +1209,11 @@ msgstr "Editar identidade"
 msgid "Edit Identity"
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:176
+#: components/app/menus/MessageContextMenu.tsx:165
 msgid "Edit message"
 msgstr "Editar mensagem"
 
-#: components/app/menus/UserContextMenu.tsx:294
+#: components/app/menus/UserContextMenu.tsx:286
 msgid "Edit roles"
 msgstr ""
 
@@ -1177,8 +1221,8 @@ msgstr ""
 msgid "Edit the server's information and settings"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:279
-#: components/app/menus/ServerContextMenu.tsx:283
+#: components/app/menus/UserContextMenu.tsx:271
+#: components/app/menus/ServerContextMenu.tsx:272
 msgid "Edit your identity"
 msgstr "Edite sua identidade"
 
@@ -1260,11 +1304,11 @@ msgstr ""
 msgid "Enter your preferred username."
 msgstr "Digite seu nome de usuário preferido."
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:125
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:122
 msgid "Error loading invites"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:107
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:104
 msgid "Expires"
 msgstr ""
 
@@ -1288,7 +1332,28 @@ msgstr ""
 msgid "Extreme violence, gore or animal cruelty"
 msgstr ""
 
-#: components/i18n/errors.tsx:105
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:259
+msgid "Failed to change screen share quality."
+msgstr ""
+
+#: src/interface/Friends.tsx:219
+#~ msgid "Failed to create group"
+#~ msgstr ""
+
+#: components/app/menus/InviteToServerSubMenu.tsx:89
+msgid "Failed to create invite for {0}"
+msgstr ""
+
+#: src/interface/Friends.tsx:429
+#: src/interface/Friends.tsx:441
+msgid "Failed to open DM"
+msgstr ""
+
+#: components/app/menus/InviteToServerSubMenu.tsx:104
+msgid "Failed to open DM with {0}"
+msgstr ""
+
+#: components/i18n/errors.tsx:115
 msgid "Failed to process the image you provided."
 msgstr ""
 
@@ -1296,12 +1361,16 @@ msgstr ""
 msgid "Failed to send"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:192
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:207
+#: components/app/menus/InviteToServerSubMenu.tsx:112
+msgid "Failed to send invite message"
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:212
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:237
 msgid "Failed to start screen sharing."
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:96
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:100
 msgid "Failed to toggle camera."
 msgstr ""
 
@@ -1323,39 +1392,52 @@ msgid "Find your com<0/>munity,<1/>connect with the world."
 msgstr ""
 
 #: src/interface/navigation/servers/UserMenu.tsx:166
-#: src/interface/navigation/channels/HomeSidebar.tsx:284
+#: src/interface/navigation/channels/HomeSidebar.tsx:270
 #: src/interface/channels/text/MemberSidebar.tsx:385
 #: components/ui/components/features/profiles/ProfileStatus.tsx:27
 msgid "Focus"
 msgstr "Concentrado"
 
-#: components/app/menus/ServerContextMenu.tsx:210
+#: components/app/menus/ServerContextMenu.tsx:199
 #: components/app/menus/shared/NotificationContextMenu.tsx:67
 msgid "For 1 hour"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:209
+#: components/app/menus/ServerContextMenu.tsx:198
 #: components/app/menus/shared/NotificationContextMenu.tsx:66
 msgid "For 15 minutes"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:213
+#: components/app/menus/ServerContextMenu.tsx:202
 #: components/app/menus/shared/NotificationContextMenu.tsx:70
 msgid "For 24 hours"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:211
+#: components/app/menus/ServerContextMenu.tsx:200
 #: components/app/menus/shared/NotificationContextMenu.tsx:68
 msgid "For 3 hours"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:212
+#: components/app/menus/ServerContextMenu.tsx:201
 #: components/app/menus/shared/NotificationContextMenu.tsx:69
 msgid "For 8 hours"
 msgstr ""
 
-#: src/interface/Friends.tsx:111
-#: src/interface/navigation/channels/HomeSidebar.tsx:99
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:112
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:114
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:191
+msgid "Frame Rate"
+msgstr ""
+
+#: components/client/FriendNotificationsWorker.tsx:64
+msgid "Friend Request"
+msgstr ""
+
+#: components/client/FriendNotificationsWorker.tsx:95
+msgid "Friend Request Accepted"
+msgstr ""
+
+#: src/interface/Friends.tsx:134
 msgid "Friends"
 msgstr "Amigos"
 
@@ -1417,21 +1499,39 @@ msgstr ""
 msgid "Good"
 msgstr ""
 
-#. placeholder {0}: countBits(props.context.rolePermissions![role.id].a)
-#. placeholder {1}: countBits(props.context.rolePermissions![role.id].d)
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx:77
 msgid "Grants {0} permissions and denies {1} permissions"
 msgstr ""
+
+#: src/interface/Friends.tsx:217
+#~ msgid "Group created successfully"
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:458
+#~ msgid "Group creation actions"
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:467
+#~ msgid "Group name"
+#~ msgstr ""
 
 #: components/modal/modals/CreateGroup.tsx:89
 msgid "Group Name"
 msgstr "Nome do grupo"
 
+#: src/interface/Friends.tsx:466
+#~ msgid "Group name (optional)"
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:205
+#~ msgid "Group with {0}"
+#~ msgstr ""
+
 #: components/modal/modals/ReportContent.tsx:74
 msgid "Harassment or cyberbullying"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:108
+#: components/app/interface/settings/user/Native.tsx:107
 msgid "Hardware Acceleration"
 msgstr ""
 
@@ -1452,7 +1552,6 @@ msgstr ""
 msgid "Helped translate Stoat"
 msgstr ""
 
-#. placeholder {0}: link()
 #: components/modal/modals/CreateInvite.tsx:77
 msgid "Here is your new invite code: <0>{0}</0>"
 msgstr ""
@@ -1461,11 +1560,11 @@ msgstr ""
 #~ msgid "Hide messages"
 #~ msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:169
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:183
 msgid "Hide text chat"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:158
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:172
 msgid "Hide voice panel"
 msgstr ""
 
@@ -1473,8 +1572,14 @@ msgstr ""
 msgid "High Contrast"
 msgstr ""
 
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:157
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:159
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:235
+msgid "Higher settings use more bandwidth"
+msgstr ""
+
 #: src/interface/Home.tsx:110
-#: src/interface/navigation/channels/HomeSidebar.tsx:83
+#: src/interface/navigation/channels/HomeSidebar.tsx:85
 msgid "Home"
 msgstr "Início"
 
@@ -1487,7 +1592,7 @@ msgid "I understand the consequences"
 msgstr ""
 
 #: src/interface/navigation/servers/UserMenu.tsx:155
-#: src/interface/navigation/channels/HomeSidebar.tsx:286
+#: src/interface/navigation/channels/HomeSidebar.tsx:272
 #: src/interface/channels/text/MemberSidebar.tsx:387
 #: components/ui/components/features/profiles/ProfileStatus.tsx:29
 msgid "Idle"
@@ -1509,7 +1614,7 @@ msgstr ""
 msgid "Instance Admin"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:50
+#: components/app/interface/settings/user/Native.tsx:49
 msgid "Instead of closing, Stoat will hide in your tray."
 msgstr ""
 
@@ -1520,6 +1625,10 @@ msgstr ""
 #: src/interface/navigation/servers/UserMenu.tsx:209
 msgid "Invisible"
 msgstr "Invisível"
+
+#: components/app/menus/InviteToServerSubMenu.tsx:224
+msgid "Invite"
+msgstr ""
 
 #: src/interface/Home.tsx:134
 msgid "Invite all of your friends, some cool bots, and throw a big party."
@@ -1540,6 +1649,18 @@ msgstr ""
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:290
 msgid "Invite Others"
 msgstr "Convidar pessoas"
+
+#: components/app/menus/InviteToServerSubMenu.tsx:117
+#~ msgid "Invite sent to {0}"
+#~ msgstr ""
+
+#: components/app/menus/InviteToServerSubMenu.tsx:168
+msgid "Invite to {0}"
+msgstr ""
+
+#: components/app/menus/UserContextMenu.tsx:349
+msgid "Invite to Server"
+msgstr ""
 
 #: components/auth/src/flows/Form.tsx:58
 msgid "Invite Token"
@@ -1613,7 +1734,7 @@ msgstr "Expulsar"
 msgid "Kick lower-ranking members from the server"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:310
+#: components/app/menus/UserContextMenu.tsx:302
 msgid "Kick member"
 msgstr "Expulsar membro"
 
@@ -1638,7 +1759,7 @@ msgstr ""
 msgid "Latest"
 msgstr "Recente"
 
-#: components/app/interface/settings/user/Native.tsx:36
+#: components/app/interface/settings/user/Native.tsx:35
 msgid "Launch Stoat when you log into your computer."
 msgstr ""
 
@@ -1651,8 +1772,6 @@ msgstr ""
 msgid "Leave"
 msgstr "Sair"
 
-#. placeholder {0}: props.server.name
-#. placeholder {0}: props.channel.name
 #: components/modal/modals/LeaveServer.tsx:39
 #: components/modal/modals/DeleteChannel.tsx:31
 msgid "Leave {0}?"
@@ -1662,15 +1781,15 @@ msgstr ""
 msgid "Leave empty for auto-generated code"
 msgstr ""
 
-#: components/app/menus/ChannelContextMenu.tsx:149
+#: components/app/menus/ChannelContextMenu.tsx:138
 msgid "Leave group"
 msgstr "Sair do grupo"
 
-#: components/app/menus/ServerContextMenu.tsx:306
+#: components/app/menus/ServerContextMenu.tsx:295
 msgid "Leave server"
 msgstr "Sair do servidor"
 
-#: components/app/interface/settings/user/Native.tsx:63
+#: components/app/interface/settings/user/Native.tsx:62
 msgid "Let Stoat use its own custom titlebar."
 msgstr ""
 
@@ -1686,12 +1805,11 @@ msgstr ""
 msgid "Listen"
 msgstr ""
 
-#. placeholder {0}: humanFileSize(props.file.size ?? 0)
 #: components/ui/components/features/messaging/elements/TextFile.tsx:72
 msgid "Load file ({0})"
 msgstr ""
 
-#: components/ui/components/features/voice/ElectronScreenPicker.tsx:64
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:105
 msgid "Loading sources..."
 msgstr ""
 
@@ -1765,13 +1883,13 @@ msgstr ""
 msgid "Mark as Mature"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:165
-#: components/app/menus/ChannelContextMenu.tsx:118
+#: components/app/menus/ServerContextMenu.tsx:154
+#: components/app/menus/ChannelContextMenu.tsx:107
 #: components/app/menus/CategoryContextMenu.tsx:83
 msgid "Mark as read"
 msgstr "Marcar como lido"
 
-#: components/app/menus/MessageContextMenu.tsx:160
+#: components/app/menus/MessageContextMenu.tsx:149
 msgid "Mark as unread"
 msgstr "Marcar como não lido"
 
@@ -1792,7 +1910,7 @@ msgstr ""
 msgid "Members"
 msgstr "Membros"
 
-#: components/app/menus/UserContextMenu.tsx:240
+#: components/app/menus/UserContextMenu.tsx:232
 msgid "Mention"
 msgstr "Mencionar"
 
@@ -1816,18 +1934,18 @@ msgstr ""
 msgid "Mentions"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:260
+#: components/app/menus/ServerContextMenu.tsx:249
 #: components/app/menus/shared/NotificationContextMenu.tsx:132
 #: components/app/menus/shared/NotificationContextMenu.tsx:161
 msgid "Mentions Only"
 msgstr "Apenas menções"
 
-#: components/app/menus/UserContextMenu.tsx:245
+#: src/interface/Friends.tsx:424
+#: components/client/FriendNotificationsWorker.tsx:80
+#: components/app/menus/UserContextMenu.tsx:237
 msgid "Message"
 msgstr "Enviar mensagem"
 
-#. placeholder {0}: props.channel.recipient?.username
-#. placeholder {0}: props.channel.name
 #: src/interface/channels/text/Composition.tsx:368
 #: src/interface/channels/text/Composition.tsx:369
 msgid "Message {0}"
@@ -1861,12 +1979,12 @@ msgstr "Mensagem enviada em outra plataforma"
 msgid "Messaging"
 msgstr "Mensagens"
 
-#: components/app/interface/settings/user/Native.tsx:53
+#: components/app/interface/settings/user/Native.tsx:52
 msgid "Minimise to Tray"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:52
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:70
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:56
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:74
 msgid "Missing permission"
 msgstr ""
 
@@ -1895,7 +2013,7 @@ msgstr "Mover membros"
 msgid "Move members between voice channels"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:227
+#: components/app/menus/UserContextMenu.tsx:219
 msgid "Mute"
 msgstr ""
 
@@ -1912,16 +2030,16 @@ msgstr ""
 msgid "Mute Members"
 msgstr "Silenciar membros"
 
-#: components/app/menus/ServerContextMenu.tsx:203
+#: components/app/menus/ServerContextMenu.tsx:192
 msgid "Mute Server"
 msgstr ""
 
-#: src/interface/navigation/servers/ServerList.tsx:235
+#: src/interface/navigation/servers/ServerList.tsx:229
 msgid "Muted"
 msgstr "Silenciado"
 
-#: src/interface/navigation/servers/ServerList.tsx:237
-#: components/app/menus/ServerContextMenu.tsx:186
+#: src/interface/navigation/servers/ServerList.tsx:231
+#: components/app/menus/ServerContextMenu.tsx:175
 #: components/app/menus/shared/NotificationContextMenu.tsx:43
 msgid "Muted until <0/>"
 msgstr ""
@@ -1951,7 +2069,7 @@ msgstr ""
 msgid "Neutral"
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:192
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:189
 msgid "Never"
 msgstr ""
 
@@ -1959,7 +2077,14 @@ msgstr ""
 msgid "NEW"
 msgstr ""
 
-#. placeholder {0}: dayjs(decodeTime(props.lastId()!)).fromNow()
+#: src/interface/Friends.tsx:302
+#~ msgid "New group"
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:305
+#~ msgid "New Group"
+#~ msgstr ""
+
 #: components/ui/components/features/messaging/bars/NewMessages.tsx:54
 msgid "New messages since {0}"
 msgstr ""
@@ -1981,11 +2106,11 @@ msgstr ""
 msgid "Nickname"
 msgstr "Apelido"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:94
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:98
 msgid "No camera found on this device."
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:134
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:131
 msgid "No invites yet"
 msgstr ""
 
@@ -1993,11 +2118,15 @@ msgstr ""
 msgid "No permissions set yet"
 msgstr ""
 
-#: src/interface/Friends.tsx:230
+#: components/app/menus/InviteToServerSubMenu.tsx:154
+msgid "No servers found"
+msgstr ""
+
+#: src/interface/Friends.tsx:304
 msgid "Nobody here right now!"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:271
+#: components/app/menus/ServerContextMenu.tsx:260
 #: components/app/menus/shared/NotificationContextMenu.tsx:112
 #: components/app/menus/shared/NotificationContextMenu.tsx:172
 msgid "None"
@@ -2011,7 +2140,7 @@ msgstr ""
 msgid "Not of minimum age to use the platform"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:238
+#: components/app/menus/ServerContextMenu.tsx:227
 #: components/app/menus/shared/NotificationContextMenu.tsx:95
 msgid "Notifications"
 msgstr "Notificações"
@@ -2028,7 +2157,7 @@ msgstr "Comunicado Oficial"
 msgid "Official Server"
 msgstr "Servidor oficial"
 
-#: src/interface/navigation/channels/HomeSidebar.tsx:287
+#: src/interface/navigation/channels/HomeSidebar.tsx:273
 #: src/interface/channels/text/MemberSidebar.tsx:388
 #: components/ui/components/features/profiles/ProfileStatus.tsx:30
 msgid "Offline"
@@ -2061,9 +2190,9 @@ msgstr "Depois de excluído, não há como voltar atrás."
 msgid "One of the first 1000 users!"
 msgstr ""
 
-#: src/interface/Friends.tsx:147
+#: src/interface/Friends.tsx:170
 #: src/interface/navigation/servers/UserMenu.tsx:145
-#: src/interface/navigation/channels/HomeSidebar.tsx:280
+#: src/interface/navigation/channels/HomeSidebar.tsx:266
 #: src/interface/channels/text/MemberSidebar.tsx:381
 #: components/ui/components/features/profiles/ProfileStatus.tsx:23
 msgid "Online"
@@ -2077,20 +2206,19 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#. placeholder {0}: provider()![0]
 #: components/auth/src/flows/MailProvider.tsx:128
 msgid "Open {0}"
 msgstr ""
 
-#: components/app/menus/ChannelContextMenu.tsx:140
+#: components/app/menus/ChannelContextMenu.tsx:129
 msgid "Open channel settings"
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:136
+#: components/app/menus/MessageContextMenu.tsx:125
 msgid "Open file"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:288
+#: components/app/menus/ServerContextMenu.tsx:277
 msgid "Open server settings"
 msgstr ""
 
@@ -2122,7 +2250,7 @@ msgstr ""
 msgid "Password"
 msgstr "Senha"
 
-#: src/interface/Friends.tsx:156
+#: src/interface/Friends.tsx:179
 msgid "Pending"
 msgstr ""
 
@@ -2134,7 +2262,7 @@ msgstr "Permissões"
 msgid "Pick a username that you want people to be able to find you by. This can be changed later in your user settings."
 msgstr "Escolha um nome de usuário que você deseja que as pessoas usem para te encontrar. Isso pode ser alterado nas configurações de sua conta."
 
-#: components/app/menus/MessageContextMenu.tsx:190
+#: components/app/menus/MessageContextMenu.tsx:179
 msgid "Pin message"
 msgstr ""
 
@@ -2146,7 +2274,7 @@ msgstr ""
 msgid "Please confirm this action using the selected method."
 msgstr "Por favor, confirme essa ação usando o método selecionado."
 
-#: components/i18n/errors.tsx:84
+#: components/i18n/errors.tsx:94
 msgid "Please enter a valid email address."
 msgstr ""
 
@@ -2154,7 +2282,7 @@ msgstr ""
 msgid "Please enter your email."
 msgstr "Insira seu e-mail."
 
-#: components/i18n/errors.tsx:111
+#: components/i18n/errors.tsx:121
 msgid "Please log in again."
 msgstr ""
 
@@ -2194,7 +2322,7 @@ msgstr ""
 msgid "Promotes harm"
 msgstr ""
 
-#: components/i18n/errors.tsx:109
+#: components/i18n/errors.tsx:119
 msgid "Provided email or password is wrong."
 msgstr ""
 
@@ -2261,7 +2389,11 @@ msgstr "Registrar"
 msgid "Registered since <0/>"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:369
+#: components/client/FriendNotificationsWorker.tsx:54
+msgid "Reject"
+msgstr ""
+
+#: components/app/menus/UserContextMenu.tsx:377
 msgid "Reject friend request"
 msgstr "Rejeitar pedido de amizade"
 
@@ -2269,7 +2401,7 @@ msgstr "Rejeitar pedido de amizade"
 msgid "Relevance"
 msgstr "Relevância"
 
-#: components/app/menus/MessageContextMenu.tsx:230
+#: components/app/menus/MessageContextMenu.tsx:219
 msgid "Remove all reactions"
 msgstr ""
 
@@ -2281,7 +2413,7 @@ msgstr "Remover autenticador"
 msgid "Remove Avatars"
 msgstr "Remover avatares"
 
-#: components/app/menus/UserContextMenu.tsx:359
+#: components/app/menus/UserContextMenu.tsx:367
 msgid "Remove friend"
 msgstr "Remover amigo"
 
@@ -2289,7 +2421,7 @@ msgstr "Remover amigo"
 msgid "Remove other members' avatars"
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:207
+#: components/app/menus/MessageContextMenu.tsx:196
 msgid "Remove reaction"
 msgstr ""
 
@@ -2303,11 +2435,11 @@ msgstr ""
 msgid "Rename Session"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:78
+#: components/app/interface/settings/user/Native.tsx:77
 msgid "Rep Stoat using Discord rich presence."
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:156
+#: components/app/menus/MessageContextMenu.tsx:145
 msgid "Reply"
 msgstr "Responder"
 
@@ -2320,15 +2452,15 @@ msgstr "Respondendo a"
 msgid "Report"
 msgstr "Denunciar"
 
-#: components/app/menus/MessageContextMenu.tsx:249
+#: components/app/menus/MessageContextMenu.tsx:238
 msgid "Report message"
 msgstr "Denunciar mensagem"
 
-#: components/app/menus/ServerContextMenu.tsx:302
+#: components/app/menus/ServerContextMenu.tsx:291
 msgid "Report server"
 msgstr "Denunciar servidor"
 
-#: components/app/menus/UserContextMenu.tsx:349
+#: components/app/menus/UserContextMenu.tsx:357
 msgid "Report user"
 msgstr "Denunciar usuário"
 
@@ -2336,7 +2468,7 @@ msgstr "Denunciar usuário"
 msgid "Resend"
 msgstr ""
 
-#: components/i18n/errors.tsx:170
+#: components/i18n/errors.tsx:180
 #: components/auth/src/flows/FlowResend.tsx:39
 #: components/auth/src/flows/FlowLogin.tsx:93
 msgid "Resend verification"
@@ -2362,6 +2494,12 @@ msgstr ""
 #: components/app/interface/settings/user/bots/ViewBot.tsx:47
 msgid "Reset Token"
 msgstr "Redefinir Token"
+
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:80
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:82
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:159
+msgid "Resolution"
+msgstr ""
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx:105
 msgid "Responsibly disclosed security issues"
@@ -2403,7 +2541,7 @@ msgstr "Cargos"
 msgid "Save"
 msgstr "Salvar"
 
-#: components/app/menus/MessageContextMenu.tsx:147
+#: components/app/menus/MessageContextMenu.tsx:136
 msgid "Save file"
 msgstr ""
 
@@ -2411,8 +2549,8 @@ msgstr ""
 msgid "Save to your notes"
 msgstr "Salvar nas suas notas"
 
-#: src/interface/navigation/channels/HomeSidebar.tsx:119
-#: src/interface/navigation/channels/HomeSidebar.tsx:136
+#: src/interface/navigation/channels/HomeSidebar.tsx:105
+#: src/interface/navigation/channels/HomeSidebar.tsx:122
 #: src/interface/channels/ChannelHeader.tsx:146
 msgid "Saved Notes"
 msgstr "Notas salvas"
@@ -2421,11 +2559,15 @@ msgstr "Notas salvas"
 msgid "Scams or fraud"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:190
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:169
+msgid "Screen share will restart. You may need to re-select your screen."
+msgstr ""
+
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:210
 msgid "Screen sharing was cancelled or denied."
 msgstr ""
 
-#: components/ui/components/features/voice/ElectronScreenPicker.tsx:69
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:110
 msgid "Screen sources"
 msgstr ""
 
@@ -2438,8 +2580,28 @@ msgstr ""
 msgid "Search for users..."
 msgstr ""
 
+#: src/interface/Friends.tsx:443
+#~ msgid "Search friends"
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:442
+#~ msgid "Search friends..."
+#~ msgstr ""
+
+#: components/app/menus/InviteToServerSubMenu.tsx:131
+msgid "Search servers"
+msgstr ""
+
+#: components/app/menus/InviteToServerSubMenu.tsx:132
+msgid "Search servers to invite to"
+msgstr ""
+
 #: components/app/interface/settings/user/Feedback.tsx:32
 #~ msgid "See what we're currently working on."
+#~ msgstr ""
+
+#: src/interface/Friends.tsx:665
+#~ msgid "Select {0}"
 #~ msgstr ""
 
 #: components/app/interface/settings/user/voice/VoiceInputOptions.tsx:52
@@ -2449,6 +2611,10 @@ msgstr ""
 #: components/app/interface/settings/user/voice/VoiceInputOptions.tsx:97
 msgid "Select audio output"
 msgstr ""
+
+#: src/interface/Friends.tsx:278
+#~ msgid "Select Friends"
+#~ msgstr ""
 
 #: components/modal/modals/CreateGroup.tsx:93
 msgid "Select members to add"
@@ -2487,7 +2653,7 @@ msgstr ""
 msgid "Send messages in channels"
 msgstr ""
 
-#: components/modal/modals/AddFriend.tsx:45
+#: components/modal/modals/AddFriend.tsx:197
 msgid "Send Request"
 msgstr ""
 
@@ -2501,7 +2667,6 @@ msgstr ""
 msgid "Sent"
 msgstr ""
 
-#. placeholder {0}: message.attachments!.length
 #: components/client/NotificationsWorker.tsx:157
 msgid "Sent {0} attachments"
 msgstr ""
@@ -2571,8 +2736,8 @@ msgstr ""
 msgid "Several people are typing…"
 msgstr "Várias pessoas estão digitando…"
 
-#: components/ui/components/features/voice/ScreenShareDialog.tsx:28
-#: components/ui/components/features/voice/ElectronScreenPicker.tsx:56
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:63
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:97
 msgid "Share"
 msgstr ""
 
@@ -2581,16 +2746,16 @@ msgstr ""
 msgid "Share camera or screen in voice call"
 msgstr ""
 
-#: components/ui/components/features/voice/ScreenShareDialog.tsx:48
-#: components/ui/components/features/voice/ElectronScreenPicker.tsx:106
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:174
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:147
 msgid "Share system audio"
 msgstr ""
 
-#: components/ui/components/features/voice/ScreenShareDialog.tsx:24
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:59
 msgid "Share your screen"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:91
+#: components/app/interface/settings/user/Native.tsx:90
 msgid "Show corrections and suggestions as you type."
 msgstr ""
 
@@ -2602,12 +2767,12 @@ msgstr ""
 msgid "Show send message button"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:169
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:183
 msgid "Show text chat"
 msgstr ""
 
 #: src/interface/channels/ChannelHeader.tsx:205
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:158
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:172
 msgid "Show voice panel"
 msgstr ""
 
@@ -2635,18 +2800,24 @@ msgstr ""
 #~ msgid "Something is wrong with your request, {0}."
 #~ msgstr ""
 
-#: components/i18n/errors.tsx:202
+#: components/i18n/errors.tsx:212
 msgid "Something went wrong on our end. Please try again later."
 msgstr ""
 
-#: components/i18n/errors.tsx:161
-#: components/i18n/errors.tsx:215
+#: components/i18n/errors.tsx:171
+#: components/i18n/errors.tsx:225
 msgid "Something went wrong! Try again later."
 msgstr ""
 
 #: components/app/interface/settings/user/Notifications.tsx:45
 msgid "Sounds"
 msgstr "Sons"
+
+#: components/ui/components/features/voice/ScreenShareQualityPopover.tsx:97
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:99
+#: components/ui/components/features/voice/ElectronScreenPicker.tsx:176
+msgid "Source"
+msgstr ""
 
 #: components/app/interface/settings/UserSettings.tsx:292
 msgid "Source Code"
@@ -2660,15 +2831,15 @@ msgstr ""
 msgid "Speak"
 msgstr "Falar"
 
-#: components/app/interface/settings/user/Native.tsx:94
+#: components/app/interface/settings/user/Native.tsx:93
 msgid "Spellchecker"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:109
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:113
 msgid "Start camera"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:142
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:146
 msgid "Start screen sharing"
 msgstr ""
 
@@ -2676,12 +2847,16 @@ msgstr ""
 msgid "Start the call"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:39
+#: src/interface/Friends.tsx:436
+msgid "Start voice call"
+msgstr ""
+
+#: components/app/interface/settings/user/Native.tsx:38
 msgid "Start with Computer"
 msgstr ""
 
 #: components/ui/components/features/profiles/ProfileStatus.tsx:18
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:104
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:101
 msgid "Status"
 msgstr ""
 
@@ -2693,7 +2868,7 @@ msgstr ""
 msgid "Stoat Developer"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:121
+#: components/app/interface/settings/user/Native.tsx:120
 msgid "Stoat for Desktop"
 msgstr ""
 
@@ -2705,11 +2880,11 @@ msgstr ""
 msgid "Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime."
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:109
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:113
 msgid "Stop camera"
 msgstr ""
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:142
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:146
 msgid "Stop screen sharing"
 msgstr ""
 
@@ -2757,8 +2932,12 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: components/ui/components/features/voice/ScreenShareDialog.tsx:57
+#: components/ui/components/features/voice/ScreenShareDialog.tsx:183
 msgid "System audio sharing may not be available on all platforms."
+msgstr ""
+
+#: components/modal/modals/AddFriend.tsx:253
+msgid "Tag"
 msgstr ""
 
 #: components/modal/modals/ReportContent.tsx:144
@@ -2785,17 +2964,16 @@ msgstr "Termos de Serviço"
 msgid "Text Channel"
 msgstr "Canal de texto"
 
-#: components/i18n/errors.tsx:118
+#: components/i18n/errors.tsx:128
 msgid "That action had no effect."
 msgstr ""
 
-#. placeholder {0}: file.name
 #: src/interface/channels/text/Composition.tsx:217
 msgid "The file \"{0}\" ({fileSize}) exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr ""
 
-#: components/i18n/errors.tsx:96
-#: components/i18n/errors.tsx:192
+#: components/i18n/errors.tsx:106
+#: components/i18n/errors.tsx:202
 msgid "The information you provided is not valid. Please check your input and try again."
 msgstr ""
 
@@ -2803,15 +2981,15 @@ msgstr ""
 msgid "Theme"
 msgstr "Tema"
 
-#: components/i18n/errors.tsx:90
+#: components/i18n/errors.tsx:100
 msgid "There was a problem verifying your password. Please try a different password."
 msgstr ""
 
-#: components/i18n/errors.tsx:196
+#: components/i18n/errors.tsx:206
 msgid "This authentication method is not allowed."
 msgstr ""
 
-#: components/i18n/errors.tsx:54
+#: components/i18n/errors.tsx:64
 msgid "This bot is private and can only be added by the creator."
 msgstr ""
 
@@ -2831,30 +3009,29 @@ msgstr ""
 msgid "This content is not available in your region."
 msgstr ""
 
-#: components/i18n/errors.tsx:82
-#: components/i18n/errors.tsx:188
-#: components/i18n/errors.tsx:190
+#: components/i18n/errors.tsx:92
+#: components/i18n/errors.tsx:198
+#: components/i18n/errors.tsx:200
 msgid "This email address is not allowed. Please use a different email."
 msgstr ""
 
-#: components/i18n/errors.tsx:99
+#: components/i18n/errors.tsx:109
 msgid "This feature is currently disabled."
 msgstr ""
 
-#: components/i18n/errors.tsx:101
+#: components/i18n/errors.tsx:111
 msgid "This file type is not allowed."
 msgstr ""
 
-#. placeholder {0}: err.max
-#: components/i18n/errors.tsx:103
+#: components/i18n/errors.tsx:113
 msgid "This group is too large, you can have up to {0} users."
 msgstr ""
 
-#: components/i18n/errors.tsx:72
+#: components/i18n/errors.tsx:82
 msgid "This has already been sent."
 msgstr ""
 
-#: components/i18n/errors.tsx:180
+#: components/i18n/errors.tsx:190
 msgid "This invite code is invalid or has expired."
 msgstr ""
 
@@ -2866,21 +3043,21 @@ msgstr "Este é o começo da sua conversa."
 msgid "This is the start of your notes."
 msgstr "Este é o começo das suas notas."
 
-#: components/i18n/errors.tsx:44
+#: components/i18n/errors.tsx:54
 msgid "This message is already pinned."
 msgstr ""
 
-#: components/i18n/errors.tsx:74
+#: components/i18n/errors.tsx:84
 msgid "This message is empty and has not been sent."
 msgstr ""
 
-#: components/i18n/errors.tsx:88
-#: components/i18n/errors.tsx:176
+#: components/i18n/errors.tsx:98
+#: components/i18n/errors.tsx:186
 msgid "This password has appeared in a data breach. Please choose a different password."
 msgstr ""
 
-#: components/i18n/errors.tsx:80
-#: components/i18n/errors.tsx:186
+#: components/i18n/errors.tsx:90
+#: components/i18n/errors.tsx:196
 msgid "This request was blocked for security reasons. Please try again later."
 msgstr ""
 
@@ -2888,7 +3065,7 @@ msgstr ""
 msgid "This server is about..."
 msgstr ""
 
-#: components/i18n/errors.tsx:52
+#: components/i18n/errors.tsx:62
 msgid "This user has blocked you."
 msgstr "Esse usuário bloqueou você."
 
@@ -2896,11 +3073,11 @@ msgstr "Esse usuário bloqueou você."
 msgid "This user is not part of the server and may already be banned"
 msgstr ""
 
-#: components/i18n/errors.tsx:126
+#: components/i18n/errors.tsx:136
 msgid "This username is already taken."
 msgstr ""
 
-#: components/i18n/errors.tsx:113
+#: components/i18n/errors.tsx:123
 msgid "This username is not allowed."
 msgstr ""
 
@@ -2916,7 +3093,7 @@ msgstr ""
 msgid "Tonal Spot"
 msgstr ""
 
-#: components/i18n/errors.tsx:174
+#: components/i18n/errors.tsx:184
 msgid "Too many failed attempts. Please wait a few minutes and try again."
 msgstr ""
 
@@ -2929,13 +3106,17 @@ msgstr ""
 msgid "Trending GIFs"
 msgstr ""
 
-#: components/i18n/errors.tsx:194
+#: components/i18n/errors.tsx:204
 msgid "Two-factor authentication is already enabled on this account."
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:384
+#: components/app/menus/UserContextMenu.tsx:392
 msgid "Unblock user"
 msgstr "Desbloquear usuário"
+
+#: src/interface/Friends.tsx:207
+#~ msgid "Unknown"
+#~ msgstr ""
 
 #: components/markdown/plugins/anchors.tsx:137
 msgid "Unknown Server"
@@ -2961,11 +3142,11 @@ msgstr ""
 msgid "Unmute Channel"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:181
+#: components/app/menus/ServerContextMenu.tsx:170
 msgid "Unmute Server"
 msgstr ""
 
-#: components/app/menus/MessageContextMenu.tsx:192
+#: components/app/menus/MessageContextMenu.tsx:181
 msgid "Unpin message"
 msgstr ""
 
@@ -2977,7 +3158,7 @@ msgstr ""
 msgid "Unsolicited advertising or spam"
 msgstr ""
 
-#: components/app/menus/ServerContextMenu.tsx:214
+#: components/app/menus/ServerContextMenu.tsx:203
 #: components/app/menus/shared/NotificationContextMenu.tsx:71
 msgid "Until I turn it back on"
 msgstr ""
@@ -2990,7 +3171,7 @@ msgstr "Enviar arquivos"
 msgid "Use a code or invite link"
 msgstr ""
 
-#: components/app/interface/settings/user/Native.tsx:105
+#: components/app/interface/settings/user/Native.tsx:104
 msgid "Use the graphics card to improve performance."
 msgstr ""
 
@@ -3015,6 +3196,10 @@ msgstr "Usuário saiu da chamada"
 msgid "User Management"
 msgstr "Gerenciamento de usuários"
 
+#: components/modal/modals/AddFriend.tsx:313
+msgid "User not found"
+msgstr ""
+
 #: components/app/interface/settings/UserSettings.tsx:155
 msgid "User Settings"
 msgstr "Configurações de usuário"
@@ -3026,15 +3211,16 @@ msgstr ""
 #: components/modal/modals/Onboarding.tsx:59
 #: components/modal/modals/EditUsername.tsx:77
 #: components/modal/modals/CreateBot.tsx:70
-#: components/modal/modals/AddFriend.tsx:59
+#: components/modal/modals/AddFriend.tsx:215
+#: components/modal/modals/AddFriend.tsx:216
 #: components/auth/src/flows/Form.tsx:52
 #: components/app/interface/settings/user/Account.tsx:69
 msgid "Username"
 msgstr "Nome de usuário"
 
 #: components/modal/modals/AddFriend.tsx:60
-msgid "username#1234"
-msgstr ""
+#~ msgid "username#1234"
+#~ msgstr ""
 
 #: components/modal/modals/ChannelToggleMature.tsx:49
 msgid "Users will be asked to confirm their age before joining this channel."
@@ -3048,7 +3234,7 @@ msgstr ""
 msgid "Users will no longer be asked to confirm their age before joining this channel.<0/> Please ensure the content is appropriate for all ages."
 msgstr ""
 
-#: components/app/interface/settings/admin/RegistrationInvites.tsx:105
+#: components/app/interface/settings/admin/RegistrationInvites.tsx:102
 msgid "Uses"
 msgstr ""
 
@@ -3069,7 +3255,7 @@ msgid "Verifying your account…"
 msgstr "Verificando sua conta…"
 
 #: components/app/interface/settings/UserSettings.tsx:127
-#: components/app/interface/settings/user/Native.tsx:117
+#: components/app/interface/settings/user/Native.tsx:116
 msgid "Version:"
 msgstr ""
 
@@ -3118,7 +3304,7 @@ msgstr "Canal de voz"
 msgid "Voice Processing"
 msgstr ""
 
-#: components/app/menus/UserContextMenu.tsx:199
+#: components/app/menus/UserContextMenu.tsx:191
 msgid "Volume"
 msgstr ""
 
@@ -3126,8 +3312,8 @@ msgstr ""
 msgid "Want to change username?"
 msgstr ""
 
-#: components/i18n/errors.tsx:92
-#: components/i18n/errors.tsx:200
+#: components/i18n/errors.tsx:102
+#: components/i18n/errors.tsx:210
 msgid "We couldn't send the verification email. Please try again later."
 msgstr ""
 
@@ -3165,7 +3351,6 @@ msgstr "Bem-vindo(a) de volta!"
 msgid "Whether other users can edit these settings"
 msgstr ""
 
-#. placeholder {0}: names.join(", ")
 #: components/ui/components/features/voice/callCard/VoiceCallCardPreview.tsx:28
 msgid "With {0}"
 msgstr ""
@@ -3182,19 +3367,16 @@ msgstr ""
 msgid "You agree that your bot is subject to the Acceptable Usage Policy."
 msgstr ""
 
-#. placeholder {0}: props.user?.username
-#. placeholder {0}: props.member.user?.username
 #: components/modal/modals/BanNonMember.tsx:59
 #: components/modal/modals/BanMember.tsx:59
 msgid "You are about to ban {0}"
 msgstr ""
 
-#. placeholder {0}: props.member.user?.username
 #: components/modal/modals/KickMember.tsx:39
 msgid "You are about to kick {0}"
 msgstr ""
 
-#: components/i18n/errors.tsx:48
+#: components/i18n/errors.tsx:58
 msgid "You are banned from this server."
 msgstr ""
 
@@ -3217,23 +3399,23 @@ msgstr "Você pode abrir novamente mais tarde, mas vai desaparecer para ambos us
 msgid "You can report issues and discuss improvements with us directly here."
 msgstr "Você pode relatar problemas e discutir melhorias conosco diretamente aqui."
 
-#: components/i18n/errors.tsx:58
+#: components/i18n/errors.tsx:68
 msgid "You cannot give yourself missing permissions."
 msgstr ""
 
-#: components/i18n/errors.tsx:60
+#: components/i18n/errors.tsx:70
 msgid "You cannot join this call."
 msgstr ""
 
-#: components/i18n/errors.tsx:62
+#: components/i18n/errors.tsx:72
 msgid "You cannot remove yourself."
 msgstr ""
 
-#: components/i18n/errors.tsx:64
+#: components/i18n/errors.tsx:74
 msgid "You cannot report yourself."
 msgstr ""
 
-#: components/i18n/errors.tsx:66
+#: components/i18n/errors.tsx:76
 msgid "You cannot timeout yourself."
 msgstr ""
 
@@ -3241,12 +3423,11 @@ msgstr ""
 msgid "You cannot undo this action."
 msgstr "Você não pode desfazer essa ação."
 
-#. placeholder {0}: props.display
 #: components/modal/modals/LinkWarning.tsx:76
 msgid "You clicked on \"{0}\""
 msgstr ""
 
-#: components/i18n/errors.tsx:116
+#: components/i18n/errors.tsx:126
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -3254,12 +3435,12 @@ msgstr ""
 msgid "You don't have permission to send messages in this channel."
 msgstr "Você não tem permissão para enviar mensagens neste canal."
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:105
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:137
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:109
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:141
 msgid "You don't have permission to share video"
 msgstr ""
 
-#: components/i18n/errors.tsx:50
+#: components/i18n/errors.tsx:60
 msgid "You have this user blocked."
 msgstr ""
 
@@ -3284,16 +3465,16 @@ msgstr "Você não conseguirá acessar sua conta, a menos que entre em contato c
 msgid "You won't be able to rejoin unless you are re-invited."
 msgstr "Você não poderá voltar a participar, a menos que seja convidado novamente."
 
-#: components/i18n/errors.tsx:38
+#: components/i18n/errors.tsx:48
 msgid "You're already part of this group."
 msgstr ""
 
 #: components/modal/modals/Invite.tsx:77
-#: components/i18n/errors.tsx:40
+#: components/i18n/errors.tsx:50
 msgid "You're already part of this server."
 msgstr ""
 
-#: components/i18n/errors.tsx:46
+#: components/i18n/errors.tsx:56
 msgid "You've already sent a request to this user."
 msgstr ""
 
@@ -3305,7 +3486,7 @@ msgstr ""
 msgid "You've been signed out of Stoat!"
 msgstr ""
 
-#: components/i18n/errors.tsx:124
+#: components/i18n/errors.tsx:134
 msgid "You've reached your personal bot limit."
 msgstr ""
 
@@ -3317,20 +3498,24 @@ msgstr ""
 msgid "Your account has been verified!"
 msgstr "Sua conta foi verificada!"
 
-#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:131
+#: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:135
 msgid "Your browser doesn't support screen sharing"
 msgstr ""
 
-#: components/i18n/errors.tsx:70
+#: components/i18n/errors.tsx:80
 msgid "Your discriminator change has been ratelimited, please try again later."
 msgstr ""
 
-#: components/i18n/errors.tsx:169
+#: components/i18n/errors.tsx:179
 msgid "Your email address has not been verified."
 msgstr ""
 
-#: components/i18n/errors.tsx:86
-#: components/i18n/errors.tsx:178
+#: src/interface/Friends.tsx:268
+msgid "Your friends list is empty"
+msgstr ""
+
+#: components/i18n/errors.tsx:96
+#: components/i18n/errors.tsx:188
 msgid "Your password is too short. Please use at least 8 characters."
 msgstr ""
 
@@ -3338,14 +3523,14 @@ msgstr ""
 msgid "Your recovery codes"
 msgstr "Seus códigos de recuperação"
 
-#: components/i18n/errors.tsx:120
+#: components/i18n/errors.tsx:130
 msgid "Your role ranking is too low to take this action."
 msgstr ""
 
-#: components/i18n/errors.tsx:42
+#: components/i18n/errors.tsx:52
 msgid "Your user has already been created? Try logging in again or refreshing the app."
 msgstr ""
 
-#: components/i18n/errors.tsx:198
+#: components/i18n/errors.tsx:208
 msgid "Your verification token is invalid or has expired."
 msgstr ""

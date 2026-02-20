@@ -221,7 +221,14 @@ export function Participants(props: {
     const compact =
       tw < COMPACT_WIDTH_THRESHOLD || th < COMPACT_HEIGHT_THRESHOLD;
 
-    return { columns: bestCols, rows: finalRows, tileWidth: tw, tileHeight: th, hideOverlay, compact };
+    return {
+      columns: bestCols,
+      rows: finalRows,
+      tileWidth: tw,
+      tileHeight: th,
+      hideOverlay,
+      compact,
+    };
   };
 
   return (
@@ -289,10 +296,20 @@ function ParticipantTile(props: {
 
   return (
     <Switch
-      fallback={<UserTile onFocus={props.onFocus} compact={props.compact} hideOverlay={props.hideOverlay} />}
+      fallback={
+        <UserTile
+          onFocus={props.onFocus}
+          compact={props.compact}
+          hideOverlay={props.hideOverlay}
+        />
+      }
     >
       <Match when={track.source === Track.Source.ScreenShare}>
-        <ScreenshareTile onFocus={props.onFocus} compact={props.compact} hideOverlay={props.hideOverlay} />
+        <ScreenshareTile
+          onFocus={props.onFocus}
+          compact={props.compact}
+          hideOverlay={props.hideOverlay}
+        />
       </Match>
     </Switch>
   );
@@ -301,7 +318,11 @@ function ParticipantTile(props: {
 /**
  * Shown when the track source is a camera or placeholder
  */
-function UserTile(props: { onFocus: (id: string) => void; compact?: boolean; hideOverlay?: boolean }) {
+function UserTile(props: {
+  onFocus: (id: string) => void;
+  compact?: boolean;
+  hideOverlay?: boolean;
+}) {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
 
@@ -466,9 +487,15 @@ function FocusedView(props: {
   const participant = () => props.track.participant;
   const user = useUser(participant().identity);
 
-  const hasVideo = () => isTrackReference(props.track);
-  const isScreenshare = () =>
-    props.track.source === Track.Source.ScreenShare;
+  const hasVideo = () => {
+    if (!isTrackReference(props.track)) return false;
+    if (props.track.source === Track.Source.Camera) {
+      const pub = participant().getTrackPublication(Track.Source.Camera);
+      return !!pub && !pub.isMuted;
+    }
+    return true;
+  };
+  const isScreenshare = () => props.track.source === Track.Source.ScreenShare;
 
   let containerRef!: HTMLDivElement;
 
@@ -481,10 +508,7 @@ function FocusedView(props: {
   }
 
   return (
-    <FocusedContainer
-      ref={containerRef}
-      onClick={props.onClose}
-    >
+    <FocusedContainer ref={containerRef} onClick={props.onClose}>
       <Show
         when={hasVideo()}
         fallback={

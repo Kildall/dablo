@@ -101,8 +101,10 @@ export function Button(props: Props) {
 
   const shape = () =>
     style.group
-      ? style.groupActive !== (style.group === "standard")
-        ? "round"
+      ? style.group === "standard"
+        ? style.groupActive
+          ? "square"
+          : "round"
         : "square"
       : style.shape;
 
@@ -168,6 +170,7 @@ const button = cva({
 
     color: "var(--color)",
     fill: "var(--color)",
+    outline: "none",
   },
   variants: {
     /**
@@ -438,13 +441,22 @@ const button = cva({
       },
     },
 
+    // middle connected group (no rounded corners)
+    {
+      shape: "square",
+      group: "connected",
+      css: {
+        borderRadius: "0",
+      },
+    },
+
     // left-side connected group
     {
       shape: "square",
       size: ["sm", "xs"],
       group: "connected-start",
       css: {
-        borderRadius: "48px var(--borderRadius-md) var(--borderRadius-md) 48px",
+        borderRadius: "48px 0 0 48px",
       },
     },
     {
@@ -452,7 +464,7 @@ const button = cva({
       size: "md",
       group: "connected-start",
       css: {
-        borderRadius: "64px var(--borderRadius-lg) var(--borderRadius-lg) 64px",
+        borderRadius: "64px 0 0 64px",
       },
     },
     {
@@ -460,8 +472,7 @@ const button = cva({
       size: ["xl", "lg"],
       group: "connected-start",
       css: {
-        borderRadius:
-          "160px var(--borderRadius-xl) var(--borderRadius-xl) 160px",
+        borderRadius: "160px 0 0 160px",
       },
     },
 
@@ -471,7 +482,7 @@ const button = cva({
       size: ["sm", "xs"],
       group: "connected-end",
       css: {
-        borderRadius: "var(--borderRadius-md) 48px 48px var(--borderRadius-md)",
+        borderRadius: "0 48px 48px 0",
       },
     },
     {
@@ -479,7 +490,7 @@ const button = cva({
       size: "md",
       group: "connected-end",
       css: {
-        borderRadius: "var(--borderRadius-lg) 64px 64px var(--borderRadius-lg)",
+        borderRadius: "0 64px 64px 0",
       },
     },
     {
@@ -487,8 +498,7 @@ const button = cva({
       size: ["xl", "lg"],
       group: "connected-end",
       css: {
-        borderRadius:
-          "var(--borderRadius-xl) 160px 160px var(--borderRadius-xl)",
+        borderRadius: "0 160px 160px 0",
       },
     },
 

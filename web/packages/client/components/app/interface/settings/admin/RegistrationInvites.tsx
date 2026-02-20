@@ -20,8 +20,8 @@ import {
 } from "@revolt/ui";
 
 import MdAdd from "@material-design-icons/svg/outlined/add.svg?component-solid";
-import MdDelete from "@material-design-icons/svg/outlined/delete.svg?component-solid";
 import MdContentCopy from "@material-design-icons/svg/outlined/content_copy.svg?component-solid";
+import MdDelete from "@material-design-icons/svg/outlined/delete.svg?component-solid";
 
 /**
  * Compute status for a registration invite
@@ -41,10 +41,7 @@ function getInviteStatus(
     return { label: t`Expired`, color: "var(--md-sys-color-error)" };
   }
 
-  if (
-    invite.max_uses !== undefined &&
-    invite.times_used >= invite.max_uses
-  ) {
+  if (invite.max_uses !== undefined && invite.times_used >= invite.max_uses) {
     return { label: t`Fully Used`, color: "var(--md-sys-color-tertiary)" };
   }
 

@@ -18,5 +18,9 @@ pub async fn lookup_user(
 ) -> Result<Json<v0::User>> {
     let target = db.fetch_user_by_username(username, discriminator).await?;
 
-    Ok(Json(target.into(db, &user).await))
+    let mut result = target.into(db, &user).await;
+    result.online = false;
+    result.status = None;
+
+    Ok(Json(result))
 }

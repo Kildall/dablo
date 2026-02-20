@@ -26,6 +26,7 @@ import MdWorkspacePremium from "@material-design-icons/svg/outlined/workspace_pr
 import pkg from "../../../../../../package.json";
 
 import { SettingsConfiguration } from ".";
+import RegistrationInvites from "./admin/RegistrationInvites";
 import { MyAccount } from "./user/Account";
 import AdvancedSettings from "./user/Advanced";
 import { Feedback } from "./user/Feedback";
@@ -38,7 +39,6 @@ import { MyBots, ViewBot } from "./user/bots";
 import { EditProfile } from "./user/profile";
 import { EditSubscription } from "./user/subscriptions";
 import { VoiceSettings } from "./user/voice/VoiceSettings";
-import RegistrationInvites from "./admin/RegistrationInvites";
 
 const Config: SettingsConfiguration<{ server: Server }> = {
   /**

@@ -1,6 +1,11 @@
 import type { VideoEncoding } from "livekit-client";
 
-export type ScreenShareResolution = "720p" | "1080p" | "1440p" | "4k" | "source";
+export type ScreenShareResolution =
+  | "720p"
+  | "1080p"
+  | "1440p"
+  | "4k"
+  | "source";
 
 export type ScreenShareFrameRate = 5 | 15 | 30 | 60;
 
@@ -38,10 +43,10 @@ export const BITRATES: Record<string, number> = {
   "4k_15": 7_000_000,
   "4k_30": 10_000_000,
   "4k_60": 16_000_000,
-  "source_5": 2_000_000,
-  "source_15": 3_500_000,
-  "source_30": 5_000_000,
-  "source_60": 8_000_000,
+  source_5: 2_000_000,
+  source_15: 3_500_000,
+  source_30: 5_000_000,
+  source_60: 8_000_000,
 };
 
 /**
@@ -49,10 +54,10 @@ export const BITRATES: Record<string, number> = {
  * filtered to those that do not exceed it, plus "source" appended at the end.
  */
 export function getAvailableResolutions(
-  nativeHeight: number
+  nativeHeight: number,
 ): ScreenShareResolution[] {
   const fixed = RESOLUTION_ORDER.filter(
-    (key) => RESOLUTIONS[key].height <= nativeHeight
+    (key) => RESOLUTIONS[key].height <= nativeHeight,
   );
   return [...fixed, "source"];
 }
@@ -62,7 +67,7 @@ export function getAvailableResolutions(
  */
 export function getScreenSharePreset(
   resolution: ScreenShareResolution,
-  frameRate: ScreenShareFrameRate
+  frameRate: ScreenShareFrameRate,
 ): { encoding: VideoEncoding; width?: number; height?: number } {
   const key = `${resolution}_${frameRate}`;
   const maxBitrate = BITRATES[key];

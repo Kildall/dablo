@@ -256,7 +256,8 @@ const ActionButton = styled("button", {
   variants: {
     actionVariant: {
       default: {
-        background: "color-mix(in srgb, 20% var(--md-sys-color-inverse-on-surface), transparent)",
+        background:
+          "color-mix(in srgb, 20% var(--md-sys-color-inverse-on-surface), transparent)",
         color: "var(--md-sys-color-inverse-on-surface)",
       },
       primary: {

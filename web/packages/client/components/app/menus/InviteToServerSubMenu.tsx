@@ -1,14 +1,16 @@
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
+import { Motion } from "solid-motionone";
 
 import { Trans, useLingui } from "@lingui-solid/solid/macro";
-import { useNavigate } from "@solidjs/router";
 import { css } from "styled-system/css";
+
+import MdCheck from "@material-design-icons/svg/outlined/check.svg?component-solid";
 
 import { useClient } from "@revolt/client";
 import { CONFIGURATION } from "@revolt/common";
-import { dismissFloatingElements, showToast } from "@revolt/ui";
+import { Text, iconSize, showToast } from "@revolt/ui";
 
-import { ContextMenuButton } from "./ContextMenu";
+import { ContextMenuItem } from "./ContextMenu";
 
 /**
  * SubMenu listing servers where the current user can create invites,
@@ -17,20 +19,18 @@ import { ContextMenuButton } from "./ContextMenu";
  */
 export function InviteToServerSubMenu(props: { userId: string }) {
   const client = useClient();
-  const navigate = useNavigate();
   const { t } = useLingui();
 
   const [search, setSearch] = createSignal("");
-  const [sending, setSending] = createSignal(false);
+  const [sendingServer, setSendingServer] = createSignal<string | null>(null);
+  const [sentServers, setSentServers] = createSignal<Set<string>>(new Set());
 
   /**
    * All servers where the current user has InviteOthers on at least one channel
    */
   const eligibleServers = createMemo(() =>
     [...client().servers.values()].filter((server) =>
-      server.channels.some((channel) =>
-        channel.havePermission("InviteOthers"),
-      ),
+      server.channels.some((channel) => channel.havePermission("InviteOthers")),
     ),
   );
 
@@ -58,11 +58,11 @@ export function InviteToServerSubMenu(props: { userId: string }) {
   }
 
   /**
-   * Handle clicking a server: create invite → open DM → send message → navigate
+   * Handle clicking a server: create invite → open DM → send message
    */
   async function sendInvite(serverId: string) {
-    if (sending()) return;
-    setSending(true);
+    if (sentServers().has(serverId) || sendingServer() !== null) return;
+    setSendingServer(serverId);
 
     try {
       const server = client().servers.get(serverId);
@@ -74,7 +74,10 @@ export function InviteToServerSubMenu(props: { userId: string }) {
         .find((ch) => ch.havePermission("InviteOthers"));
 
       if (!channel) {
-        showToast(t`Could not find an invitable channel in ${server.name}`, "error");
+        showToast(
+          t`Could not find an invitable channel in ${server.name}`,
+          "error",
+        );
         return;
       }
 
@@ -111,23 +114,20 @@ export function InviteToServerSubMenu(props: { userId: string }) {
         return;
       }
 
-      // Step 4: Navigate to DM channel
-      navigate(dmChannel.path);
-
-      // Step 5: Show success toast
-      showToast(t`Invite sent to ${user.displayName}`);
-
-      // Step 6: Close the context menu
-      dismissFloatingElements();
+      // Mark as sent
+      setSentServers((prev) => new Set([...prev, serverId]));
     } finally {
-      setSending(false);
+      setSendingServer(null);
     }
   }
 
   const showSearch = () => eligibleServers().length > 5;
 
   return (
-    <>
+    // Stop click propagation so the FloatingManager's document-level click
+    // listener doesn't dismiss the parent context menu when we click items.
+    // (The ContextMenu base only stops mousedown, not click.)
+    <div onClick={(e) => e.stopPropagation()}>
       <Show when={showSearch()}>
         <input
           ref={(el) => setTimeout(() => el?.focus(), 0)}
@@ -153,44 +153,106 @@ export function InviteToServerSubMenu(props: { userId: string }) {
       <For
         each={filteredServers()}
         fallback={
-          <ContextMenuButton _titleCase={false} aria-disabled="true">
-            <Trans>No servers found</Trans>
-          </ContextMenuButton>
+          <ContextMenuItem _titleCase={false} aria-disabled="true">
+            <Text>
+              <Trans>No servers found</Trans>
+            </Text>
+          </ContextMenuItem>
         }
       >
-        {(server) => (
-          <ContextMenuButton
-            _titleCase={false}
-            aria-label={t`Invite to ${server.name}`}
-            aria-disabled={sending() || undefined}
-            onClick={() => sendInvite(server.id)}
-            class={css({
-              "& span": {
-                minWidth: 0,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              },
-            })}
-          >
-            {server.iconURL && (
-              <img
-                src={server.iconURL}
-                alt=""
-                aria-hidden="true"
-                style={{
-                  width: "20px",
-                  height: "20px",
-                  "border-radius": "var(--borderRadius-xs)",
-                  "object-fit": "cover",
-                  "flex-shrink": "0",
-                }}
-              />
-            )}
-            {server.name}
-          </ContextMenuButton>
-        )}
+        {(server) => {
+          const isSent = () => sentServers().has(server.id);
+          const isSending = () => sendingServer() === server.id;
+          const isDisabled = () => isSent() || sendingServer() !== null;
+
+          return (
+            <ContextMenuItem
+              button
+              _titleCase={false}
+              aria-label={t`Invite to ${server.name}`}
+              aria-disabled={isDisabled() || undefined}
+              onClick={() => sendInvite(server.id)}
+              class={css({
+                "& span": {
+                  minWidth: 0,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                },
+              })}
+              style={isSent() ? { opacity: "0.7" } : undefined}
+            >
+              {server.iconURL && (
+                <img
+                  src={server.iconURL}
+                  alt=""
+                  aria-hidden="true"
+                  style={{
+                    width: "20px",
+                    height: "20px",
+                    "border-radius": "var(--borderRadius-xs)",
+                    "object-fit": "cover",
+                    "flex-shrink": "0",
+                  }}
+                />
+              )}
+              <span>{server.name}</span>
+              <Switch>
+                <Match when={isSent()}>
+                  <Motion
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{
+                      duration: 0.2,
+                      easing: [0.05, 0.7, 0.1, 1.0],
+                    }}
+                    style={{
+                      display: "inline-flex",
+                      "flex-shrink": "0",
+                    }}
+                  >
+                    <MdCheck
+                      {...iconSize(20)}
+                      style={{ fill: "var(--md-sys-color-primary)" }}
+                    />
+                  </Motion>
+                </Match>
+                <Match when={isSending()}>
+                  <Motion
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.15 }}
+                    style={{
+                      display: "inline-flex",
+                      "flex-shrink": "0",
+                    }}
+                  >
+                    <mdui-circular-progress
+                      style={{
+                        width: "16px",
+                        height: "16px",
+                        "--mdui-color-primary": "var(--md-sys-color-primary)",
+                      }}
+                    />
+                  </Motion>
+                </Match>
+                <Match when={!isDisabled()}>
+                  <span
+                    style={{
+                      color: "var(--md-sys-color-primary)",
+                      "font-size": "0.75rem",
+                      "flex-grow": "0",
+                      "flex-shrink": "0",
+                    }}
+                  >
+                    <Trans>Invite</Trans>
+                  </span>
+                </Match>
+              </Switch>
+            </ContextMenuItem>
+          );
+        }}
       </For>
-    </>
+    </div>
   );
 }
