@@ -141,8 +141,6 @@ worldwide = "ws://local.revolt.chat:14706"
 | `january` | `String` | `"http://local.revolt.chat/january"` | Proxy server (january) URL |
 | `livekit` | `Map<String, String>` | `{}` | Named LiveKit node public WebSocket URLs |
 
-> **Note:** `voso_legacy` and `voso_legacy_ws` appear in some TOML files but are legacy fields not present in the deserialization struct. They are silently ignored.
-
 ### `[hosts.livekit]`
 
 A dynamic map of named LiveKit nodes to their public WebSocket URLs. Each key should have a corresponding entry under `[api.livekit.nodes.<name>]`.
@@ -198,7 +196,6 @@ Security-related API keys and service integrations.
 ```toml
 [api.security]
 authifier_shield_key = ""
-voso_legacy_token = ""
 trust_cloudflare = false
 easypwned = ""
 tenor_key = ""
@@ -207,7 +204,6 @@ tenor_key = ""
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `authifier_shield_key` | `String` | `""` | Authifier Shield API key |
-| `voso_legacy_token` | `String` | `""` | Legacy voice server management token |
 | `trust_cloudflare` | `bool` | `false` | Whether services are behind Cloudflare (affects IP extraction) |
 | `easypwned` | `String` | `""` | Endpoint URL for compromised password checking |
 | `tenor_key` | `String` | `""` | Tenor API key for GIF search |
