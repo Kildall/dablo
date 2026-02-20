@@ -10,7 +10,7 @@ import {
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
-import { Button, Checkbox2, OverrideSwitch, Row, Text } from "@revolt/ui";
+import { Button, Checkbox, Row, Switch as UISwitch, Text } from "@revolt/ui";
 
 type Props =
   | { type: "server_default"; context: Server }
@@ -523,7 +523,7 @@ function ChannelPermissionToggle(props: {
   havePermission: boolean;
 }) {
   return (
-    <Checkbox2
+    <Checkbox
       name={props.key}
       checked={props.value}
       onChange={(event) => props.onChange(event.currentTarget.checked)}
@@ -539,7 +539,7 @@ function ChannelPermissionToggle(props: {
         <Text size="large">{props.title}</Text>
         <Text>{props.description}</Text>
       </div>
-    </Checkbox2>
+    </Checkbox>
   );
 }
 
@@ -570,7 +570,7 @@ function ChannelPermissionOverride(props: {
         <Text size="large">{props.title}</Text>
         <Text>{props.description}</Text>
       </div>
-      <OverrideSwitch
+      <UISwitch.Override
         disabled={!props.havePermission}
         value={props.value}
         onChange={props.onChange}
