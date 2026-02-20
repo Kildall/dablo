@@ -236,18 +236,6 @@ export function InviteToServerSubMenu(props: { userId: string }) {
                     />
                   </Motion>
                 </Match>
-                <Match when={!isDisabled()}>
-                  <span
-                    style={{
-                      color: "var(--md-sys-color-primary)",
-                      "font-size": "0.75rem",
-                      "flex-grow": "0",
-                      "flex-shrink": "0",
-                    }}
-                  >
-                    <Trans>Invite</Trans>
-                  </span>
-                </Match>
               </Switch>
             </ContextMenuItem>
           );
