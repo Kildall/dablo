@@ -194,7 +194,6 @@ pub struct ApiSecurityCaptcha {
 #[derive(Deserialize, Debug, Clone)]
 pub struct ApiSecurity {
     pub authifier_shield_key: String,
-    pub voso_legacy_token: String,
     pub captcha: ApiSecurityCaptcha,
     pub trust_cloudflare: bool,
     pub easypwned: String,
