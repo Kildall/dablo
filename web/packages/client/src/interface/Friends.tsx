@@ -11,7 +11,7 @@ import {
 
 import { Trans, useLingui } from "@lingui-solid/solid/macro";
 import { VirtualContainer } from "@minht11/solid-virtual-container";
-import type { User } from "stoat.js";
+import type { Channel, User } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
@@ -283,7 +283,7 @@ function FriendsEmptyState(props: { onAddFriend: () => void }) {
 function People(props: {
   users: User[];
   title: string;
-  scrollTargetElement: Accessor;
+  scrollTargetElement: Accessor<HTMLDivElement>;
   emptyState?: JSX.Element;
   showActions?: boolean;
 }) {
@@ -376,7 +376,7 @@ function Entry(
   props: {
     user: User;
     showActions?: boolean;
-  } & Omit,
+  } & Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "onClick">,
 ) {
   const { t } = useLingui();
   const { openModal } = useModals();
@@ -422,7 +422,7 @@ function Entry(
               onPress={() => {
                 local.user
                   .openDM()
-                  .then((channel) => navigate(`/channel/${channel.id}`))
+                  .then((channel: Channel) => navigate(`/channel/${channel.id}`))
                   .catch(() => showToast(t`Failed to open DM`, "error"));
               }}
             >
@@ -434,7 +434,7 @@ function Entry(
               onPress={() => {
                 local.user
                   .openDM()
-                  .then((channel) => navigate(`/channel/${channel.id}`))
+                  .then((channel: Channel) => navigate(`/channel/${channel.id}`))
                   .catch(() => showToast(t`Failed to open DM`, "error"));
               }}
             >
