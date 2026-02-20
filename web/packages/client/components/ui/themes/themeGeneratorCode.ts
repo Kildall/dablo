@@ -8,7 +8,7 @@ import {
   themeFromSourceColor,
 } from "@material/material-color-utilities";
 
-import { DefaultTheme } from "./legacyStyled";
+import { DefaultTheme } from "./styled";
 
 /**
  * Convert a scheme to usable hex colours
@@ -45,7 +45,7 @@ function hexToRgb(v: string) {
 /**
  * Create dark theme
  */
-export const legacyThemeUnsetShim: (
+export const themeUnsetShim: (
   accentColour?: string,
   darkMode?: boolean,
 ) => DefaultTheme = (accentColour = "#FF5733", darkMode = false) => {

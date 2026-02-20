@@ -9,7 +9,7 @@ import {
 } from ".";
 import { Masks } from "./Masks";
 import { FONTS, MONOSPACE_FONTS } from "./fonts";
-import { legacyThemeUnsetShim } from "./legacyThemeGeneratorCode";
+import { themeUnsetShim } from "./themeGeneratorCode";
 
 /**
  * Component for loading theme variables into root
@@ -26,7 +26,7 @@ export function LoadTheme() {
 
     for (const [key, value] of Object.entries({
       // create unset variables to indicate where colours need replacing
-      ...Object.keys(legacyThemeUnsetShim().colours).reduce(
+      ...Object.keys(themeUnsetShim().colours).reduce(
         (d, k) => ({
           ...d,
           [`--colours-${k}`]: k.includes("background")
