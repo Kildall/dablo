@@ -75,7 +75,7 @@ export function Discover() {
           break;
         }
         case "applyTheme": {
-          alert("revite themes are not supported!");
+          alert("This theme format is not supported.");
           break;
         }
       }
