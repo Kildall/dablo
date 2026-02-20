@@ -7,7 +7,6 @@ import {
 } from "@revolt/state/stores/Experiments";
 import {
   CategoryButton,
-  CategoryButtonGroup,
   Checkbox,
   Column,
 } from "@revolt/ui";
@@ -41,7 +40,7 @@ export default function AdvancedSettings() {
           Show 'copy ID' in context menus
         </Checkbox>
       </Column>
-      <CategoryButtonGroup>
+      <CategoryButton.Group>
         <For each={AVAILABLE_EXPERIMENTS}>
           {(key) => (
             <CategoryButton
@@ -63,7 +62,7 @@ export default function AdvancedSettings() {
             </CategoryButton>
           )}
         </For>
-      </CategoryButtonGroup>
+      </CategoryButton.Group>
     </Column>
   );
 }
