@@ -4,7 +4,7 @@ import { For, JSX, Show, createSignal } from "solid-js";
 import { useLingui } from "@lingui-solid/solid/macro";
 
 import { useError } from "@revolt/i18n";
-import { Checkbox2, Column, Text, TextField } from "@revolt/ui";
+import { Checkbox, Column, Text, TextField } from "@revolt/ui";
 
 /**
  * Available field types
@@ -79,9 +79,9 @@ export function Fields(props: FieldProps) {
       {(field) => (
         <label>
           {field === "log-out" ? (
-            <Checkbox2 name="log-out">
+            <Checkbox name="log-out">
               {fieldConfiguration["log-out"].name()}
-            </Checkbox2>
+            </Checkbox>
           ) : (
             <TextField
               required
