@@ -11,12 +11,11 @@ import { useModals } from "@revolt/modal";
 import {
   Button,
   CategoryButton,
-  CategoryCollapse,
   Column,
-  ComboBox,
   DataTable,
   Form2,
   IconButton,
+  MenuItem,
   Row,
   Text,
   TextField,
@@ -236,7 +235,7 @@ export function DevelopmentPage() {
           >
             I am a button
           </CategoryButton>
-          <CategoryCollapse
+          <CategoryButton.Collapse
             icon={<BiSolidSpeaker size={24} />}
             description="description!"
             title="Choose output device tbh"
@@ -263,14 +262,14 @@ export function DevelopmentPage() {
             <CategoryButton
               icon={<div style={{ width: "24px" }} />}
               action={
-                <ComboBox>
-                  <option>deez</option>
-                </ComboBox>
+                <TextField.Select>
+                  <MenuItem>deez</MenuItem>
+                </TextField.Select>
               }
             >
               combo box
             </CategoryButton>
-          </CategoryCollapse>
+          </CategoryButton.Collapse>
         </Column>
       </div>
     </Column>
