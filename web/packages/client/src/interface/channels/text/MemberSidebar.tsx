@@ -17,9 +17,9 @@ import {
   Row,
   Tooltip,
   UserStatus,
-  Username,
   typography,
 } from "@revolt/ui";
+import { ColouredText } from "@revolt/ui/components/utils";
 
 interface Props {
   /**
@@ -415,7 +415,11 @@ function Member(props: { user?: User; member?: ServerMember }) {
       >
         <NameStatusStack>
           <OverflowingText>
-            <Username username={user().username} colour={user().colour!} />
+            <span class={typography({ class: "label", size: "large" })}>
+              <ColouredText colour={user().colour!}>
+                {user().username}
+              </ColouredText>
+            </span>
           </OverflowingText>
           <Show when={status()}>
             <Tooltip

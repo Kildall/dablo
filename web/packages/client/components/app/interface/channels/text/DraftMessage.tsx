@@ -15,8 +15,9 @@ import {
   MessageReply,
   SizedContent,
   Text,
-  Username,
+  typography,
 } from "@revolt/ui";
+import { ColouredText } from "@revolt/ui/components/utils";
 
 import { DraftMessageContextMenu } from "../../../menus/DraftMessageContextMenu";
 
@@ -51,7 +52,13 @@ export function DraftMessage(props: Props) {
         )
       }
       sendStatus={props.draft.status === "sending" ? "sending" : "failed"}
-      username={<Username username={userInfo().username} />}
+      username={
+        <span class={typography({ class: "label", size: "large" })}>
+          <ColouredText colour={undefined}>
+            {userInfo().username}
+          </ColouredText>
+        </span>
+      }
       header={
         <For each={props.draft.replies}>
           {(reply) => (

@@ -20,8 +20,9 @@ import {
   SystemMessage,
   SystemMessageIcon,
   Tooltip,
-  Username,
+  typography,
 } from "@revolt/ui";
+import { ColouredText } from "@revolt/ui/components/utils";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { MessageContextMenu } from "../../../menus/MessageContextMenu";
@@ -105,10 +106,11 @@ export function Message(props: Props) {
       message={props.message}
       username={
         <div use:floating={floatingUserMenusFromMessage(props.message)}>
-          <Username
-            username={props.message.username}
-            colour={props.message.roleColour!}
-          />
+          <span class={typography({ class: "label", size: "large" })}>
+            <ColouredText colour={props.message.roleColour!}>
+              {props.message.username}
+            </ColouredText>
+          </span>
         </div>
       }
       avatar={
