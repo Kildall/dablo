@@ -16,18 +16,18 @@ FROM base AS builder
 WORKDIR /usr/src/app
 COPY . .
 
-FROM builder AS prod-deps
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --prod --frozen-lockfile && \
-    pnpm cache delete
+FROM builder AS deps
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
-FROM builder AS build
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile && \
-    pnpm build:deps && \
-    pnpm build:web && \
-    pnpm cache delete
+FROM deps AS build
+ARG NODE_MEMORY=4096
+ENV NODE_OPTIONS="--max-old-space-size=${NODE_MEMORY}"
+ARG VITE_SOURCEMAP=true
+ENV VITE_SOURCEMAP=${VITE_SOURCEMAP}
+RUN pnpm build:deps && pnpm build:web
 
 # Dev Stage
-FROM build AS dev
+FROM deps AS dev
 ENV NODE_ENV=development \
     NPM_CONFIG_LOGLEVEL=warn
 
