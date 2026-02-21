@@ -549,6 +549,60 @@
       justify-content: center;
       min-height: 200px;
     }
+
+    /* Auto-connect toggle */
+    .card-autoconnect {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .autoconnect-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .autoconnect-toggle input {
+      display: none;
+    }
+
+    .toggle-slider {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      background: #555;
+      border-radius: 10px;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-slider::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .autoconnect-toggle input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+
+    .autoconnect-toggle input:checked + .toggle-slider::after {
+      transform: translateX(16px);
+    }
+
+    .toggle-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
@@ -615,6 +669,7 @@
     // ─── State ────────────────────────────────────────────────────────────────
     let servers = [];
     let lastServerId = null;
+    let autoConnectServerId = null;
 
     // ─── DOM refs ─────────────────────────────────────────────────────────────
     const urlInput = document.getElementById("server-url-input");
@@ -739,9 +794,48 @@
       cardError.className = "card-error";
       cardError.setAttribute("role", "alert");
 
+      // Auto-connect toggle
+      const autoconnectRow = document.createElement("div");
+      autoconnectRow.className = "card-autoconnect";
+
+      const toggleLabel = document.createElement("label");
+      toggleLabel.className = "autoconnect-toggle";
+
+      const toggleInput = document.createElement("input");
+      toggleInput.type = "checkbox";
+      toggleInput.className = "autoconnect-checkbox";
+      toggleInput.checked = autoConnectServerId === entry.id;
+
+      const toggleSlider = document.createElement("span");
+      toggleSlider.className = "toggle-slider";
+
+      const toggleText = document.createElement("span");
+      toggleText.className = "toggle-label";
+      toggleText.textContent = "Auto-connect on launch";
+
+      toggleInput.addEventListener("change", async () => {
+        if (toggleInput.checked) {
+          await window.serverSelector.setAutoConnect(entry.id);
+          autoConnectServerId = entry.id;
+          // Uncheck all other toggles
+          document.querySelectorAll(".autoconnect-checkbox").forEach((cb) => {
+            if (cb !== toggleInput) cb.checked = false;
+          });
+        } else {
+          await window.serverSelector.setAutoConnect(null);
+          autoConnectServerId = null;
+        }
+      });
+
+      toggleLabel.appendChild(toggleInput);
+      toggleLabel.appendChild(toggleSlider);
+      toggleLabel.appendChild(toggleText);
+      autoconnectRow.appendChild(toggleLabel);
+
       card.appendChild(cardTop);
       card.appendChild(removeBtn);
       card.appendChild(actions);
+      card.appendChild(autoconnectRow);
       card.appendChild(cardError);
 
       // Keyboard navigation on the card itself
@@ -804,6 +898,7 @@
         try {
           await window.serverSelector.removeServer(entry.id);
           servers = servers.filter((s) => s.id !== entry.id);
+          if (autoConnectServerId === entry.id) autoConnectServerId = null;
           card.classList.add("card-leaving");
           card.addEventListener("animationend", () => {
             card.remove();
@@ -923,13 +1018,15 @@
     // ─── Init ─────────────────────────────────────────────────────────────────
     async function init() {
       try {
-        [servers, lastServerId] = await Promise.all([
+        [servers, lastServerId, autoConnectServerId] = await Promise.all([
           window.serverSelector.listServers(),
           window.serverSelector.getLastServerId(),
+          window.serverSelector.getAutoConnectServerId(),
         ]);
       } catch (err) {
         servers = [];
         lastServerId = null;
+        autoConnectServerId = null;
       }
       renderList();
     }
