@@ -32,6 +32,7 @@ declare interface ServerEntry {
 declare interface ServerStoreSchema {
   servers: ServerEntry[];
   lastServerId: string | null;
+  autoConnectServerId: string | null;
 }
 
 declare interface ServerSelectorAPI {
@@ -40,6 +41,8 @@ declare interface ServerSelectorAPI {
   removeServer(id: string): Promise<void>;
   connectToServer(id: string): Promise<void>;
   getLastServerId(): Promise<string | null>;
+  getAutoConnectServerId(): Promise<string | null>;
+  setAutoConnect(id: string | null): Promise<void>;
 }
 
 declare interface Window {
