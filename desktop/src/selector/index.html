@@ -603,6 +603,38 @@
       font-size: 12px;
       color: var(--text-muted);
     }
+
+    /* Auto-connect error banner */
+    .autoconnect-error {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 8px;
+      color: #f28b8b;
+      font-size: 13px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .autoconnect-error-close {
+      background: none;
+      border: none;
+      color: #f28b8b;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+      opacity: 0.7;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .autoconnect-error-close:hover {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
@@ -1030,6 +1062,31 @@
       }
       renderList();
     }
+
+    // Exposed globally for main process to call via executeJavaScript
+    window.showAutoConnectError = function(message) {
+      const listSection = document.getElementById("list-section");
+      // Remove any existing error banner
+      const existing = listSection.querySelector(".autoconnect-error");
+      if (existing) existing.remove();
+
+      const banner = document.createElement("div");
+      banner.className = "autoconnect-error";
+      banner.setAttribute("role", "alert");
+
+      const text = document.createElement("span");
+      text.textContent = message;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.className = "autoconnect-error-close";
+      closeBtn.textContent = "\u2715";
+      closeBtn.setAttribute("aria-label", "Dismiss error");
+      closeBtn.addEventListener("click", () => banner.remove());
+
+      banner.appendChild(text);
+      banner.appendChild(closeBtn);
+      listSection.insertBefore(banner, listSection.firstChild);
+    };
 
     init();
   </script>
