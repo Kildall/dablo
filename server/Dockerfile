@@ -85,7 +85,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARG
       LINKER_NAME=$(cat /tmp/linker_name) && \
       export RUSTFLAGS="-C linker=${LINKER_NAME}"; \
     fi && \
-    cargo build --release --locked --target "${BUILD_TARGET}" -j 10 && \
+    cargo build --release --locked --target "${BUILD_TARGET}" && \
     # Copy binaries to standard location (--target puts them under target/<triple>/release/)
     mkdir -p target/release && \
     cp target/"${BUILD_TARGET}"/release/revolt-* target/release/
