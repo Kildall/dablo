@@ -99,6 +99,40 @@ if (acquiredLock) {
           serverStore.updateServer(autoConnectServer.id, {
             lastConnectedAt: new Date().toISOString(),
           });
+          // Show toast reminding user about server switcher keybind
+          const chatWin = getActiveChatWindow();
+          chatWin?.webContents.once("did-finish-load", () => {
+            chatWin.webContents.executeJavaScript(`
+              (() => {
+                const toast = document.createElement("div");
+                toast.textContent = "Press Ctrl+Shift+S to switch servers";
+                Object.assign(toast.style, {
+                  position: "fixed",
+                  bottom: "20px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  background: "#2a2a2a",
+                  color: "#e0e0e0",
+                  padding: "10px 20px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                  zIndex: "99999",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+                  border: "1px solid #3a3a3a",
+                  opacity: "0",
+                  transition: "opacity 0.3s ease",
+                  pointerEvents: "none",
+                });
+                document.body.appendChild(toast);
+                requestAnimationFrame(() => { toast.style.opacity = "1"; });
+                setTimeout(() => {
+                  toast.style.opacity = "0";
+                  toast.addEventListener("transitionend", () => toast.remove());
+                }, 4000);
+              })();
+            `);
+          });
         } catch {
           // Chat window creation failed — fall back to selector
           const sel = createSelectorWindow();
