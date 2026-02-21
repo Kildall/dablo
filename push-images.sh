@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-REGISTRY=localhost:5000/dablo
+export REGISTRY=localhost:5000
+export REGISTRY_PREFIX=dablo
 PLATFORM=linux/arm64
 
 # Ensure buildx builder exists
@@ -21,7 +22,7 @@ echo "==> Building and pushing web..."
 docker buildx build \
   --platform "${PLATFORM}" \
   --target prod \
-  --tag "${REGISTRY}/web:latest" \
+  --tag "${REGISTRY}/${REGISTRY_PREFIX}-web:latest" \
   --push \
   ./web
 
@@ -29,8 +30,8 @@ docker buildx build \
 echo "==> Building and pushing livekit..."
 docker buildx build \
   --platform "${PLATFORM}" \
-  --tag "${REGISTRY}/livekit:latest" \
+  --tag "${REGISTRY}/${REGISTRY_PREFIX}-livekit:latest" \
   --push \
   ./livekit
 
-echo "==> Done! All images pushed to ${REGISTRY}"
+echo "==> Done! All images pushed to ${REGISTRY}/${REGISTRY_PREFIX}-*"

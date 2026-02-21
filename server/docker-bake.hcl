@@ -1,5 +1,9 @@
 variable "REGISTRY" {
-  default = "localhost:5000/dablo"
+  default = "localhost:5000"
+}
+
+variable "REGISTRY_PREFIX" {
+  default = "dablo"
 }
 
 variable "TAG" {
@@ -23,47 +27,47 @@ target "_common" {
 target "api" {
   inherits = ["_common"]
   target   = "api"
-  tags     = ["${REGISTRY}/api:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-api:${TAG}"]
 }
 
 target "events" {
   inherits = ["_common"]
   target   = "events"
-  tags     = ["${REGISTRY}/events:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-events:${TAG}"]
 }
 
 target "autumn" {
   inherits = ["_common"]
   target   = "autumn"
-  tags     = ["${REGISTRY}/autumn:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-autumn:${TAG}"]
 }
 
 target "january" {
   inherits = ["_common"]
   target   = "january"
-  tags     = ["${REGISTRY}/january:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-january:${TAG}"]
 }
 
 target "gifbox" {
   inherits = ["_common"]
   target   = "gifbox"
-  tags     = ["${REGISTRY}/gifbox:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-gifbox:${TAG}"]
 }
 
 target "crond" {
   inherits = ["_common"]
   target   = "crond"
-  tags     = ["${REGISTRY}/crond:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-crond:${TAG}"]
 }
 
 target "pushd" {
   inherits = ["_common"]
   target   = "pushd"
-  tags     = ["${REGISTRY}/pushd:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-pushd:${TAG}"]
 }
 
 target "voice-ingress" {
   inherits = ["_common"]
   target   = "voice-ingress"
-  tags     = ["${REGISTRY}/voice-ingress:${TAG}"]
+  tags     = ["${REGISTRY}/${REGISTRY_PREFIX}-voice-ingress:${TAG}"]
 }

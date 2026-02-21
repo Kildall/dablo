@@ -1,0 +1,58 @@
+name: "Docker: Server"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "docker-compose.yml"
+      - "config/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/bake-action@v6
+        env:
+          SHA_SHORT: ${{ github.sha }}
+        with:
+          workdir: .
+          files: server/docker-bake.hcl
+          push: true
+          set: |
+            *.platform=linux/amd64,linux/arm64
+            *.cache-from=type=gha
+            *.cache-to=type=gha,mode=max
+            api.tags=${{ env.REGISTRY }}/kildall/dablo-api:latest,${{ env.REGISTRY }}/kildall/dablo-api:sha-${{ github.sha }}
+            events.tags=${{ env.REGISTRY }}/kildall/dablo-events:latest,${{ env.REGISTRY }}/kildall/dablo-events:sha-${{ github.sha }}
+            autumn.tags=${{ env.REGISTRY }}/kildall/dablo-autumn:latest,${{ env.REGISTRY }}/kildall/dablo-autumn:sha-${{ github.sha }}
+            january.tags=${{ env.REGISTRY }}/kildall/dablo-january:latest,${{ env.REGISTRY }}/kildall/dablo-january:sha-${{ github.sha }}
+            gifbox.tags=${{ env.REGISTRY }}/kildall/dablo-gifbox:latest,${{ env.REGISTRY }}/kildall/dablo-gifbox:sha-${{ github.sha }}
+            crond.tags=${{ env.REGISTRY }}/kildall/dablo-crond:latest,${{ env.REGISTRY }}/kildall/dablo-crond:sha-${{ github.sha }}
+            pushd.tags=${{ env.REGISTRY }}/kildall/dablo-pushd:latest,${{ env.REGISTRY }}/kildall/dablo-pushd:sha-${{ github.sha }}
+            voice-ingress.tags=${{ env.REGISTRY }}/kildall/dablo-voice-ingress:latest,${{ env.REGISTRY }}/kildall/dablo-voice-ingress:sha-${{ github.sha }}
