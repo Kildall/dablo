@@ -162,6 +162,9 @@ export class ServerManager {
     if (this.store.getLastServerId() === id) {
       this.store.setLastServerId(null);
     }
+    if (this.store.getAutoConnectServerId() === id) {
+      this.store.setAutoConnectServerId(null);
+    }
     await session.fromPartition(`persist:server-${id}`).clearStorageData();
   }
 
@@ -170,6 +173,22 @@ export class ServerManager {
    */
   listServers(): ServerEntry[] {
     return this.store.getServers();
+  }
+
+  /**
+   * Return the auto-connect server entry, or null if not configured or stale.
+   */
+  getAutoConnectServer(): ServerEntry | null {
+    const autoId = this.store.getAutoConnectServerId();
+    if (!autoId) return null;
+    const servers = this.store.getServers();
+    const server = servers.find((s) => s.id === autoId);
+    if (!server) {
+      // Server was removed; clear stale reference
+      this.store.setAutoConnectServerId(null);
+      return null;
+    }
+    return server;
   }
 
   /**
@@ -222,6 +241,19 @@ export class ServerManager {
     ipcMain.handle("server:getLastServerId", () =>
       this.store.getLastServerId(),
     );
+
+    ipcMain.handle("server:getAutoConnectServerId", () =>
+      this.store.getAutoConnectServerId(),
+    );
+
+    ipcMain.handle("server:setAutoConnect", (_event, id: string | null) => {
+      if (id !== null && typeof id !== "string") throw new Error("INVALID_INPUT");
+      if (id !== null) {
+        const servers = this.store.getServers();
+        if (!servers.some((s) => s.id === id)) throw new Error("SERVER_NOT_FOUND");
+      }
+      this.store.setAutoConnectServerId(id);
+    });
   }
 }
 
