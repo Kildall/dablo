@@ -1,6 +1,6 @@
 import { updateElectronApp } from "update-electron-app";
 
-import { BrowserWindow, app, shell } from "electron";
+import { BrowserWindow, app, net, shell } from "electron";
 import started from "electron-squirrel-startup";
 
 import { autoLaunch } from "./native/autoLaunch";
@@ -42,7 +42,7 @@ if (acquiredLock) {
   }
 
   // create and configure the app when electron is ready
-  app.on("ready", () => {
+  app.on("ready", async () => {
     // enable auto start on Windows and MacOS
     if (config.firstLaunch) {
       if (process.platform === "win32" || process.platform === "darwin") {
@@ -74,7 +74,53 @@ if (acquiredLock) {
       }
     });
 
-    createSelectorWindow();
+    // Auto-connect: skip selector if a server is configured and reachable
+    const autoConnectServer = serverManager.getAutoConnectServer();
+    if (autoConnectServer) {
+      // Reachability check — BrowserWindow.loadURL doesn't reject on network errors
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      let reachable = false;
+      try {
+        const res = await net.fetch(`${autoConnectServer.baseUrl}/api/`, {
+          signal: controller.signal,
+        });
+        reachable = res.ok;
+      } catch {
+        reachable = false;
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (reachable) {
+        try {
+          await createChatWindow(autoConnectServer);
+          serverStore.setLastServerId(autoConnectServer.id);
+          serverStore.updateServer(autoConnectServer.id, {
+            lastConnectedAt: new Date().toISOString(),
+          });
+        } catch {
+          // Chat window creation failed — fall back to selector
+          const sel = createSelectorWindow();
+          sel.webContents.once("did-finish-load", () => {
+            sel.webContents.executeJavaScript(
+              `window.showAutoConnectError("Could not connect to ${autoConnectServer.label.replace(/["\\\n]/g, "")}. The server may be unreachable.")`
+            );
+          });
+        }
+      } else {
+        // Server unreachable — fall back to selector with error
+        const sel = createSelectorWindow();
+        sel.webContents.once("did-finish-load", () => {
+          sel.webContents.executeJavaScript(
+            `window.showAutoConnectError("Could not connect to ${autoConnectServer.label.replace(/["\\\n]/g, "")}. The server may be unreachable.")`
+          );
+        });
+      }
+    } else {
+      createSelectorWindow();
+    }
+
     initScreenCapture();
     initTray();
     initDiscordRpc();
