@@ -10,7 +10,7 @@ ARG BUILDPLATFORM
 ARG TARGETPLATFORM
 
 # Install OS-level build dependencies
-# Install native libssl-dev first (needed to compile sccache for the build platform),
+# Install native libssl-dev first (needed for build-platform tools),
 # then the target-arch libssl-dev for cross-compiling the project
 RUN dpkg --add-architecture "${TARGETARCH}" && \
     apt-get update && \
@@ -36,13 +36,8 @@ RUN case "${TARGETARCH}" in \
       "arm64") rustup target add aarch64-unknown-linux-gnu ;; \
     esac
 
-# Install cargo-chef and sccache
-RUN cargo install cargo-chef --locked && \
-    cargo install sccache --locked
-
-# Configure sccache
-ENV RUSTC_WRAPPER=sccache
-ENV SCCACHE_DIR=/sccache
+# Install cargo-chef
+RUN cargo install cargo-chef --locked
 
 # Set cross-compilation environment
 RUN case "${TARGETARCH}" in \
@@ -74,7 +69,6 @@ ENV PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/us
 COPY --from=planner /home/rust/src/recipe.json recipe.json
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
     --mount=type=cache,target=/usr/local/cargo/git,id=cargo-git-${TARGETARCH} \
-    --mount=type=cache,target=/sccache,id=sccache-${TARGETARCH} \
     BUILD_TARGET=$(cat /tmp/build_target) && \
     if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
       LINKER_NAME=$(cat /tmp/linker_name) && \
@@ -86,7 +80,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARG
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
     --mount=type=cache,target=/usr/local/cargo/git,id=cargo-git-${TARGETARCH} \
-    --mount=type=cache,target=/sccache,id=sccache-${TARGETARCH} \
     BUILD_TARGET=$(cat /tmp/build_target) && \
     if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
       LINKER_NAME=$(cat /tmp/linker_name) && \
