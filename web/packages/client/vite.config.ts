@@ -77,7 +77,7 @@ export default defineConfig({
     rollupOptions: {
       external: ["hast"],
     },
-    sourcemap: true,
+    sourcemap: process.env.VITE_SOURCEMAP !== "false",
   },
   optimizeDeps: {
     exclude: ["hast"],
