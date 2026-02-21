@@ -40,20 +40,21 @@ jobs:
         run: |
           SHA="${{ github.sha }}"
           REG="${{ env.REGISTRY }}/kildall"
-          cat > /tmp/ci-tags.json <<ENDOFFILE
-          {
-            "target": {
-              "api":             { "tags": ["${REG}/dablo-api:latest",             "${REG}/dablo-api:sha-${SHA}"] },
-              "events":          { "tags": ["${REG}/dablo-events:latest",          "${REG}/dablo-events:sha-${SHA}"] },
-              "autumn":          { "tags": ["${REG}/dablo-autumn:latest",          "${REG}/dablo-autumn:sha-${SHA}"] },
-              "january":         { "tags": ["${REG}/dablo-january:latest",         "${REG}/dablo-january:sha-${SHA}"] },
-              "gifbox":          { "tags": ["${REG}/dablo-gifbox:latest",          "${REG}/dablo-gifbox:sha-${SHA}"] },
-              "crond":           { "tags": ["${REG}/dablo-crond:latest",           "${REG}/dablo-crond:sha-${SHA}"] },
-              "pushd":           { "tags": ["${REG}/dablo-pushd:latest",           "${REG}/dablo-pushd:sha-${SHA}"] },
-              "voice-ingress":   { "tags": ["${REG}/dablo-voice-ingress:latest",   "${REG}/dablo-voice-ingress:sha-${SHA}"] }
-            }
-          }
-          ENDOFFILE
+          jq -n \
+            --arg reg "$REG" \
+            --arg sha "$SHA" \
+            '{
+              target: {
+                api:              { tags: ["\($reg)/dablo-api:latest",           "\($reg)/dablo-api:sha-\($sha)"] },
+                events:           { tags: ["\($reg)/dablo-events:latest",        "\($reg)/dablo-events:sha-\($sha)"] },
+                autumn:           { tags: ["\($reg)/dablo-autumn:latest",        "\($reg)/dablo-autumn:sha-\($sha)"] },
+                january:          { tags: ["\($reg)/dablo-january:latest",       "\($reg)/dablo-january:sha-\($sha)"] },
+                gifbox:           { tags: ["\($reg)/dablo-gifbox:latest",        "\($reg)/dablo-gifbox:sha-\($sha)"] },
+                crond:            { tags: ["\($reg)/dablo-crond:latest",         "\($reg)/dablo-crond:sha-\($sha)"] },
+                pushd:            { tags: ["\($reg)/dablo-pushd:latest",         "\($reg)/dablo-pushd:sha-\($sha)"] },
+                "voice-ingress":  { tags: ["\($reg)/dablo-voice-ingress:latest", "\($reg)/dablo-voice-ingress:sha-\($sha)"] }
+              }
+            }' > ci-tags.json
 
       - name: Build and push
         uses: docker/bake-action@v6
@@ -61,7 +62,7 @@ jobs:
           workdir: .
           files: |
             server/docker-bake.hcl
-            /tmp/ci-tags.json
+            ci-tags.json
           push: true
           set: |
             *.platform=linux/amd64,linux/arm64
