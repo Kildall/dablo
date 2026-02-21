@@ -2,7 +2,7 @@
 
 A personal fork of [Stoatchat](https://github.com/stoatchat/stoatchat). I don't really know what the fuck I'm doing, but it works (mostly).
 
-If you're here expecting production-grade software with a well-organized codebase and proper documentation — lower your expectations. This is me learning by breaking things and occasionally fixing them.
+If you're here expecting production-grade software with a well-organized codebase and proper documentation - lower your expectations. This is me learning by breaking things and occasionally fixing them.
 
 ## AI disclosure
 
@@ -30,7 +30,7 @@ Stoatchat splits everything across [separate repos](https://github.com/stoatchat
 | `ios/` | [stoatchat/for-ios](https://github.com/stoatchat/for-ios) |
 | `livekit/` | [stoatchat/livekit-server](https://github.com/stoatchat/livekit-server) |
 
-### Desktop — server selector
+### Desktop - server selector
 
 The upstream desktop app is a thin Electron wrapper. This fork adds a full server selector:
 
@@ -80,9 +80,9 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Web: `http://localhost:14701` — API: `http://localhost:14702`
+Web: `http://localhost:14701` - API: `http://localhost:14702`
 
-> **If you're deploying this for real:** The config files (`config/Revolt.toml`, `server/Revolt.toml`, `config/livekit.yml`) ship with development-only secrets — a LiveKit shared secret and a VAPID push notification key. These are fine for local Docker but **must be rotated before any production or public-facing deployment**. Generate your own and set them via environment variables or override files.
+> **If you're deploying this for real:** The config files (`config/Revolt.toml`, `server/Revolt.toml`, `config/livekit.yml`) ship with development-only secrets - a LiveKit shared secret and a VAPID push notification key. These are fine for local Docker but **must be rotated before any production or public-facing deployment**. Generate your own and set them via environment variables or override files.
 
 ## Status
 
