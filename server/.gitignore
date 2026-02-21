@@ -1,5 +1,7 @@
 Rocket.toml
 Revolt.*.toml
+!crates/core/config/Revolt.toml
+!crates/core/config/Revolt.test.toml
 compose.override.yml
 
 target
