@@ -9,7 +9,7 @@ Stoatchat — an open-source chat platform (Revolt fork). This is a monorepo con
 - **server/** — Backend microservices in Rust (Axum, MongoDB, Redis, RabbitMQ, MinIO)
 - **web/** — Web frontend in SolidJS (Vite, PandaCSS, TanStack Query, Lingui i18n)
 - **desktop/** — Electron desktop app wrapping the web client
-- **livekit/** — LiveKit WebRTC voice/video server (Go)
+- **livekit/** — LiveKit WebRTC voice/video server (Go fork of livekit-server)
 
 ## Common Commands
 
@@ -28,8 +28,13 @@ cargo build                              # Build all crates
 cargo clippy                             # Lint
 cargo fmt --check                        # Format check
 cargo fmt                                # Apply formatting
-TEST_DB=REFERENCE cargo nextest run      # Run tests (reference DB)
+TEST_DB=REFERENCE cargo nextest run      # Run tests (reference DB, no external deps)
 TEST_DB=MONGODB cargo nextest run        # Run tests (MongoDB, requires Docker services)
+
+# Run specific tests
+cargo nextest run test_name              # By name (substring match)
+cargo nextest run -p revolt-delta        # By crate
+cargo nextest list                       # List all tests
 
 # Run individual services
 cargo run --bin revolt-delta             # REST API        :14702
@@ -39,7 +44,20 @@ cargo run --bin revolt-january           # Proxy server     :14705
 cargo run --bin revolt-gifbox            # Tenor proxy      :14706
 ```
 
-The server uses `mise` as a task runner (`mise run build`, `mise run test`, `mise run check`). Tool versions are pinned in `server/.mise/config.toml` (Rust 1.92.0, cargo-nextest).
+The server uses `mise` as a task runner. Tool versions are pinned in `server/.mise/config.toml` (Rust 1.92.0, cargo-nextest 0.9.122). Key tasks: `mise run build`, `mise run test`, `mise run check`, `mise run start` (starts Docker + builds + runs all services).
+
+#### Admin CLI
+
+`revolt-delta` doubles as an admin CLI (requires running MongoDB):
+
+```bash
+cargo run --bin revolt-delta admin user promote <user_id>
+cargo run --bin revolt-delta admin user demote <user_id>
+cargo run --bin revolt-delta admin user list-admins
+cargo run --bin revolt-delta admin invite create [--code CODE] [--max-uses N] [--expires ISO8601]
+cargo run --bin revolt-delta admin invite list
+cargo run --bin revolt-delta admin invite revoke <code>
+```
 
 ### Web Frontend — run from `web/`
 
@@ -50,18 +68,28 @@ pnpm dev:web                 # Vite dev server on :5173
 
 pnpm build:web               # Production build
 pnpm build:hosted            # Production build with /app base path
-pnpm start:web               # Serve built dist
+pnpm start:web               # Serve built dist (vite preview on :4173)
 
 pnpm lint                    # ESLint with auto-fix
 pnpm fmt                     # Prettier format
 pnpm test:typecheck          # TypeScript check
 pnpm test:lint               # Lint check (no fix)
 pnpm test:fmt                # Format check
-pnpm test:suite              # Vitest unit tests
+pnpm test:suite              # Vitest unit tests (watch mode)
 pnpm test:coverage           # Coverage report
-pnpm test:e2e                # Playwright E2E tests
+pnpm test:e2e                # Playwright E2E (needs built app; runs Chromium + Firefox)
 pnpm lingui                  # Compile + extract i18n messages
+
+# Run specific unit tests
+pnpm test:suite -- path/to/test.ts       # Specific file
+pnpm test:suite -- -t "pattern"          # By name pattern
 ```
+
+**Local dev env setup**: To run `pnpm dev:web` against a local backend, copy the client env file:
+```bash
+cp web/packages/client/.env.example web/packages/client/.env
+```
+This sets `VITE_API_URL`, `VITE_WS_URL`, `VITE_MEDIA_URL`, `VITE_PROXY_URL` to localhost ports.
 
 ### Desktop — run from `desktop/`
 
@@ -79,13 +107,21 @@ pnpm make                                            # Build distributables
 
 The Rust backend is a Cargo workspace (`server/Cargo.toml`) with these key areas:
 
-- **`crates/delta`** — REST API server (the main HTTP entry point)
+- **`crates/delta`** — REST API server (main HTTP entry point, also the admin CLI). Exposes `/swagger/` for OpenAPI docs and `/metrics` for Prometheus.
 - **`crates/bonfire`** — WebSocket event server for real-time messaging
 - **`crates/core/`** — Shared libraries: `database` (MongoDB abstractions), `models` (API schemas), `permissions`, `config`, `files` (S3/encryption), `presence`, `ratelimits`, `result` (error types)
 - **`crates/services/`** — `autumn` (file uploads), `january` (link/media proxy), `gifbox` (Tenor GIF proxy)
 - **`crates/daemons/`** — `crond` (scheduled cleanup), `pushd` (push notifications), `voice-ingress` (voice event processing)
 
-Configuration: `Revolt.toml` (main config), `Revolt.overrides.toml` (local dev), `Revolt.test-overrides.toml` (tests). Supports env var overrides.
+#### Configuration Loading Order
+
+Configuration merges in this order (each layer overrides the previous):
+
+1. Compiled-in defaults — `server/crates/core/config/Revolt.toml`
+2. If `TEST_DB` is set: `Revolt.test.toml` (compiled-in) + `Revolt.test-overrides.toml` (searched upward from cwd)
+3. `Revolt.toml` (searched upward from cwd) → `Revolt.overrides.toml` → `/Revolt.toml` (Docker container root)
+
+Key files: `server/Revolt.toml` (local dev), `config/Revolt.toml` (Docker Compose), `Revolt.overrides.toml` (personal, gitignored). Full reference in `docs/revolt-toml-reference.md`.
 
 ### Web Frontend Architecture
 
@@ -94,11 +130,16 @@ SolidJS SPA using pnpm workspaces (`web/pnpm-workspace.yaml`). The main app is i
 - **`packages/stoat.js/`** — TypeScript SDK for the backend API
 - **`packages/solid-livekit-components/`** — SolidJS wrappers for LiveKit voice/video
 - **`packages/js-lingui-solid/`** — Lingui i18n fork for SolidJS
+- **`packages/solid-dnd-directive/`** — Drag-and-drop directive
+
+`pnpm build:deps` builds all of these plus compiles Lingui messages — must be run before `pnpm dev:web`.
 
 The client app uses path aliases for feature modules (defined in `tsconfig.json`):
 `@revolt/app`, `@revolt/auth`, `@revolt/client`, `@revolt/common`, `@revolt/i18n`, `@revolt/keybinds`, `@revolt/markdown`, `@revolt/modal`, `@revolt/routing`, `@revolt/rtc`, `@revolt/state`, `@revolt/ui`
 
 These all resolve to directories under `web/packages/client/components/`.
+
+**Production container**: The web Docker container uses runtime config injection — `docker-entrypoint.sh` reads `Revolt.toml` via `yq` and injects `window.__ENV__` into `index.html` at startup. `VITE_*` env vars override the TOML values. The production build does **not** bake in Vite env vars.
 
 ### Reverse Proxy (Caddy)
 
