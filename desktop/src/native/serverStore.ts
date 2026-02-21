@@ -13,6 +13,7 @@ export class ServerStore {
       defaults: {
         servers: [],
         lastServerId: null,
+        autoConnectServerId: null,
       } as ServerStoreSchema,
     });
   }
@@ -57,6 +58,18 @@ export class ServerStore {
     (
       this.store as never as { set(k: string, v: string | null): void }
     ).set("lastServerId", id);
+  }
+
+  getAutoConnectServerId(): string | null {
+    return (
+      this.store as never as { get(k: string): string | null }
+    ).get("autoConnectServerId");
+  }
+
+  setAutoConnectServerId(id: string | null): void {
+    (
+      this.store as never as { set(k: string, v: string | null): void }
+    ).set("autoConnectServerId", id);
   }
 }
 
