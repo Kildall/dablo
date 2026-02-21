@@ -17,13 +17,15 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            artifact-pattern: "desktop/out/make/deb/**/*.deb"
+            artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
             artifact-name: desktop-linux
           - os: macos-latest
-            artifact-pattern: "desktop/out/make/zip/**/*.zip"
+            artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
             artifact-name: desktop-macos
           - os: windows-latest
-            artifact-pattern: "desktop/out/make/squirrel.windows/**/*"
+            artifact-pattern: |
+              desktop/out/make/squirrel.windows/**/*
+              desktop/out/make/zip/win32/**/*.zip
             artifact-name: desktop-windows
 
     runs-on: ${{ matrix.os }}
