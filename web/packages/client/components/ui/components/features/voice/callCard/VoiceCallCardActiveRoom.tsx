@@ -479,6 +479,11 @@ function ScreenshareTile(props: {
       onMouseLeave={scheduleHide}
       onFocusIn={cancelHide}
       onFocusOut={scheduleHide}
+      use:floating={{
+        contextMenu: () => (
+          <UserContextMenu user={user().user!} member={user().member} inVoice />
+        ),
+      }}
     >
       <VideoTrack
         style={{ "grid-area": "1/1" }}
