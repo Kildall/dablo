@@ -444,6 +444,7 @@ function ScreenshareTile(props: {
   const participant = useEnsureParticipant();
   const track = useMaybeTrackRefContext();
   const user = useUser(participant.identity);
+  const isSpeaking = useIsSpeaking(participant);
 
   const [overlayVisible, setOverlayVisible] = createSignal(false);
   const [dragging, setDragging] = createSignal(false);
@@ -471,7 +472,7 @@ function ScreenshareTile(props: {
 
   return (
     <div
-      class={tile() + " group"}
+      class={tile({ speaking: isSpeaking(), compact: props.compact })}
       onClick={handleClick}
       onMouseEnter={cancelHide}
       onMouseLeave={scheduleHide}
