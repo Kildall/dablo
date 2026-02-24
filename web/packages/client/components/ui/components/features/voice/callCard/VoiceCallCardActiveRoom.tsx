@@ -517,17 +517,19 @@ function ScreenshareTile(props: {
                   signal_cellular_alt_1_bar
                 </Symbol>
               </Show>
-              <ScreenShareAudioControls
-                userId={participant.identity}
-                onDragStart={() => {
-                  setDragging(true);
-                  clearTimeout(hideTimer);
-                }}
-                onDragEnd={() => {
-                  setDragging(false);
-                  scheduleHide();
-                }}
-              />
+              <Show when={!participant.isLocal}>
+                <ScreenShareAudioControls
+                  userId={participant.identity}
+                  onDragStart={() => {
+                    setDragging(true);
+                    clearTimeout(hideTimer);
+                  }}
+                  onDragEnd={() => {
+                    setDragging(false);
+                    scheduleHide();
+                  }}
+                />
+              </Show>
             </div>
           </OverlayInner>
         </Overlay>
