@@ -141,7 +141,7 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
 
   createEffect(
     on(
-      () => accessor().userCard,
+      () => !!accessor().userCard,
       (userCard) => {
         if (userCard) {
           element.style.cursor = "pointer";
@@ -156,13 +156,14 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
 
   createEffect(
     on(
-      () => accessor().tooltip,
-      (tooltip) => {
-        if (tooltip) {
+      () => !!accessor().tooltip,
+      (hasTooltip) => {
+        if (hasTooltip) {
+          const tooltip = accessor().tooltip!;
           element.ariaLabel =
             typeof tooltip.content === "string"
               ? tooltip.content
-              : tooltip!.aria!;
+              : tooltip.aria!;
 
           element.addEventListener("mouseenter", onMouseEnter);
           element.addEventListener("mouseleave", onMouseLeave);
@@ -178,7 +179,7 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
 
   createEffect(
     on(
-      () => accessor().contextMenu,
+      () => !!accessor().contextMenu,
       (contextMenu) => {
         if (contextMenu) {
           element.addEventListener(
