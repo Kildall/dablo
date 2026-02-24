@@ -488,25 +488,23 @@ function ScreenshareTile(props: {
         <Overlay
           style={{
             opacity: overlayVisible() ? 1 : 0,
-            "flex-direction": "column",
-            "justify-content": "end",
             "pointer-events": overlayVisible() ? "auto" : "none",
           }}
         >
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
+            <ScreenShareAudioControls
+              userId={participant.identity}
+              onDragStart={() => {
+                setDragging(true);
+                clearTimeout(hideTimer);
+              }}
+              onDragEnd={() => {
+                setDragging(false);
+                scheduleHide();
+              }}
+            />
           </OverlayInner>
-          <ScreenShareAudioControls
-            userId={participant.identity}
-            onDragStart={() => {
-              setDragging(true);
-              clearTimeout(hideTimer);
-            }}
-            onDragEnd={() => {
-              setDragging(false);
-              scheduleHide();
-            }}
-          />
         </Overlay>
       </Show>
     </div>
@@ -526,21 +524,21 @@ function speakerIcon(volume: number, muted: boolean): string {
 
 const SliderWrapper = styled("div", {
   base: {
-    overflow: "hidden",
     transition: "var(--transitions-medium) all",
-    flex: 1,
+    width: "80px",
     minWidth: 0,
   },
   variants: {
     collapsed: {
       true: {
         opacity: 0,
-        maxWidth: 0,
-        flex: 0,
+        width: 0,
+        overflow: "clip",
       },
       false: {
         opacity: 1,
-        maxWidth: "100%",
+        width: "80px",
+        overflow: "visible",
       },
     },
   },
@@ -575,8 +573,8 @@ function ScreenShareAudioControls(props: {
       style={{
         display: "flex",
         "align-items": "center",
-        width: "100%",
-        gap: "var(--gap-sm)",
+        gap: "var(--gap-xs)",
+        "flex-shrink": "0",
       }}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
