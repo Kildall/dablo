@@ -51,20 +51,38 @@ export function RoomAudioManager() {
   return (
     <div style={{ display: "none" }}>
       <Key each={filteredTracks()} by={(item) => getTrackReferenceId(item)}>
-        {(track) => (
-          <AudioTrack
-            trackRef={track()}
-            volume={
+        {(track) => {
+          const isScreenShare =
+            track().publication.source === Track.Source.ScreenShareAudio;
+          const userId = track().participant.identity;
+
+          if (isScreenShare) {
+            const ssVolume =
               state.voice.outputVolume *
-              state.voice.getUserVolume(track().participant.identity)
-            }
-            muted={
-              state.voice.getUserMuted(track().participant.identity) ||
-              voice.deafen()
-            }
-            enableBoosting
-          />
-        )}
+              state.voice.getScreenShareVolume(userId);
+            const ssMuted =
+              voice.deafen() || state.voice.getScreenShareMuted(userId);
+            return (
+              <AudioTrack
+                trackRef={track()}
+                volume={ssMuted ? 0 : ssVolume}
+                muted={false}
+                enableBoosting
+              />
+            );
+          }
+
+          return (
+            <AudioTrack
+              trackRef={track()}
+              volume={
+                state.voice.outputVolume * state.voice.getUserVolume(userId)
+              }
+              muted={state.voice.getUserMuted(userId) || voice.deafen()}
+              enableBoosting
+            />
+          );
+        }}
       </Key>
     </div>
   );
