@@ -5,6 +5,9 @@ import { AbstractStore } from ".";
 type ScreenShareResolution = "720p" | "1080p" | "1440p" | "4k" | "source";
 type ScreenShareFrameRate = 5 | 15 | 30 | 60;
 
+/** Maximum screen share volume multiplier (200% = 2.0) */
+export const MAX_SCREEN_SHARE_VOLUME = 2.0;
+
 export interface TypeVoice {
   preferredAudioInputDevice?: string;
   preferredAudioOutputDevice?: string;
@@ -18,6 +21,9 @@ export interface TypeVoice {
 
   userVolumes: Record<string, number>;
   userMutes: Record<string, boolean>;
+
+  screenShareVolumes: Record<string, number>;
+  screenShareMutes: Record<string, boolean>;
 
   screenShareResolution: ScreenShareResolution;
   screenShareFrameRate: ScreenShareFrameRate;
@@ -54,6 +60,8 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       outputVolume: 1.0,
       userVolumes: {},
       userMutes: {},
+      screenShareVolumes: {},
+      screenShareMutes: {},
       screenShareResolution: "1080p",
       screenShareFrameRate: 30,
     };
@@ -108,6 +116,31 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
           ([userId, muted]) => typeof userId === "string" && muted === true,
         )
         .forEach(([k, v]) => (data.userMutes[k] = v));
+    }
+
+    if (typeof input.screenShareVolumes === "object") {
+      Object.entries(input.screenShareVolumes)
+        .filter(
+          ([userId, volume]) =>
+            typeof userId === "string" &&
+            typeof volume === "number" &&
+            isFinite(volume),
+        )
+        .forEach(
+          ([k, v]) =>
+            (data.screenShareVolumes[k] = Math.max(
+              0,
+              Math.min(MAX_SCREEN_SHARE_VOLUME, v),
+            )),
+        );
+    }
+
+    if (typeof input.screenShareMutes === "object") {
+      Object.entries(input.screenShareMutes)
+        .filter(
+          ([userId, muted]) => typeof userId === "string" && muted === true,
+        )
+        .forEach(([k, v]) => (data.screenShareMutes[k] = v));
     }
 
     const validResolutions: ScreenShareResolution[] = [
