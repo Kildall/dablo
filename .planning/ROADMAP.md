@@ -56,11 +56,11 @@ Plans:
   3. Clicking the mute toggle silences that stream; the speaker icon changes to reflect the muted state (and changes again when unmuted)
   4. Pressing Tab reaches the slider and mute button; the overlay stays visible while any control inside it has focus
   5. The controls use a dark overlay style consistent with the existing tile hover overlay
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01: Create ScreenShareAudioControls component (slider + mute toggle, SID-keyed, stopPropagation on interactions)
-- [ ] 03-02: Slot ScreenShareAudioControls into ScreenshareTile hover overlay; apply styling and accessibility
+- [ ] 03-01-PLAN.md — Create ScreenShareAudioControls component (volume slider, mute toggle, three-state speaker icon, double-click reset, stopPropagation guards)
+- [ ] 03-02-PLAN.md — Integrate ScreenShareAudioControls into ScreenshareTile overlay with JS-managed visibility, hover delay, drag persistence, and keyboard accessibility
 
 ## Progress
 

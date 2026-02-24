@@ -29,7 +29,8 @@ import { styled } from "styled-system/jsx";
 import { UserContextMenu } from "@revolt/app";
 import { useUser } from "@revolt/markdown/users";
 import { InRoom } from "@revolt/rtc";
-import { Avatar, IconButton } from "@revolt/ui/components/design";
+import { useState } from "@revolt/state";
+import { Avatar, IconButton, Slider } from "@revolt/ui/components/design";
 import { OverflowingText } from "@revolt/ui/components/utils";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
@@ -473,6 +474,105 @@ function ScreenshareTile(props: {
           </OverlayInner>
         </Overlay>
       </Show>
+    </div>
+  );
+}
+
+/**
+ * Returns the correct speaker icon name based on mute state and volume level.
+ * Muted state takes priority regardless of volume.
+ * volume > 1.0 (>100%) shows two-wave icon; 0-1.0 shows one-wave icon.
+ */
+function speakerIcon(volume: number, muted: boolean): string {
+  if (muted) return "volume_off";
+  if (volume > 1.0) return "volume_up";
+  return "volume_down";
+}
+
+const SliderWrapper = styled("div", {
+  base: {
+    overflow: "hidden",
+    transition: "var(--transitions-medium) all",
+    flex: 1,
+    minWidth: 0,
+  },
+  variants: {
+    collapsed: {
+      true: {
+        opacity: 0,
+        maxWidth: 0,
+        flex: 0,
+      },
+      false: {
+        opacity: 1,
+        maxWidth: "100%",
+      },
+    },
+  },
+  defaultVariants: {
+    collapsed: false,
+  },
+});
+
+/**
+ * Volume slider and mute toggle for a screen share tile.
+ * Reads and writes per-user screen share volume/mute from the Voice store.
+ */
+function ScreenShareAudioControls(props: { userId: string }) {
+  const state = useState();
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        "align-items": "center",
+        width: "100%",
+        gap: "var(--gap-sm)",
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <IconButton
+        size="xs"
+        variant="standard"
+        onPress={() => {
+          state.voice.setScreenShareMuted(
+            props.userId,
+            !state.voice.getScreenShareMuted(props.userId),
+          );
+        }}
+        aria-label={
+          state.voice.getScreenShareMuted(props.userId)
+            ? "Unmute screen share"
+            : "Mute screen share"
+        }
+      >
+        <Symbol size={18}>
+          {speakerIcon(
+            state.voice.getScreenShareVolume(props.userId),
+            state.voice.getScreenShareMuted(props.userId),
+          )}
+        </Symbol>
+      </IconButton>
+
+      <SliderWrapper
+        collapsed={state.voice.getScreenShareMuted(props.userId)}
+        onDblClick={(e: MouseEvent) => {
+          e.stopPropagation();
+          state.voice.resetScreenShareVolume(props.userId);
+        }}
+      >
+        <Slider
+          min={0}
+          max={2}
+          step={0.01}
+          value={state.voice.getScreenShareVolume(props.userId)}
+          onInput={(e) => {
+            state.voice.setScreenShareVolume(props.userId, e.currentTarget.value);
+          }}
+          labelFormatter={(label) => Math.round(label * 100) + "%"}
+        />
+      </SliderWrapper>
     </div>
   );
 }
