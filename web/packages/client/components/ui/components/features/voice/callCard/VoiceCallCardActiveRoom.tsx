@@ -624,6 +624,14 @@ function ScreenShareAudioControls(props: {
             ? t`Unmute screen share`
             : t`Mute screen share`
         }
+        use:floating={{
+          tooltip: {
+            placement: "top",
+            content: state.voice.getScreenShareMuted(props.userId)
+              ? t`Unmute screen share`
+              : t`Mute screen share`,
+          },
+        }}
       >
         <Symbol size={18}>
           {speakerIcon(
