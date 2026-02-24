@@ -445,10 +445,23 @@ function ScreenshareTile(props: {
   const track = useMaybeTrackRefContext();
   const user = useUser(participant.identity);
 
-  const isMuted = useIsMuted({
-    participant,
-    source: Track.Source.ScreenShareAudio,
-  });
+  const [overlayVisible, setOverlayVisible] = createSignal(false);
+  const [dragging, setDragging] = createSignal(false);
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!dragging()) setOverlayVisible(false);
+    }, 200);
+  }
+
+  function cancelHide() {
+    clearTimeout(hideTimer);
+    setOverlayVisible(true);
+  }
+
+  onCleanup(() => clearTimeout(hideTimer));
 
   function handleClick() {
     if (track) {
@@ -457,7 +470,14 @@ function ScreenshareTile(props: {
   }
 
   return (
-    <div class={tile() + " group"} onClick={handleClick}>
+    <div
+      class={tile() + " group"}
+      onClick={handleClick}
+      onMouseEnter={cancelHide}
+      onMouseLeave={scheduleHide}
+      onFocusIn={cancelHide}
+      onFocusOut={scheduleHide}
+    >
       <VideoTrack
         style={{ "grid-area": "1/1" }}
         trackRef={track as TrackReference}
@@ -465,13 +485,28 @@ function ScreenshareTile(props: {
       />
 
       <Show when={!props.hideOverlay}>
-        <Overlay showOnHover>
+        <Overlay
+          style={{
+            opacity: overlayVisible() ? 1 : 0,
+            "flex-direction": "column",
+            "justify-content": "end",
+            "pointer-events": overlayVisible() ? "auto" : "none",
+          }}
+        >
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
-            <Show when={isMuted()}>
-              <Symbol size={18}>no_sound</Symbol>
-            </Show>
           </OverlayInner>
+          <ScreenShareAudioControls
+            userId={participant.identity}
+            onDragStart={() => {
+              setDragging(true);
+              clearTimeout(hideTimer);
+            }}
+            onDragEnd={() => {
+              setDragging(false);
+              scheduleHide();
+            }}
+          />
         </Overlay>
       </Show>
     </div>
@@ -518,8 +553,22 @@ const SliderWrapper = styled("div", {
  * Volume slider and mute toggle for a screen share tile.
  * Reads and writes per-user screen share volume/mute from the Voice store.
  */
-function ScreenShareAudioControls(props: { userId: string }) {
+function ScreenShareAudioControls(props: {
+  userId: string;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
+}) {
   const state = useState();
+
+  function handleSliderPointerDown() {
+    props.onDragStart?.();
+
+    function handleGlobalPointerUp() {
+      props.onDragEnd?.();
+      document.removeEventListener("pointerup", handleGlobalPointerUp);
+    }
+    document.addEventListener("pointerup", handleGlobalPointerUp);
+  }
 
   return (
     <div
@@ -561,6 +610,7 @@ function ScreenShareAudioControls(props: { userId: string }) {
           e.stopPropagation();
           state.voice.resetScreenShareVolume(props.userId);
         }}
+        onPointerDown={handleSliderPointerDown}
       >
         <Slider
           min={0}
