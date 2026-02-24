@@ -36,6 +36,8 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
+import { useLingui } from "@lingui-solid/solid/macro";
+
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
 
@@ -584,6 +586,7 @@ function ScreenShareAudioControls(props: {
   onDragStart?: () => void;
   onDragEnd?: () => void;
 }) {
+  const { t } = useLingui();
   const state = useState();
 
   function handleSliderPointerDown() {
@@ -618,8 +621,8 @@ function ScreenShareAudioControls(props: {
         }}
         aria-label={
           state.voice.getScreenShareMuted(props.userId)
-            ? "Unmute screen share"
-            : "Mute screen share"
+            ? t`Unmute screen share`
+            : t`Mute screen share`
         }
       >
         <Symbol size={18}>
@@ -660,6 +663,7 @@ function FocusedView(props: {
   track: TrackReferenceOrPlaceholder;
   onClose: () => void;
 }) {
+  const { t } = useLingui();
   const participant = () => props.track.participant;
   const user = useUser(participant().identity);
 
@@ -715,7 +719,7 @@ function FocusedView(props: {
             size="sm"
             variant="tonal"
             onPress={handleFullscreen}
-            aria-label="Toggle fullscreen"
+            aria-label={t`Toggle fullscreen`}
           >
             <Symbol>fullscreen</Symbol>
           </IconButton>
