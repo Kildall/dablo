@@ -497,6 +497,7 @@ function ScreenshareTile(props: {
             opacity: overlayVisible() ? 1 : 0,
             "pointer-events": overlayVisible() ? "auto" : "none",
           }}
+          {...({ inert: !overlayVisible() || undefined } as any)}
         >
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
