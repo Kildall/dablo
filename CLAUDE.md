@@ -162,6 +162,19 @@ These all resolve to directories under `web/packages/client/components/`.
 | Maildev | 14025 (SMTP), 14080 (web) |
 | LiveKit | 7880 |
 
+## Versioning
+
+This project uses **Semantic Versioning** and **release-please** with Conventional Commits. When modifying deployment-related files (CI workflows, Dockerfiles, build configs, forge config, etc.), you MUST bump the patch version of the affected component:
+
+| Component | Version file(s) | Release type |
+|-----------|-----------------|--------------|
+| **desktop/** | `desktop/package.json` + `desktop/.release-please-manifest.json` | `node` |
+| **web/** | `web/package.json` + `web/.release-please-manifest.json` | `node` |
+| **server/** | `server/version.txt` + `server/.release-please-manifest.json` (+ all Cargo.toml via release-please `extra-files`) | `simple` |
+| **livekit/** | `livekit/version/version.go` | `goreleaser` |
+
+Both the version in the package/version file AND the `.release-please-manifest.json` must be updated together. For server, only update `version.txt` and the manifest — release-please handles propagating to Cargo.toml files.
+
 ## SolidJS Code Conventions
 
 - **Never destructure reactive props** — always use `splitProps` instead

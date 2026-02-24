@@ -87,8 +87,8 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: desktop-v${{ steps.version.outputs.version }}+${{ github.run_number }}
-          name: Desktop v${{ steps.version.outputs.version }} (build ${{ github.run_number }})
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Desktop v${{ steps.version.outputs.version }}
           files: artifacts/**/*
           fail_on_unmatched_files: true
-          make_latest: false
+          make_latest: true
