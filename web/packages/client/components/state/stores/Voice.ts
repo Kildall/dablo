@@ -211,6 +211,59 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
   }
 
   /**
+   * Set a user's screen share volume
+   * @param userId User ID
+   * @param volume Volume (clamped to 0–MAX_SCREEN_SHARE_VOLUME)
+   */
+  setScreenShareVolume(userId: string, volume: number) {
+    const clamped = Math.max(0, Math.min(MAX_SCREEN_SHARE_VOLUME, volume));
+    this.set("screenShareVolumes", userId, clamped);
+  }
+
+  /**
+   * Get a user's screen share volume
+   * @param userId User ID
+   * @returns Volume or 1.0 default
+   */
+  getScreenShareVolume(userId: string): number {
+    return this.get().screenShareVolumes[userId] ?? 1.0;
+  }
+
+  /**
+   * Set whether a user's screen share is muted
+   * @param userId User ID
+   * @param muted Whether the screen share should be muted
+   */
+  setScreenShareMuted(userId: string, muted: boolean) {
+    this.set("screenShareMutes", userId, muted);
+  }
+
+  /**
+   * Get whether a user's screen share is muted
+   * @param userId User ID
+   * @returns Whether muted
+   */
+  getScreenShareMuted(userId: string): boolean {
+    return this.get().screenShareMutes[userId] ?? false;
+  }
+
+  /**
+   * Reset a user's screen share volume to default (removes persisted preference)
+   * @param userId User ID
+   */
+  resetScreenShareVolume(userId: string) {
+    this.set("screenShareVolumes", userId, undefined!);
+  }
+
+  /**
+   * Reset a user's screen share mute state to default (removes persisted preference)
+   * @param userId User ID
+   */
+  resetScreenShareMuted(userId: string) {
+    this.set("screenShareMutes", userId, undefined!);
+  }
+
+  /**
    * Set the preferred audio input device
    */
   set preferredAudioInputDevice(value: string) {
