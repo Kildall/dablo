@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Audio State Model** - Add per-track-SID volume/mute signals to the Voice class (completed 2026-02-24)
 - [x] **Phase 2: Audio Application** - Wire per-stream state into RoomAudioManager's volume formula (completed 2026-02-24)
-- [ ] **Phase 3: Tile Controls UI** - Render volume slider and mute toggle on the screen share tile hover overlay
+- [x] **Phase 3: Tile Controls UI** - Render volume slider and mute toggle on the screen share tile hover overlay (completed 2026-02-24)
 
 ## Phase Details
 
@@ -71,4 +71,4 @@ Phases execute in numeric order: 1 → 2 → 3
 |-------|----------------|--------|-----------|
 | 1. Audio State Model | 1/1 | Complete    | 2026-02-24 |
 | 2. Audio Application | 1/1 | Complete   | 2026-02-24 |
-| 3. Tile Controls UI | 1/2 | In Progress|  |
+| 3. Tile Controls UI | 2/2 | Complete   | 2026-02-24 |

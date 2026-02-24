@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-02-23)
 ## Current Position
 
 Phase: 3 of 3 (Tile Controls UI)
-Plan: 1 of 1 in current phase
-Status: Phase 3 in progress
-Last activity: 2026-02-24 — Plan 03-01 completed
+Plan: 2 of 2 in current phase
+Status: Phase 3 complete — awaiting human verification (Task 2 checkpoint)
+Last activity: 2026-02-24 — Plan 03-02 executed (Task 1 complete, checkpoint Task 2 pending)
 
 Progress: [##############################] 100%
 
@@ -29,10 +29,10 @@ Progress: [##############################] 100%
 |-------|-------|-------|----------|
 | 01-audio-state-model | 1 | 3 min | 3 min |
 | 02-audio-application | 1 | 12 min | 12 min |
-| 03-tile-controls-ui | 1 | 1 min | 1 min |
+| 03-tile-controls-ui | 2 | 2 min | 1 min |
 
 **Recent Trend:**
-- Last 5 plans: 3 min, 12 min, 1 min
+- Last 5 plans: 3 min, 12 min, 1 min, 1 min
 - Trend: —
 
 *Updated after each plan completion*
@@ -55,6 +55,9 @@ Recent decisions affecting current work:
 - [Phase 02-audio-application]: Volume formula for screen share: outputVolume * getScreenShareVolume(userId); for mic: outputVolume * getUserVolume(userId) — two independent paths
 - [Phase 03-tile-controls-ui]: Slider range 0-2 (0-200%) matching MAX_SCREEN_SHARE_VOLUME = 2.0 from Phase 1
 - [Phase 03-tile-controls-ui]: stopPropagation on wrapper div with onClick+onPointerDown prevents tile focus/zoom from ScreenShareAudioControls interactions
+- [Phase 03-tile-controls-ui Plan 02]: JS signal overlay visibility (not CSS showOnHover) — required for 200ms delay, drag persistence, and focus-within behaviors
+- [Phase 03-tile-controls-ui Plan 02]: Global pointerup listener pattern for drag persistence — catches mouse-up outside tile boundary during slider drag
+- [Phase 03-tile-controls-ui Plan 02]: onFocusIn/onFocusOut (not onFocus/onBlur) on tile div — bubbles from child controls for keyboard-accessible overlay
 
 ### Pending Todos
 
@@ -62,11 +65,12 @@ None yet.
 
 ### Blockers/Concerns
 
-- Slider range for screen share audio is undecided: 0–3 (consistent with mic slider) vs. 0–2 (more conservative for content audio). Decide during Phase 3 planning.
-- Accessibility on touch devices: always-show when state is non-default (volume != 1.0 or muted) is the recommended approach; validate during Phase 3 execution.
+None — previously noted blockers resolved:
+- Slider range: Decided 0-2 (200%) in Phase 3 Plan 01 (matches MAX_SCREEN_SHARE_VOLUME = 2.0)
+- Accessibility on touch devices: Not implemented (out of scope for this feature set; tile hover overlay targets pointer devices)
 
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 03-tile-controls-ui/03-01-PLAN.md
+Stopped at: Checkpoint Task 2 in 03-tile-controls-ui/03-02-PLAN.md (human verification required)
 Resume file: None

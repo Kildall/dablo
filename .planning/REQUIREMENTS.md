@@ -19,8 +19,8 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **TCTRL-02**: Mute toggle button appears on screen share tile hover overlay
 - [x] **TCTRL-03**: Speaker icon visually reflects current volume level (muted/low/medium/high)
 - [x] **TCTRL-04**: Slider/mute interactions don't trigger tile focus mode (stopPropagation)
-- [ ] **TCTRL-05**: Controls use Discord-style dark overlay styling
-- [ ] **TCTRL-06**: Controls accessible via keyboard (focus-within reveals overlay)
+- [x] **TCTRL-05**: Controls use Discord-style dark overlay styling
+- [x] **TCTRL-06**: Controls accessible via keyboard (focus-within reveals overlay)
 
 ## v2 Requirements
 
@@ -53,8 +53,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TCTRL-02 | Phase 3 | Complete |
 | TCTRL-03 | Phase 3 | Complete |
 | TCTRL-04 | Phase 3 | Complete |
-| TCTRL-05 | Phase 3 | Pending |
-| TCTRL-06 | Phase 3 | Pending |
+| TCTRL-05 | Phase 3 | Complete |
+| TCTRL-06 | Phase 3 | Complete |
 
 **Coverage:**
 - v1 requirements: 9 total
