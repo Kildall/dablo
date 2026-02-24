@@ -57,15 +57,15 @@ export function RoomAudioManager() {
           const userId = track().participant.identity;
 
           if (isScreenShare) {
-            const ssVolume =
+            const ssVolume = () =>
               state.voice.outputVolume *
               state.voice.getScreenShareVolume(userId);
-            const ssMuted =
+            const ssMuted = () =>
               voice.deafen() || state.voice.getScreenShareMuted(userId);
             return (
               <AudioTrack
                 trackRef={track()}
-                volume={ssMuted ? 0 : ssVolume}
+                volume={ssMuted() ? 0 : ssVolume()}
                 muted={false}
                 enableBoosting
               />
