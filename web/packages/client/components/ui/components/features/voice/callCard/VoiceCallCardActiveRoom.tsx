@@ -445,6 +445,7 @@ function ScreenshareTile(props: {
   const track = useMaybeTrackRefContext();
   const user = useUser(participant.identity);
   const isSpeaking = useIsSpeaking(participant);
+  const connectionQuality = useConnectionQualityIndicator(participant);
 
   const [overlayVisible, setOverlayVisible] = createSignal(false);
   const [dragging, setDragging] = createSignal(false);
@@ -494,17 +495,35 @@ function ScreenshareTile(props: {
         >
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
-            <ScreenShareAudioControls
-              userId={participant.identity}
-              onDragStart={() => {
-                setDragging(true);
-                clearTimeout(hideTimer);
+            <div
+              style={{
+                display: "flex",
+                "align-items": "center",
+                gap: "var(--gap-sm)",
               }}
-              onDragEnd={() => {
-                setDragging(false);
-                scheduleHide();
-              }}
-            />
+            >
+              <Show
+                when={
+                  connectionQuality() === ConnectionQuality.Poor ||
+                  connectionQuality() === ConnectionQuality.Lost
+                }
+              >
+                <Symbol size={16} color="var(--md-sys-color-error)">
+                  signal_cellular_alt_1_bar
+                </Symbol>
+              </Show>
+              <ScreenShareAudioControls
+                userId={participant.identity}
+                onDragStart={() => {
+                  setDragging(true);
+                  clearTimeout(hideTimer);
+                }}
+                onDragEnd={() => {
+                  setDragging(false);
+                  scheduleHide();
+                }}
+              />
+            </div>
           </OverlayInner>
         </Overlay>
       </Show>
