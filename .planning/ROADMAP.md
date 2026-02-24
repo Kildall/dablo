@@ -13,7 +13,7 @@ This milestone adds independent per-stream volume and mute controls to screen sh
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Audio State Model** - Add per-track-SID volume/mute signals to the Voice class (completed 2026-02-24)
-- [ ] **Phase 2: Audio Application** - Wire per-stream state into RoomAudioManager's volume formula
+- [x] **Phase 2: Audio Application** - Wire per-stream state into RoomAudioManager's volume formula (completed 2026-02-24)
 - [ ] **Phase 3: Tile Controls UI** - Render volume slider and mute toggle on the screen share tile hover overlay
 
 ## Phase Details
@@ -33,18 +33,18 @@ Plans:
 - [ ] 01-01-PLAN.md — Add screenShareVolumes/screenShareMutes fields, get/set/reset methods, and clean() validation to Voice store
 
 ### Phase 2: Audio Application
-**Goal**: RoomAudioManager applies per-stream volume and mute state to ScreenShareAudio tracks, composing correctly with the existing outputVolume and deafen logic
+**Goal**: RoomAudioManager applies per-stream volume and mute state to ScreenShareAudio tracks, with screen share volume independent from per-user volume
 **Depends on**: Phase 1
 **Requirements**: ASTATE-02
 **Success Criteria** (what must be TRUE):
-  1. A screen share track with `setScreenShareVolume(sid, 0.5)` plays at half its normal volume without changing any other audio source
-  2. A screen share track with `setScreenShareMuted(sid, true)` is silenced while the participant's microphone continues playing at normal volume
-  3. The deafen state and per-user volume multipliers still apply on top of per-stream state (full formula: outputVolume * userVolume * screenShareVolume)
+  1. A screen share track with `setScreenShareVolume(userId, 0.5)` plays at half its normal volume without changing any other audio source
+  2. A screen share track with `setScreenShareMuted(userId, true)` is silenced while the participant's microphone continues playing at normal volume
+  3. Screen share volume is independent from per-user volume (formula: outputVolume * screenShareVolume); mic tracks use outputVolume * userVolume. Deafen (outputVolume=0) silences both paths
   4. Microphone audio tracks are unaffected by the new screen share volume path
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 02-01: Extend RoomAudioManager to read per-stream volume/mute for ScreenShareAudio tracks
+- [ ] 02-01-PLAN.md — Add source-type branching in RoomAudioManager for screen share volume/mute with live-call verification
 
 ### Phase 3: Tile Controls UI
 **Goal**: Each screen share tile shows an interactive volume slider and mute toggle on hover, reflecting and controlling that stream's independent audio state
@@ -69,6 +69,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Audio State Model | 1/1 | Complete   | 2026-02-24 |
-| 2. Audio Application | 0/1 | Not started | - |
+| 1. Audio State Model | 1/1 | Complete    | 2026-02-24 |
+| 2. Audio Application | 1/1 | Complete   | 2026-02-24 |
 | 3. Tile Controls UI | 0/2 | Not started | - |
