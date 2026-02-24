@@ -723,6 +723,9 @@ function FocusedView(props: {
 
       <Show when={isScreenshare()}>
         <FocusedActions onClick={(e: MouseEvent) => e.stopPropagation()}>
+          <Show when={!participant().isLocal}>
+            <ScreenShareAudioControls userId={participant().identity} />
+          </Show>
           <IconButton
             size="sm"
             variant="tonal"
@@ -765,9 +768,12 @@ const FocusedAvatarFallback = styled("div", {
 const FocusedActions = styled("div", {
   base: {
     position: "absolute",
-    top: 0,
+    bottom: 0,
     right: 0,
     padding: "var(--gap-md)",
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--gap-sm)",
   },
 });
 
