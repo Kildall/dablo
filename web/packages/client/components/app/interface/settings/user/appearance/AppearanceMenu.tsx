@@ -261,6 +261,15 @@ export function AppearanceMenu() {
           </Trans>
         </Checkbox>
 
+        <Checkbox
+          checked={state.settings.getValue("appearance:compact_mode")}
+          onChange={(e) =>
+            state.settings.setValue("appearance:compact_mode", e.currentTarget.checked)
+          }
+        >
+          <Trans>Compact mode</Trans>
+        </Checkbox>
+
         <Preview>
           <MessagePreview>
             <MessageContainer
