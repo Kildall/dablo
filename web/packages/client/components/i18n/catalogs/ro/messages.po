@@ -362,8 +362,8 @@ msgstr ""
 #~ msgstr ""
 
 #: components/app/interface/settings/UserSettings.tsx:297
-msgid "Advanced"
-msgstr "Avansat"
+#~ msgid "Advanced"
+#~ msgstr "Avansat"
 
 #: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:52
 msgid "Advanced Noise Suppression (RNNoise)"
@@ -418,7 +418,7 @@ msgstr ""
 msgid "An invite code is required to create an account."
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:224
+#: components/app/interface/settings/UserSettings.tsx:204
 #: components/app/interface/settings/user/Sync.tsx:27
 msgid "Appearance"
 msgstr "Aspect"
@@ -687,7 +687,7 @@ msgstr ""
 msgid "Channels"
 msgstr "Canale"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:350
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:359
 msgid "Chat Input"
 msgstr ""
 
@@ -719,7 +719,7 @@ msgstr ""
 msgid "Click to show spoiler"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:207
+#: components/app/interface/settings/UserSettings.tsx:187
 msgid "Client Settings"
 msgstr "Setări Client"
 
@@ -764,7 +764,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#: components/app/interface/settings/user/Advanced.tsx:24
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:270
 msgid "Compact mode"
 msgstr ""
 
@@ -1148,7 +1148,7 @@ msgstr ""
 msgid "Description provided by {0}"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:261
+#: components/app/interface/settings/UserSettings.tsx:241
 msgid "Desktop"
 msgstr ""
 
@@ -1156,8 +1156,13 @@ msgstr ""
 msgid "Developer Documentation"
 msgstr ""
 
-#: components/app/interface/settings/user/Advanced.tsx:32
+#: components/app/interface/settings/user/DeveloperOptions.tsx:16
 msgid "Developer options"
+msgstr ""
+
+#: components/app/interface/settings/UserSettings.tsx:251
+#: components/app/interface/settings/UserSettings.tsx:256
+msgid "Developer Options"
 msgstr ""
 
 #: components/app/interface/settings/user/Account.tsx:305
@@ -1293,7 +1298,7 @@ msgstr "Adresă de e-mail"
 msgid "Emoji Name"
 msgstr ""
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:366
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:375
 msgid "Emoji Pack (affects your messages only)"
 msgstr ""
 
@@ -1428,7 +1433,7 @@ msgstr ""
 msgid "Failed to verify!"
 msgstr "Verificarea a eșuat!"
 
-#: components/app/interface/settings/UserSettings.tsx:186
+#: components/app/interface/settings/UserSettings.tsx:266
 #: components/app/interface/settings/user/Feedback.tsx:70
 msgid "Feedback"
 msgstr "Părere"
@@ -1663,7 +1668,7 @@ msgstr ""
 msgid "Impersonation"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:272
+#: components/app/interface/settings/UserSettings.tsx:277
 msgid "Instance Admin"
 msgstr ""
 
@@ -1671,7 +1676,7 @@ msgstr ""
 msgid "Instead of closing, Stoat will hide in your tray."
 msgstr ""
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:319
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:328
 msgid "Interface Font"
 msgstr ""
 
@@ -1695,7 +1700,7 @@ msgstr ""
 msgid "Invite Code"
 msgstr "Cod de invitație"
 
-#: components/app/interface/settings/UserSettings.tsx:277
+#: components/app/interface/settings/UserSettings.tsx:282
 msgid "Invite Codes"
 msgstr ""
 
@@ -1800,7 +1805,7 @@ msgstr ""
 msgid "Kick Members"
 msgstr "Exclude membri"
 
-#: components/app/interface/settings/UserSettings.tsx:250
+#: components/app/interface/settings/UserSettings.tsx:230
 #: components/app/interface/settings/user/Sync.tsx:45
 msgid "Language"
 msgstr "Limba"
@@ -1874,7 +1879,7 @@ msgstr ""
 msgid "Log In"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:306
+#: components/app/interface/settings/UserSettings.tsx:295
 #: components/app/interface/settings/user/Sessions.tsx:166
 msgid "Log Out"
 msgstr "Deconectare"
@@ -2010,7 +2015,7 @@ msgstr "Trimite un mesaj"
 msgid "Message {0}"
 msgstr ""
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:307
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:316
 msgid "Message Group Spacing"
 msgstr ""
 
@@ -2026,7 +2031,7 @@ msgstr "Mesaj primit"
 msgid "Message Sent"
 msgstr "Mesaj trimis"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:294
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:303
 msgid "Message Size"
 msgstr ""
 
@@ -2055,7 +2060,7 @@ msgstr ""
 msgid "Monochrome"
 msgstr ""
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:334
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:343
 msgid "Monospace Font"
 msgstr ""
 
@@ -2120,7 +2125,7 @@ msgstr "Grupuri în comun"
 msgid "My Account"
 msgstr "Contul meu"
 
-#: components/app/interface/settings/UserSettings.tsx:181
+#: components/app/interface/settings/UserSettings.tsx:261
 msgid "My Bots"
 msgstr "Boții mei"
 
@@ -2826,7 +2831,7 @@ msgstr ""
 msgid "Show corrections and suggestions as you type."
 msgstr ""
 
-#: components/app/interface/settings/user/Advanced.tsx:35
+#: components/app/interface/settings/user/DeveloperOptions.tsx:19
 msgid "Show developer information like IDs in context menus"
 msgstr ""
 
@@ -2834,7 +2839,7 @@ msgstr ""
 #~ msgid "Show messages"
 #~ msgstr ""
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:362
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:371
 msgid "Show send message button"
 msgstr ""
 
@@ -2890,7 +2895,7 @@ msgstr "Sunete"
 msgid "Source"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:292
+#: components/app/interface/settings/UserSettings.tsx:271
 msgid "Source Code"
 msgstr "Codul sursă"
 
@@ -2971,7 +2976,7 @@ msgstr "Trimite o părere"
 msgid "Submit to Discover"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:196
+#: components/app/interface/settings/UserSettings.tsx:176
 msgid "Subscriptions"
 msgstr ""
 
@@ -3373,7 +3378,7 @@ msgstr "Vizualizează codurile de recuperare"
 msgid "Viewing older messages"
 msgstr "Acum vezi mesajele vechi"
 
-#: components/app/interface/settings/UserSettings.tsx:219
+#: components/app/interface/settings/UserSettings.tsx:199
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:330
 msgid "Voice"
 msgstr ""

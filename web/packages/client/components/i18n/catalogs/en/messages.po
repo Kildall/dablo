@@ -362,8 +362,8 @@ msgstr "Admin"
 #~ msgstr "Admin Panel"
 
 #: components/app/interface/settings/UserSettings.tsx:297
-msgid "Advanced"
-msgstr "Advanced"
+#~ msgid "Advanced"
+#~ msgstr "Advanced"
 
 #: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx:52
 msgid "Advanced Noise Suppression (RNNoise)"
@@ -418,7 +418,7 @@ msgstr "An internal error occurred. ({0})"
 msgid "An invite code is required to create an account."
 msgstr "An invite code is required to create an account."
 
-#: components/app/interface/settings/UserSettings.tsx:224
+#: components/app/interface/settings/UserSettings.tsx:204
 #: components/app/interface/settings/user/Sync.tsx:27
 msgid "Appearance"
 msgstr "Appearance"
@@ -687,7 +687,7 @@ msgstr "Channel Settings"
 msgid "Channels"
 msgstr "Channels"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:350
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:359
 msgid "Chat Input"
 msgstr "Chat Input"
 
@@ -719,7 +719,7 @@ msgstr "Click to show full description"
 msgid "Click to show spoiler"
 msgstr "Click to show spoiler"
 
-#: components/app/interface/settings/UserSettings.tsx:207
+#: components/app/interface/settings/UserSettings.tsx:187
 msgid "Client Settings"
 msgstr "Client Settings"
 
@@ -764,7 +764,7 @@ msgstr "Close conversation with {0}?"
 msgid "Code"
 msgstr "Code"
 
-#: components/app/interface/settings/user/Advanced.tsx:24
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:270
 msgid "Compact mode"
 msgstr "Compact mode"
 
@@ -1148,7 +1148,7 @@ msgstr "Delete Server"
 msgid "Description provided by {0}"
 msgstr "Description provided by {0}"
 
-#: components/app/interface/settings/UserSettings.tsx:261
+#: components/app/interface/settings/UserSettings.tsx:241
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -1156,9 +1156,14 @@ msgstr "Desktop"
 msgid "Developer Documentation"
 msgstr "Developer Documentation"
 
-#: components/app/interface/settings/user/Advanced.tsx:32
+#: components/app/interface/settings/user/DeveloperOptions.tsx:16
 msgid "Developer options"
 msgstr "Developer options"
+
+#: components/app/interface/settings/UserSettings.tsx:251
+#: components/app/interface/settings/UserSettings.tsx:256
+msgid "Developer Options"
+msgstr "Developer Options"
 
 #: components/app/interface/settings/user/Account.tsx:305
 msgid "Disable Account"
@@ -1293,7 +1298,7 @@ msgstr "Email"
 msgid "Emoji Name"
 msgstr "Emoji Name"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:366
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:375
 msgid "Emoji Pack (affects your messages only)"
 msgstr "Emoji Pack (affects your messages only)"
 
@@ -1428,7 +1433,7 @@ msgstr "Failed to toggle camera."
 msgid "Failed to verify!"
 msgstr "Failed to verify!"
 
-#: components/app/interface/settings/UserSettings.tsx:186
+#: components/app/interface/settings/UserSettings.tsx:266
 #: components/app/interface/settings/user/Feedback.tsx:70
 msgid "Feedback"
 msgstr "Feedback"
@@ -1663,7 +1668,7 @@ msgstr "Image by @fakurian"
 msgid "Impersonation"
 msgstr "Impersonation"
 
-#: components/app/interface/settings/UserSettings.tsx:272
+#: components/app/interface/settings/UserSettings.tsx:277
 msgid "Instance Admin"
 msgstr "Instance Admin"
 
@@ -1671,7 +1676,7 @@ msgstr "Instance Admin"
 msgid "Instead of closing, Stoat will hide in your tray."
 msgstr "Instead of closing, Stoat will hide in your tray."
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:319
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:328
 msgid "Interface Font"
 msgstr "Interface Font"
 
@@ -1695,7 +1700,7 @@ msgstr "Invite Bot"
 msgid "Invite Code"
 msgstr "Invite Code"
 
-#: components/app/interface/settings/UserSettings.tsx:277
+#: components/app/interface/settings/UserSettings.tsx:282
 msgid "Invite Codes"
 msgstr "Invite Codes"
 
@@ -1800,7 +1805,7 @@ msgstr "Kick Member"
 msgid "Kick Members"
 msgstr "Kick Members"
 
-#: components/app/interface/settings/UserSettings.tsx:250
+#: components/app/interface/settings/UserSettings.tsx:230
 #: components/app/interface/settings/user/Sync.tsx:45
 msgid "Language"
 msgstr "Language"
@@ -1874,7 +1879,7 @@ msgstr "Loading sources..."
 msgid "Log In"
 msgstr "Log In"
 
-#: components/app/interface/settings/UserSettings.tsx:306
+#: components/app/interface/settings/UserSettings.tsx:295
 #: components/app/interface/settings/user/Sessions.tsx:166
 msgid "Log Out"
 msgstr "Log Out"
@@ -2010,7 +2015,7 @@ msgstr "Message"
 msgid "Message {0}"
 msgstr "Message {0}"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:307
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:316
 msgid "Message Group Spacing"
 msgstr "Message Group Spacing"
 
@@ -2026,7 +2031,7 @@ msgstr "Message Received"
 msgid "Message Sent"
 msgstr "Message Sent"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:294
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:303
 msgid "Message Size"
 msgstr "Message Size"
 
@@ -2055,7 +2060,7 @@ msgstr "ML-powered noise filter that removes background sounds like keyboard typ
 msgid "Monochrome"
 msgstr "Monochrome"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:334
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:343
 msgid "Monospace Font"
 msgstr "Monospace Font"
 
@@ -2120,7 +2125,7 @@ msgstr "Mutual Groups"
 msgid "My Account"
 msgstr "My Account"
 
-#: components/app/interface/settings/UserSettings.tsx:181
+#: components/app/interface/settings/UserSettings.tsx:261
 msgid "My Bots"
 msgstr "My Bots"
 
@@ -2826,7 +2831,7 @@ msgstr "Share your screen"
 msgid "Show corrections and suggestions as you type."
 msgstr "Show corrections and suggestions as you type."
 
-#: components/app/interface/settings/user/Advanced.tsx:35
+#: components/app/interface/settings/user/DeveloperOptions.tsx:19
 msgid "Show developer information like IDs in context menus"
 msgstr "Show developer information like IDs in context menus"
 
@@ -2834,7 +2839,7 @@ msgstr "Show developer information like IDs in context menus"
 #~ msgid "Show messages"
 #~ msgstr "Show messages"
 
-#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:362
+#: components/app/interface/settings/user/appearance/AppearanceMenu.tsx:371
 msgid "Show send message button"
 msgstr "Show send message button"
 
@@ -2890,7 +2895,7 @@ msgstr "Sounds"
 msgid "Source"
 msgstr "Source"
 
-#: components/app/interface/settings/UserSettings.tsx:292
+#: components/app/interface/settings/UserSettings.tsx:271
 msgid "Source Code"
 msgstr "Source Code"
 
@@ -2971,7 +2976,7 @@ msgstr "Submit feedback"
 msgid "Submit to Discover"
 msgstr "Submit to Discover"
 
-#: components/app/interface/settings/UserSettings.tsx:196
+#: components/app/interface/settings/UserSettings.tsx:176
 msgid "Subscriptions"
 msgstr "Subscriptions"
 
@@ -3373,7 +3378,7 @@ msgstr "View Recovery Codes"
 msgid "Viewing older messages"
 msgstr "Viewing older messages"
 
-#: components/app/interface/settings/UserSettings.tsx:219
+#: components/app/interface/settings/UserSettings.tsx:199
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:330
 msgid "Voice"
 msgstr "Voice"
