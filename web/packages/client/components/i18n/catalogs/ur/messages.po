@@ -956,7 +956,7 @@ msgstr ""
 msgid "Create and edit webhooks"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:67
+#: components/app/interface/settings/user/DeveloperOptions.tsx:70
 msgid "Create and manage bots"
 msgstr ""
 
@@ -1160,7 +1160,7 @@ msgstr ""
 msgid "Developer Documentation"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:38
+#: components/app/interface/settings/user/DeveloperOptions.tsx:45
 msgid "Developer Mode"
 msgstr ""
 
@@ -1314,7 +1314,7 @@ msgstr ""
 msgid "Emojis"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:41
+#: components/app/interface/settings/user/DeveloperOptions.tsx:48
 msgid "Enable advanced developer features"
 msgstr ""
 
@@ -1446,7 +1446,7 @@ msgid "Failed to verify!"
 msgstr "توثیق کرنے میں ناکام!"
 
 #: components/app/interface/settings/user/Feedback.tsx:70
-#: components/app/interface/settings/user/DeveloperOptions.tsx:77
+#: components/app/interface/settings/user/DeveloperOptions.tsx:80
 msgid "Feedback"
 msgstr ""
 
@@ -2137,7 +2137,7 @@ msgstr ""
 msgid "My Account"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:69
+#: components/app/interface/settings/user/DeveloperOptions.tsx:72
 msgid "My Bots"
 msgstr ""
 
@@ -2535,7 +2535,7 @@ msgstr "کا جواب دے رہا ہے۔"
 msgid "Report"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:75
+#: components/app/interface/settings/user/DeveloperOptions.tsx:78
 msgid "Report bugs and suggest features"
 msgstr ""
 
@@ -2847,11 +2847,11 @@ msgstr ""
 msgid "Show corrections and suggestions as you type."
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:58
+#: components/app/interface/settings/user/DeveloperOptions.tsx:62
 msgid "Show developer information like IDs in context menus"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:55
+#: components/app/interface/settings/user/DeveloperOptions.tsx:59
 msgid "Show IDs in context menus"
 msgstr ""
 
@@ -2915,7 +2915,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:86
+#: components/app/interface/settings/user/DeveloperOptions.tsx:89
 msgid "Source Code"
 msgstr ""
 
@@ -3394,7 +3394,7 @@ msgstr ""
 msgid "View Recovery Codes"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:84
+#: components/app/interface/settings/user/DeveloperOptions.tsx:87
 msgid "View the source code on GitHub"
 msgstr ""
 
