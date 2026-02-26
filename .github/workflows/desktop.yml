@@ -7,6 +7,10 @@ on:
       - "desktop/**"
   workflow_dispatch:
 
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
