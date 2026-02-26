@@ -34,7 +34,7 @@ export default function DeveloperOptionsSettings() {
   const devMode = () => state.settings.getValue("advanced:developer_mode");
   return (
     <Column gap="xl">
-      <Row align>
+      <Row align gap="lg" style={{ "margin-top": "var(--gap-xl)" }}>
         <Column grow>
           <Text class="title" size="small">
             <Trans>Developer Mode</Trans>
@@ -45,42 +45,45 @@ export default function DeveloperOptionsSettings() {
         </Column>
         <Toggle
           checked={devMode()}
-          onChange={(e) =>
-            state.settings.setValue(
-              "advanced:developer_mode",
-              e.currentTarget.checked,
-            )
-          }
+          onChange={(e) => {
+            const enabled = e.currentTarget.checked;
+            state.settings.setValue("advanced:developer_mode", enabled);
+            if (!enabled) {
+              state.settings.resetAdvanced();
+            }
+          }}
         />
       </Row>
       <div
         class={css({
-          opacity: devMode() ? 1 : 0.5,
-          pointerEvents: devMode() ? "auto" : "none",
-          transition: "opacity 0.2s",
+          display: "grid",
+          gridTemplateRows: devMode() ? "1fr" : "0fr",
+          opacity: devMode() ? 1 : 0,
+          transition: "grid-template-rows 0.3s ease, opacity 0.3s ease",
         })}
       >
-        <Column gap="xl">
-          <Column>
-            <Checkbox
-              disabled={!devMode()}
-              checked={state.settings.getValue("advanced:copy_id")}
-              onChange={(e) =>
-                state.settings.setValue(
-                  "advanced:copy_id",
-                  e.currentTarget.checked,
-                )
-              }
-            >
-              <Trans>Show IDs in context menus</Trans>
-            </Checkbox>
-            <Text class="label">
-              <Trans>
-                Show developer information like IDs in context menus
-              </Trans>
-            </Text>
+        <div class={css({ overflow: "hidden" })}>
+          <Column gap="xl">
+            <Column>
+              <Checkbox
+                checked={state.settings.getValue("advanced:copy_id")}
+                onChange={(e) =>
+                  state.settings.setValue(
+                    "advanced:copy_id",
+                    e.currentTarget.checked,
+                  )
+                }
+              >
+                <Trans>Show IDs in context menus</Trans>
+              </Checkbox>
+              <Text class="label">
+                <Trans>
+                  Show developer information like IDs in context menus
+                </Trans>
+              </Text>
+            </Column>
           </Column>
-        </Column>
+        </div>
       </div>
       <CategoryButton.Group>
         <CategoryButton

@@ -184,4 +184,16 @@ export class Settings extends AbstractStore<"settings", TypeSettings> {
   getValue<T extends keyof TypeSettings>(key: T) {
     return this.get()[key] ?? DEFAULT_VALUES[key];
   }
+
+  /**
+   * Reset all advanced settings (except developer_mode) to their defaults
+   */
+  resetAdvanced() {
+    const defaults = this.default();
+    for (const key of Object.keys(defaults) as (keyof TypeSettings)[]) {
+      if (key.startsWith("advanced:") && key !== "advanced:developer_mode") {
+        this.set(key, defaults[key] as never);
+      }
+    }
+  }
 }
