@@ -1,11 +1,7 @@
 import { Trans } from "@lingui-solid/solid/macro";
 import { styled } from "styled-system/jsx";
 
-import {
-  CategoryButton,
-  Column,
-  iconSize,
-} from "@revolt/ui";
+import { CategoryButton, Column, iconSize } from "@revolt/ui";
 
 import MdGroups3 from "@material-design-icons/svg/filled/groups_3.svg?component-solid";
 import MdBugReport from "@material-design-icons/svg/outlined/bug_report.svg?component-solid";

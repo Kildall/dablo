@@ -5,11 +5,7 @@ import {
   AVAILABLE_EXPERIMENTS,
   EXPERIMENTS,
 } from "@revolt/state/stores/Experiments";
-import {
-  CategoryButton,
-  Checkbox,
-  Column,
-} from "@revolt/ui";
+import { CategoryButton, Checkbox, Column } from "@revolt/ui";
 
 /**
  * Advanced settings

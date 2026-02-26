@@ -101,6 +101,12 @@ pnpm package                                         # Bundle
 pnpm make                                            # Build distributables
 ```
 
+### Browser Testing
+
+```bash
+chromium-browser --remote-debugging-port=9222 --no-first-run --no-default-browser-check &>/dev/null &
+```
+
 ## Architecture
 
 ### Backend Service Architecture

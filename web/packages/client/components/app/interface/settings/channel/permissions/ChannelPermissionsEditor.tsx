@@ -10,7 +10,7 @@ import {
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
-import { Button, Checkbox, Row, Switch as UISwitch, Text } from "@revolt/ui";
+import { Button, Checkbox, Row, Text, Switch as UISwitch } from "@revolt/ui";
 
 type Props =
   | { type: "server_default"; context: Server }

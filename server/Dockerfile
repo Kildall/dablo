@@ -67,8 +67,11 @@ ENV PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/us
 
 # Cook dependencies (cached unless Cargo.toml/Cargo.lock change)
 COPY --from=planner /home/rust/src/recipe.json recipe.json
+ARG CARGO_BUILD_JOBS
+
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
     --mount=type=cache,target=/usr/local/cargo/git,id=cargo-git-${TARGETARCH} \
+    if [ -z "${CARGO_BUILD_JOBS}" ]; then unset CARGO_BUILD_JOBS; fi && \
     BUILD_TARGET=$(cat /tmp/build_target) && \
     if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
       LINKER_NAME=$(cat /tmp/linker_name) && \
@@ -80,6 +83,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARG
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
     --mount=type=cache,target=/usr/local/cargo/git,id=cargo-git-${TARGETARCH} \
+    if [ -z "${CARGO_BUILD_JOBS}" ]; then unset CARGO_BUILD_JOBS; fi && \
     BUILD_TARGET=$(cat /tmp/build_target) && \
     if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
       LINKER_NAME=$(cat /tmp/linker_name) && \
@@ -94,6 +98,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARG
 FROM debian:12 AS debian
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS api
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-delta ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 EXPOSE 14702
@@ -102,6 +107,7 @@ USER nonroot
 CMD ["./revolt-delta"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS events
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-bonfire ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 EXPOSE 14703
@@ -109,6 +115,7 @@ USER nonroot
 CMD ["./revolt-bonfire"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS autumn
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-autumn ./
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffmpeg /usr/local/bin/
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffprobe /usr/local/bin/
@@ -118,6 +125,7 @@ USER nonroot
 CMD ["./revolt-autumn"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS january
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-january ./
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffmpeg /usr/local/bin/
 COPY --from=mwader/static-ffmpeg:7.0.2 /ffprobe /usr/local/bin/
@@ -127,23 +135,27 @@ USER nonroot
 CMD ["./revolt-january"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS gifbox
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-gifbox ./
 EXPOSE 14706
 USER nonroot
 CMD ["./revolt-gifbox"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS crond
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-crond ./
 USER nonroot
 CMD ["./revolt-crond"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS pushd
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-pushd ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 USER nonroot
 CMD ["./revolt-pushd"]
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS voice-ingress
+LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-voice-ingress ./
 COPY --from=debian /usr/bin/uname /usr/bin/uname
 USER nonroot

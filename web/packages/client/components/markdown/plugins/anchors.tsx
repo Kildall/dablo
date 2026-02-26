@@ -73,12 +73,7 @@ export function RenderAnchor(
     }
 
     // Determine whether it's in our scope
-    if (
-      [
-        location.origin,
-        "https://stoat.chat",
-      ].includes(url.origin)
-    ) {
+    if ([location.origin, "https://stoat.chat"].includes(url.origin)) {
       const client = useClient();
       const params = paramsFromPathname(url.pathname);
 

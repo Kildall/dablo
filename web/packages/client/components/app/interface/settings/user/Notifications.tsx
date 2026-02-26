@@ -1,10 +1,6 @@
 import { Trans } from "@lingui-solid/solid/macro";
 
-import {
-  CategoryButton,
-  Checkbox,
-  iconSize,
-} from "@revolt/ui";
+import { CategoryButton, Checkbox, iconSize } from "@revolt/ui";
 
 import MdNotifications from "@material-design-icons/svg/outlined/notifications.svg?component-solid";
 import MdSpeaker from "@material-design-icons/svg/outlined/speaker.svg?component-solid";

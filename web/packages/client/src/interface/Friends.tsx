@@ -422,7 +422,9 @@ function Entry(
               onPress={() => {
                 local.user
                   .openDM()
-                  .then((channel: Channel) => navigate(`/channel/${channel.id}`))
+                  .then((channel: Channel) =>
+                    navigate(`/channel/${channel.id}`),
+                  )
                   .catch(() => showToast(t`Failed to open DM`, "error"));
               }}
             >
@@ -434,7 +436,9 @@ function Entry(
               onPress={() => {
                 local.user
                   .openDM()
-                  .then((channel: Channel) => navigate(`/channel/${channel.id}`))
+                  .then((channel: Channel) =>
+                    navigate(`/channel/${channel.id}`),
+                  )
                   .catch(() => showToast(t`Failed to open DM`, "error"));
               }}
             >

@@ -28,6 +28,9 @@ out/
 # Claude Code
 .claude/
 
+# GSD Planning
+.planning/
+
 # Specs
 *-spec.md
 *-spec-sprint-plan.md

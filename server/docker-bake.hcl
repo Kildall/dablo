@@ -14,6 +14,10 @@ variable "PLATFORM" {
   default = "linux/arm64"
 }
 
+variable "CARGO_BUILD_JOBS" {
+  default = ""
+}
+
 group "default" {
   targets = ["api", "events", "autumn", "january", "gifbox", "crond", "pushd", "voice-ingress"]
 }
@@ -22,6 +26,9 @@ target "_common" {
   context    = "./server"
   dockerfile = "Dockerfile"
   platforms  = [PLATFORM]
+  args = {
+    CARGO_BUILD_JOBS = CARGO_BUILD_JOBS
+  }
 }
 
 target "api" {

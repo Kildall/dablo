@@ -54,9 +54,7 @@ export function DraftMessage(props: Props) {
       sendStatus={props.draft.status === "sending" ? "sending" : "failed"}
       username={
         <span class={typography({ class: "label", size: "large" })}>
-          <ColouredText colour={undefined}>
-            {userInfo().username}
-          </ColouredText>
+          <ColouredText colour={undefined}>{userInfo().username}</ColouredText>
         </span>
       }
       header={
