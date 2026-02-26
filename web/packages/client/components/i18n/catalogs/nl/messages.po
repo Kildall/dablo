@@ -956,7 +956,7 @@ msgstr ""
 msgid "Create and edit webhooks"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:44
+#: components/app/interface/settings/user/DeveloperOptions.tsx:67
 msgid "Create and manage bots"
 msgstr ""
 
@@ -1160,9 +1160,13 @@ msgstr ""
 msgid "Developer Documentation"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:33
-msgid "Developer options"
+#: components/app/interface/settings/user/DeveloperOptions.tsx:38
+msgid "Developer Mode"
 msgstr ""
+
+#: components/app/interface/settings/user/DeveloperOptions.tsx:33
+#~ msgid "Developer options"
+#~ msgstr ""
 
 #: components/app/interface/settings/UserSettings.tsx:248
 #: components/app/interface/settings/UserSettings.tsx:253
@@ -1310,6 +1314,10 @@ msgstr ""
 msgid "Emojis"
 msgstr "Emoji's"
 
+#: components/app/interface/settings/user/DeveloperOptions.tsx:41
+msgid "Enable advanced developer features"
+msgstr ""
+
 #: components/app/interface/settings/user/Account.tsx:237
 msgid "Enable Authenticator"
 msgstr ""
@@ -1438,7 +1446,7 @@ msgid "Failed to verify!"
 msgstr "Verificatie mislukt!"
 
 #: components/app/interface/settings/user/Feedback.tsx:70
-#: components/app/interface/settings/user/DeveloperOptions.tsx:54
+#: components/app/interface/settings/user/DeveloperOptions.tsx:77
 msgid "Feedback"
 msgstr "Feedback"
 
@@ -2129,7 +2137,7 @@ msgstr "Gemeenschappelijke groepen"
 msgid "My Account"
 msgstr "Mijn Account"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:46
+#: components/app/interface/settings/user/DeveloperOptions.tsx:69
 msgid "My Bots"
 msgstr "Mijn bots"
 
@@ -2527,7 +2535,7 @@ msgstr "Reageren op"
 msgid "Report"
 msgstr "Rapporteer"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:52
+#: components/app/interface/settings/user/DeveloperOptions.tsx:75
 msgid "Report bugs and suggest features"
 msgstr ""
 
@@ -2839,8 +2847,12 @@ msgstr ""
 msgid "Show corrections and suggestions as you type."
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:36
+#: components/app/interface/settings/user/DeveloperOptions.tsx:58
 msgid "Show developer information like IDs in context menus"
+msgstr ""
+
+#: components/app/interface/settings/user/DeveloperOptions.tsx:55
+msgid "Show IDs in context menus"
 msgstr ""
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:148
@@ -2903,7 +2915,7 @@ msgstr "Geluiden"
 msgid "Source"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:63
+#: components/app/interface/settings/user/DeveloperOptions.tsx:86
 msgid "Source Code"
 msgstr "Broncode"
 
@@ -3382,7 +3394,7 @@ msgstr ""
 msgid "View Recovery Codes"
 msgstr "Backupcodes bekijken"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:61
+#: components/app/interface/settings/user/DeveloperOptions.tsx:84
 msgid "View the source code on GitHub"
 msgstr ""
 

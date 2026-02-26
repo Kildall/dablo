@@ -956,7 +956,7 @@ msgstr "Create and edit server roles"
 msgid "Create and edit webhooks"
 msgstr "Create and edit webhooks"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:44
+#: components/app/interface/settings/user/DeveloperOptions.tsx:67
 msgid "Create and manage bots"
 msgstr "Create and manage bots"
 
@@ -1160,9 +1160,13 @@ msgstr "Desktop"
 msgid "Developer Documentation"
 msgstr "Developer Documentation"
 
+#: components/app/interface/settings/user/DeveloperOptions.tsx:38
+msgid "Developer Mode"
+msgstr "Developer Mode"
+
 #: components/app/interface/settings/user/DeveloperOptions.tsx:33
-msgid "Developer options"
-msgstr "Developer options"
+#~ msgid "Developer options"
+#~ msgstr "Developer options"
 
 #: components/app/interface/settings/UserSettings.tsx:248
 #: components/app/interface/settings/UserSettings.tsx:253
@@ -1310,6 +1314,10 @@ msgstr "Emoji Pack (affects your messages only)"
 msgid "Emojis"
 msgstr "Emojis"
 
+#: components/app/interface/settings/user/DeveloperOptions.tsx:41
+msgid "Enable advanced developer features"
+msgstr "Enable advanced developer features"
+
 #: components/app/interface/settings/user/Account.tsx:237
 msgid "Enable Authenticator"
 msgstr "Enable Authenticator"
@@ -1438,7 +1446,7 @@ msgid "Failed to verify!"
 msgstr "Failed to verify!"
 
 #: components/app/interface/settings/user/Feedback.tsx:70
-#: components/app/interface/settings/user/DeveloperOptions.tsx:54
+#: components/app/interface/settings/user/DeveloperOptions.tsx:77
 msgid "Feedback"
 msgstr "Feedback"
 
@@ -2129,7 +2137,7 @@ msgstr "Mutual Groups"
 msgid "My Account"
 msgstr "My Account"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:46
+#: components/app/interface/settings/user/DeveloperOptions.tsx:69
 msgid "My Bots"
 msgstr "My Bots"
 
@@ -2527,7 +2535,7 @@ msgstr "Replying to"
 msgid "Report"
 msgstr "Report"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:52
+#: components/app/interface/settings/user/DeveloperOptions.tsx:75
 msgid "Report bugs and suggest features"
 msgstr "Report bugs and suggest features"
 
@@ -2839,9 +2847,13 @@ msgstr "Share your screen"
 msgid "Show corrections and suggestions as you type."
 msgstr "Show corrections and suggestions as you type."
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:36
+#: components/app/interface/settings/user/DeveloperOptions.tsx:58
 msgid "Show developer information like IDs in context menus"
 msgstr "Show developer information like IDs in context menus"
+
+#: components/app/interface/settings/user/DeveloperOptions.tsx:55
+msgid "Show IDs in context menus"
+msgstr "Show IDs in context menus"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:148
 #~ msgid "Show messages"
@@ -2903,7 +2915,7 @@ msgstr "Sounds"
 msgid "Source"
 msgstr "Source"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:63
+#: components/app/interface/settings/user/DeveloperOptions.tsx:86
 msgid "Source Code"
 msgstr "Source Code"
 
@@ -3382,7 +3394,7 @@ msgstr "View pinned messages"
 msgid "View Recovery Codes"
 msgstr "View Recovery Codes"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:61
+#: components/app/interface/settings/user/DeveloperOptions.tsx:84
 msgid "View the source code on GitHub"
 msgstr "View the source code on GitHub"
 
