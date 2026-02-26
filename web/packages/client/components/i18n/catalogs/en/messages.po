@@ -764,6 +764,10 @@ msgstr "Close conversation with {0}?"
 msgid "Code"
 msgstr "Code"
 
+#: components/app/interface/settings/user/Advanced.tsx:24
+msgid "Compact mode"
+msgstr "Compact mode"
+
 #: components/app/interface/settings/user/Account.tsx:188
 msgid "Configure a way to get back into your account in case your 2FA is lost"
 msgstr "Configure a way to get back into your account in case your 2FA is lost"
@@ -1151,6 +1155,10 @@ msgstr "Desktop"
 #: components/app/interface/settings/user/bots/MyBots.tsx:71
 msgid "Developer Documentation"
 msgstr "Developer Documentation"
+
+#: components/app/interface/settings/user/Advanced.tsx:32
+msgid "Developer options"
+msgstr "Developer options"
 
 #: components/app/interface/settings/user/Account.tsx:305
 msgid "Disable Account"
@@ -2817,6 +2825,10 @@ msgstr "Share your screen"
 #: components/app/interface/settings/user/Native.tsx:90
 msgid "Show corrections and suggestions as you type."
 msgstr "Show corrections and suggestions as you type."
+
+#: components/app/interface/settings/user/Advanced.tsx:35
+msgid "Show developer information like IDs in context menus"
+msgstr "Show developer information like IDs in context menus"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:148
 #~ msgid "Show messages"

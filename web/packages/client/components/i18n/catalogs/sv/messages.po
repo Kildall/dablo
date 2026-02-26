@@ -764,6 +764,10 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
+#: components/app/interface/settings/user/Advanced.tsx:24
+msgid "Compact mode"
+msgstr ""
+
 #: components/app/interface/settings/user/Account.tsx:188
 msgid "Configure a way to get back into your account in case your 2FA is lost"
 msgstr ""
@@ -1150,6 +1154,10 @@ msgstr ""
 
 #: components/app/interface/settings/user/bots/MyBots.tsx:71
 msgid "Developer Documentation"
+msgstr ""
+
+#: components/app/interface/settings/user/Advanced.tsx:32
+msgid "Developer options"
 msgstr ""
 
 #: components/app/interface/settings/user/Account.tsx:305
@@ -2816,6 +2824,10 @@ msgstr ""
 
 #: components/app/interface/settings/user/Native.tsx:90
 msgid "Show corrections and suggestions as you type."
+msgstr ""
+
+#: components/app/interface/settings/user/Advanced.tsx:35
+msgid "Show developer information like IDs in context menus"
 msgstr ""
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx:148
