@@ -9,22 +9,36 @@ on:
       - "config/**"
   workflow_dispatch:
 
+concurrency:
+  group: docker-server-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
 
 env:
   REGISTRY: ghcr.io
+  REGISTRY_PREFIX: kildall
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            suffix: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            suffix: arm64
+
+    runs-on: ${{ matrix.runner }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -39,24 +53,26 @@ jobs:
       - name: Generate bake tag overrides
         run: |
           SHA="${{ github.sha }}"
-          REG="${{ env.REGISTRY }}/kildall"
+          REG="${{ env.REGISTRY }}/${{ env.REGISTRY_PREFIX }}"
+          SUFFIX="${{ matrix.suffix }}"
           jq -n \
             --arg reg "$REG" \
             --arg sha "$SHA" \
+            --arg suffix "$SUFFIX" \
             '{
               target: {
-                api:              { tags: ["\($reg)/dablo-api:latest",           "\($reg)/dablo-api:sha-\($sha)"] },
-                events:           { tags: ["\($reg)/dablo-events:latest",        "\($reg)/dablo-events:sha-\($sha)"] },
-                autumn:           { tags: ["\($reg)/dablo-autumn:latest",        "\($reg)/dablo-autumn:sha-\($sha)"] },
-                january:          { tags: ["\($reg)/dablo-january:latest",       "\($reg)/dablo-january:sha-\($sha)"] },
-                gifbox:           { tags: ["\($reg)/dablo-gifbox:latest",        "\($reg)/dablo-gifbox:sha-\($sha)"] },
-                crond:            { tags: ["\($reg)/dablo-crond:latest",         "\($reg)/dablo-crond:sha-\($sha)"] },
-                pushd:            { tags: ["\($reg)/dablo-pushd:latest",         "\($reg)/dablo-pushd:sha-\($sha)"] },
-                "voice-ingress":  { tags: ["\($reg)/dablo-voice-ingress:latest", "\($reg)/dablo-voice-ingress:sha-\($sha)"] }
+                api:              { tags: ["\($reg)/dablo-api:sha-\($sha)-\($suffix)"] },
+                events:           { tags: ["\($reg)/dablo-events:sha-\($sha)-\($suffix)"] },
+                autumn:           { tags: ["\($reg)/dablo-autumn:sha-\($sha)-\($suffix)"] },
+                january:          { tags: ["\($reg)/dablo-january:sha-\($sha)-\($suffix)"] },
+                gifbox:           { tags: ["\($reg)/dablo-gifbox:sha-\($sha)-\($suffix)"] },
+                crond:            { tags: ["\($reg)/dablo-crond:sha-\($sha)-\($suffix)"] },
+                pushd:            { tags: ["\($reg)/dablo-pushd:sha-\($sha)-\($suffix)"] },
+                "voice-ingress":  { tags: ["\($reg)/dablo-voice-ingress:sha-\($sha)-\($suffix)"] }
               }
             }' > ci-tags.json
 
-      - name: Build and push
+      - name: Build and push (${{ matrix.suffix }})
         uses: docker/bake-action@v6
         with:
           source: .
@@ -66,6 +82,49 @@ jobs:
             ci-tags.json
           push: true
           set: |
-            *.platform=linux/amd64,linux/arm64
-            *.cache-from=type=gha
-            *.cache-to=type=gha,mode=max
+            *.platform=${{ matrix.platform }}
+            *.cache-from=type=gha,scope=server-${{ matrix.suffix }}
+            *.cache-to=type=gha,mode=max,scope=server-${{ matrix.suffix }}
+            *.args.CARGO_BUILD_JOBS=2
+
+  merge:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push manifest lists
+        env:
+          REG: ${{ env.REGISTRY }}/${{ env.REGISTRY_PREFIX }}
+          SHA: ${{ github.sha }}
+        run: |
+          IMAGES=(api events autumn january gifbox crond pushd voice-ingress)
+          for img in "${IMAGES[@]}"; do
+            echo "::group::Creating manifest for dablo-${img}"
+            docker buildx imagetools create \
+              -t "${REG}/dablo-${img}:latest" \
+              -t "${REG}/dablo-${img}:sha-${SHA}" \
+              "${REG}/dablo-${img}:sha-${SHA}-amd64" \
+              "${REG}/dablo-${img}:sha-${SHA}-arm64"
+            echo "::endgroup::"
+          done
+
+      - name: Verify manifest lists
+        env:
+          REG: ${{ env.REGISTRY }}/${{ env.REGISTRY_PREFIX }}
+          SHA: ${{ github.sha }}
+        run: |
+          IMAGES=(api events autumn january gifbox crond pushd voice-ingress)
+          for img in "${IMAGES[@]}"; do
+            echo "=== dablo-${img} ==="
+            docker buildx imagetools inspect "${REG}/dablo-${img}:sha-${SHA}"
+          done
