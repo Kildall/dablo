@@ -1,15 +1,17 @@
 import { Trans } from "@lingui-solid/solid/macro";
+import { css } from "styled-system/css";
+import { styled } from "styled-system/jsx";
 
 import { useState } from "@revolt/state";
 import {
   CategoryButton,
   Checkbox,
   Column,
+  Row,
   Text,
   Toggle,
   iconSize,
 } from "@revolt/ui";
-import { styled } from "styled-system/jsx";
 
 import MdMemory from "@material-design-icons/svg/outlined/memory.svg?component-solid";
 import MdRateReview from "@material-design-icons/svg/outlined/rate_review.svg?component-solid";
@@ -32,7 +34,15 @@ export default function DeveloperOptionsSettings() {
   const devMode = () => state.settings.getValue("advanced:developer_mode");
   return (
     <Column gap="xl">
-      <Column>
+      <Row align>
+        <Column grow>
+          <Text class="title" size="small">
+            <Trans>Developer Mode</Trans>
+          </Text>
+          <Text class="label">
+            <Trans>Enable advanced developer features</Trans>
+          </Text>
+        </Column>
         <Toggle
           checked={devMode()}
           onChange={(e) =>
@@ -41,27 +51,37 @@ export default function DeveloperOptionsSettings() {
               e.currentTarget.checked,
             )
           }
-        >
-          <Trans>Developer Mode</Trans>
-        </Toggle>
-        <Text class="label">
-          <Trans>Enable advanced developer features</Trans>
-        </Text>
-      </Column>
-      <Column>
-        <Checkbox
-          disabled={!devMode()}
-          checked={state.settings.getValue("advanced:copy_id")}
-          onChange={(e) =>
-            state.settings.setValue("advanced:copy_id", e.currentTarget.checked)
-          }
-        >
-          <Trans>Show IDs in context menus</Trans>
-        </Checkbox>
-        <Text class="label">
-          <Trans>Show developer information like IDs in context menus</Trans>
-        </Text>
-      </Column>
+        />
+      </Row>
+      <div
+        class={css({
+          opacity: devMode() ? 1 : 0.5,
+          pointerEvents: devMode() ? "auto" : "none",
+          transition: "opacity 0.2s",
+        })}
+      >
+        <Column gap="xl">
+          <Column>
+            <Checkbox
+              disabled={!devMode()}
+              checked={state.settings.getValue("advanced:copy_id")}
+              onChange={(e) =>
+                state.settings.setValue(
+                  "advanced:copy_id",
+                  e.currentTarget.checked,
+                )
+              }
+            >
+              <Trans>Show IDs in context menus</Trans>
+            </Checkbox>
+            <Text class="label">
+              <Trans>
+                Show developer information like IDs in context menus
+              </Trans>
+            </Text>
+          </Column>
+        </Column>
+      </div>
       <CategoryButton.Group>
         <CategoryButton
           action="chevron"

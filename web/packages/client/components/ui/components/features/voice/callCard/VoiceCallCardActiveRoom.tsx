@@ -655,7 +655,10 @@ function ScreenShareAudioControls(props: {
           step={0.01}
           value={state.voice.getScreenShareVolume(props.userId)}
           onInput={(e) => {
-            state.voice.setScreenShareVolume(props.userId, e.currentTarget.value);
+            state.voice.setScreenShareVolume(
+              props.userId,
+              e.currentTarget.value,
+            );
           }}
           labelFormatter={(label) => Math.round(label * 100) + "%"}
         />
