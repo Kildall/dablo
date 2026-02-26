@@ -28,7 +28,7 @@ import pkg from "../../../../../../package.json";
 import { SettingsConfiguration } from ".";
 import RegistrationInvites from "./admin/RegistrationInvites";
 import { MyAccount } from "./user/Account";
-import AdvancedSettings from "./user/Advanced";
+import DeveloperOptionsSettings from "./user/DeveloperOptions";
 import { Feedback } from "./user/Feedback";
 import { LanguageSettings } from "./user/Language";
 import Native from "./user/Native";
@@ -77,7 +77,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
       case "appearance":
         return <AppearanceMenu />;
       case "advanced":
-        return <AdvancedSettings />;
+        return <DeveloperOptionsSettings />;
       case "profile":
         return <EditProfile />;
       case "sessions":
@@ -173,26 +173,6 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           ],
         },
         {
-          title: "Stoat",
-          entries: [
-            {
-              id: "bots",
-              icon: <MdSmartToy {...iconSize(20)} />,
-              title: <Trans>My Bots</Trans>,
-            },
-            {
-              id: "feedback",
-              icon: <MdRateReview {...iconSize(20)} />,
-              title: <Trans>Feedback</Trans>,
-            },
-            // {
-            //   href: "https://wiki.revolt.chat/notes/project/financial-support/",
-            //   icon: <MdLocalCafe {...iconSize(20)} />,
-            //   title: <Trans>Donate</Trans>,
-            // },
-          ],
-        },
-        {
           title: <Trans>Subscriptions</Trans>,
           hidden: import.meta.env.PROD,
           entries: [
@@ -268,6 +248,31 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           ],
         },
         {
+          title: <Trans>Developer Options</Trans>,
+          entries: [
+            {
+              id: "advanced",
+              icon: <MdScience {...iconSize(20)} />,
+              title: <Trans>Developer Options</Trans>,
+            },
+            {
+              id: "bots",
+              icon: <MdSmartToy {...iconSize(20)} />,
+              title: <Trans>My Bots</Trans>,
+            },
+            {
+              id: "feedback",
+              icon: <MdRateReview {...iconSize(20)} />,
+              title: <Trans>Feedback</Trans>,
+            },
+            {
+              href: "https://github.com/stoatchat",
+              icon: <MdMemory {...iconSize(20)} />,
+              title: <Trans>Source Code</Trans>,
+            },
+          ],
+        },
+        {
           hidden: !client().user!.privileged,
           title: <Trans>Instance Admin</Trans>,
           entries: [
@@ -280,22 +285,6 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         },
         {
           entries: [
-            // {
-            //   onClick: () =>
-            //     getController("modal").push({ type: "changelog", posts: [] }),
-            //   icon: <MdFormatListBulleted {...iconSize(20)} />,
-            //   title: t("app.special.modals.changelogs.title"),
-            // },
-            {
-              href: "https://github.com/revoltchat",
-              icon: <MdMemory {...iconSize(20)} />,
-              title: <Trans>Source Code</Trans>,
-            },
-            {
-              id: "advanced",
-              icon: <MdScience {...iconSize(20)} />,
-              title: <Trans>Advanced</Trans>,
-            },
             {
               id: "logout",
               icon: (
