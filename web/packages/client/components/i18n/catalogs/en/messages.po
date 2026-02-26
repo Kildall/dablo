@@ -418,7 +418,7 @@ msgstr "An internal error occurred. ({0})"
 msgid "An invite code is required to create an account."
 msgstr "An invite code is required to create an account."
 
-#: components/app/interface/settings/UserSettings.tsx:201
+#: components/app/interface/settings/UserSettings.tsx:186
 #: components/app/interface/settings/user/Sync.tsx:27
 msgid "Appearance"
 msgstr "Appearance"
@@ -719,7 +719,7 @@ msgstr "Click to show full description"
 msgid "Click to show spoiler"
 msgstr "Click to show spoiler"
 
-#: components/app/interface/settings/UserSettings.tsx:184
+#: components/app/interface/settings/UserSettings.tsx:169
 msgid "Client Settings"
 msgstr "Client Settings"
 
@@ -956,7 +956,7 @@ msgstr "Create and edit server roles"
 msgid "Create and edit webhooks"
 msgstr "Create and edit webhooks"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:70
+#: components/app/interface/settings/user/DeveloperOptions.tsx:93
 msgid "Create and manage bots"
 msgstr "Create and manage bots"
 
@@ -1152,7 +1152,7 @@ msgstr "Delete Server"
 msgid "Description provided by {0}"
 msgstr "Description provided by {0}"
 
-#: components/app/interface/settings/UserSettings.tsx:238
+#: components/app/interface/settings/UserSettings.tsx:223
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -1160,7 +1160,7 @@ msgstr "Desktop"
 msgid "Developer Documentation"
 msgstr "Developer Documentation"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:45
+#: components/app/interface/settings/user/DeveloperOptions.tsx:40
 msgid "Developer Mode"
 msgstr "Developer Mode"
 
@@ -1168,8 +1168,8 @@ msgstr "Developer Mode"
 #~ msgid "Developer options"
 #~ msgstr "Developer options"
 
-#: components/app/interface/settings/UserSettings.tsx:248
-#: components/app/interface/settings/UserSettings.tsx:253
+#: components/app/interface/settings/UserSettings.tsx:233
+#: components/app/interface/settings/UserSettings.tsx:238
 msgid "Developer Options"
 msgstr "Developer Options"
 
@@ -1314,7 +1314,7 @@ msgstr "Emoji Pack (affects your messages only)"
 msgid "Emojis"
 msgstr "Emojis"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:48
+#: components/app/interface/settings/user/DeveloperOptions.tsx:43
 msgid "Enable advanced developer features"
 msgstr "Enable advanced developer features"
 
@@ -1446,7 +1446,7 @@ msgid "Failed to verify!"
 msgstr "Failed to verify!"
 
 #: components/app/interface/settings/user/Feedback.tsx:70
-#: components/app/interface/settings/user/DeveloperOptions.tsx:80
+#: components/app/interface/settings/user/DeveloperOptions.tsx:103
 msgid "Feedback"
 msgstr "Feedback"
 
@@ -1680,7 +1680,7 @@ msgstr "Image by @fakurian"
 msgid "Impersonation"
 msgstr "Impersonation"
 
-#: components/app/interface/settings/UserSettings.tsx:259
+#: components/app/interface/settings/UserSettings.tsx:244
 msgid "Instance Admin"
 msgstr "Instance Admin"
 
@@ -1712,7 +1712,7 @@ msgstr "Invite Bot"
 msgid "Invite Code"
 msgstr "Invite Code"
 
-#: components/app/interface/settings/UserSettings.tsx:264
+#: components/app/interface/settings/UserSettings.tsx:249
 msgid "Invite Codes"
 msgstr "Invite Codes"
 
@@ -1817,7 +1817,7 @@ msgstr "Kick Member"
 msgid "Kick Members"
 msgstr "Kick Members"
 
-#: components/app/interface/settings/UserSettings.tsx:227
+#: components/app/interface/settings/UserSettings.tsx:212
 #: components/app/interface/settings/user/Sync.tsx:45
 msgid "Language"
 msgstr "Language"
@@ -1891,7 +1891,7 @@ msgstr "Loading sources..."
 msgid "Log In"
 msgstr "Log In"
 
-#: components/app/interface/settings/UserSettings.tsx:277
+#: components/app/interface/settings/UserSettings.tsx:262
 #: components/app/interface/settings/user/Sessions.tsx:166
 msgid "Log Out"
 msgstr "Log Out"
@@ -2137,7 +2137,7 @@ msgstr "Mutual Groups"
 msgid "My Account"
 msgstr "My Account"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:72
+#: components/app/interface/settings/user/DeveloperOptions.tsx:95
 msgid "My Bots"
 msgstr "My Bots"
 
@@ -2393,7 +2393,7 @@ msgstr "Privacy Policy"
 msgid "Private Channel"
 msgstr "Private Channel"
 
-#: components/app/interface/settings/UserSettings.tsx:163
+#: components/app/interface/settings/UserSettings.tsx:159
 msgid "Profile"
 msgstr "Profile"
 
@@ -2535,7 +2535,7 @@ msgstr "Replying to"
 msgid "Report"
 msgstr "Report"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:78
+#: components/app/interface/settings/user/DeveloperOptions.tsx:101
 msgid "Report bugs and suggest features"
 msgstr "Report bugs and suggest features"
 
@@ -2800,7 +2800,7 @@ msgstr "Server Name"
 msgid "Server Roles"
 msgstr "Server Roles"
 
-#: components/app/interface/settings/UserSettings.tsx:168
+#: components/app/interface/settings/UserSettings.tsx:164
 msgid "Sessions"
 msgstr "Sessions"
 
@@ -2847,11 +2847,11 @@ msgstr "Share your screen"
 msgid "Show corrections and suggestions as you type."
 msgstr "Show corrections and suggestions as you type."
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:62
+#: components/app/interface/settings/user/DeveloperOptions.tsx:80
 msgid "Show developer information like IDs in context menus"
 msgstr "Show developer information like IDs in context menus"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:59
+#: components/app/interface/settings/user/DeveloperOptions.tsx:77
 msgid "Show IDs in context menus"
 msgstr "Show IDs in context menus"
 
@@ -2915,7 +2915,7 @@ msgstr "Sounds"
 msgid "Source"
 msgstr "Source"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:89
+#: components/app/interface/settings/user/DeveloperOptions.tsx:112
 msgid "Source Code"
 msgstr "Source Code"
 
@@ -2997,8 +2997,8 @@ msgid "Submit to Discover"
 msgstr "Submit to Discover"
 
 #: components/app/interface/settings/UserSettings.tsx:173
-msgid "Subscriptions"
-msgstr "Subscriptions"
+#~ msgid "Subscriptions"
+#~ msgstr "Subscriptions"
 
 #: components/app/interface/settings/user/Feedback.tsx:54
 msgid "Suggest new Stoat features on GitHub discussions."
@@ -3307,7 +3307,7 @@ msgstr "User Management"
 msgid "User not found"
 msgstr "User not found"
 
-#: components/app/interface/settings/UserSettings.tsx:152
+#: components/app/interface/settings/UserSettings.tsx:148
 msgid "User Settings"
 msgstr "User Settings"
 
@@ -3361,7 +3361,7 @@ msgstr "Verified"
 msgid "Verifying your account…"
 msgstr "Verifying your account…"
 
-#: components/app/interface/settings/UserSettings.tsx:124
+#: components/app/interface/settings/UserSettings.tsx:120
 #: components/app/interface/settings/user/Native.tsx:116
 msgid "Version:"
 msgstr "Version:"
@@ -3394,7 +3394,7 @@ msgstr "View pinned messages"
 msgid "View Recovery Codes"
 msgstr "View Recovery Codes"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:87
+#: components/app/interface/settings/user/DeveloperOptions.tsx:110
 msgid "View the source code on GitHub"
 msgstr "View the source code on GitHub"
 
@@ -3402,7 +3402,7 @@ msgstr "View the source code on GitHub"
 msgid "Viewing older messages"
 msgstr "Viewing older messages"
 
-#: components/app/interface/settings/UserSettings.tsx:196
+#: components/app/interface/settings/UserSettings.tsx:181
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:330
 msgid "Voice"
 msgstr "Voice"

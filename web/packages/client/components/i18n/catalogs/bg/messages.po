@@ -418,7 +418,7 @@ msgstr ""
 msgid "An invite code is required to create an account."
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:201
+#: components/app/interface/settings/UserSettings.tsx:186
 #: components/app/interface/settings/user/Sync.tsx:27
 msgid "Appearance"
 msgstr "Външен вид"
@@ -719,7 +719,7 @@ msgstr ""
 msgid "Click to show spoiler"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:184
+#: components/app/interface/settings/UserSettings.tsx:169
 msgid "Client Settings"
 msgstr "Настройки на приложението"
 
@@ -956,7 +956,7 @@ msgstr ""
 msgid "Create and edit webhooks"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:70
+#: components/app/interface/settings/user/DeveloperOptions.tsx:93
 msgid "Create and manage bots"
 msgstr ""
 
@@ -1152,7 +1152,7 @@ msgstr ""
 msgid "Description provided by {0}"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:238
+#: components/app/interface/settings/UserSettings.tsx:223
 msgid "Desktop"
 msgstr ""
 
@@ -1160,7 +1160,7 @@ msgstr ""
 msgid "Developer Documentation"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:45
+#: components/app/interface/settings/user/DeveloperOptions.tsx:40
 msgid "Developer Mode"
 msgstr ""
 
@@ -1168,8 +1168,8 @@ msgstr ""
 #~ msgid "Developer options"
 #~ msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:248
-#: components/app/interface/settings/UserSettings.tsx:253
+#: components/app/interface/settings/UserSettings.tsx:233
+#: components/app/interface/settings/UserSettings.tsx:238
 msgid "Developer Options"
 msgstr ""
 
@@ -1314,7 +1314,7 @@ msgstr ""
 msgid "Emojis"
 msgstr "Емоджита"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:48
+#: components/app/interface/settings/user/DeveloperOptions.tsx:43
 msgid "Enable advanced developer features"
 msgstr ""
 
@@ -1446,7 +1446,7 @@ msgid "Failed to verify!"
 msgstr "Неуспешна проверка!"
 
 #: components/app/interface/settings/user/Feedback.tsx:70
-#: components/app/interface/settings/user/DeveloperOptions.tsx:80
+#: components/app/interface/settings/user/DeveloperOptions.tsx:103
 msgid "Feedback"
 msgstr "Обратна връзка"
 
@@ -1680,7 +1680,7 @@ msgstr ""
 msgid "Impersonation"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:259
+#: components/app/interface/settings/UserSettings.tsx:244
 msgid "Instance Admin"
 msgstr ""
 
@@ -1712,7 +1712,7 @@ msgstr ""
 msgid "Invite Code"
 msgstr "Код за покана"
 
-#: components/app/interface/settings/UserSettings.tsx:264
+#: components/app/interface/settings/UserSettings.tsx:249
 msgid "Invite Codes"
 msgstr ""
 
@@ -1817,7 +1817,7 @@ msgstr ""
 msgid "Kick Members"
 msgstr "Изгонване на потребители"
 
-#: components/app/interface/settings/UserSettings.tsx:227
+#: components/app/interface/settings/UserSettings.tsx:212
 #: components/app/interface/settings/user/Sync.tsx:45
 msgid "Language"
 msgstr "Език"
@@ -1891,7 +1891,7 @@ msgstr ""
 msgid "Log In"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:277
+#: components/app/interface/settings/UserSettings.tsx:262
 #: components/app/interface/settings/user/Sessions.tsx:166
 msgid "Log Out"
 msgstr "Отпишете се"
@@ -2137,7 +2137,7 @@ msgstr "Взаимни групи"
 msgid "My Account"
 msgstr "Моят акаунт"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:72
+#: components/app/interface/settings/user/DeveloperOptions.tsx:95
 msgid "My Bots"
 msgstr "Моите ботове"
 
@@ -2393,7 +2393,7 @@ msgstr "Декларация за поверителност"
 msgid "Private Channel"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:163
+#: components/app/interface/settings/UserSettings.tsx:159
 msgid "Profile"
 msgstr "Профил"
 
@@ -2535,7 +2535,7 @@ msgstr "Отговаряйки на"
 msgid "Report"
 msgstr "Докладване"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:78
+#: components/app/interface/settings/user/DeveloperOptions.tsx:101
 msgid "Report bugs and suggest features"
 msgstr ""
 
@@ -2800,7 +2800,7 @@ msgstr "Име на сървъра"
 msgid "Server Roles"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:168
+#: components/app/interface/settings/UserSettings.tsx:164
 msgid "Sessions"
 msgstr "Сесии"
 
@@ -2847,11 +2847,11 @@ msgstr ""
 msgid "Show corrections and suggestions as you type."
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:62
+#: components/app/interface/settings/user/DeveloperOptions.tsx:80
 msgid "Show developer information like IDs in context menus"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:59
+#: components/app/interface/settings/user/DeveloperOptions.tsx:77
 msgid "Show IDs in context menus"
 msgstr ""
 
@@ -2915,7 +2915,7 @@ msgstr "Звуци"
 msgid "Source"
 msgstr ""
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:89
+#: components/app/interface/settings/user/DeveloperOptions.tsx:112
 msgid "Source Code"
 msgstr "Изходен код"
 
@@ -2997,8 +2997,8 @@ msgid "Submit to Discover"
 msgstr ""
 
 #: components/app/interface/settings/UserSettings.tsx:173
-msgid "Subscriptions"
-msgstr ""
+#~ msgid "Subscriptions"
+#~ msgstr ""
 
 #: components/app/interface/settings/user/Feedback.tsx:54
 msgid "Suggest new Stoat features on GitHub discussions."
@@ -3307,7 +3307,7 @@ msgstr "Членове"
 msgid "User not found"
 msgstr ""
 
-#: components/app/interface/settings/UserSettings.tsx:152
+#: components/app/interface/settings/UserSettings.tsx:148
 msgid "User Settings"
 msgstr "Потребителски настройки"
 
@@ -3361,7 +3361,7 @@ msgstr ""
 msgid "Verifying your account…"
 msgstr "Потвърдете вашият акаунт…"
 
-#: components/app/interface/settings/UserSettings.tsx:124
+#: components/app/interface/settings/UserSettings.tsx:120
 #: components/app/interface/settings/user/Native.tsx:116
 msgid "Version:"
 msgstr ""
@@ -3394,7 +3394,7 @@ msgstr ""
 msgid "View Recovery Codes"
 msgstr "Вижте кодовете за възстановяване"
 
-#: components/app/interface/settings/user/DeveloperOptions.tsx:87
+#: components/app/interface/settings/user/DeveloperOptions.tsx:110
 msgid "View the source code on GitHub"
 msgstr ""
 
@@ -3402,7 +3402,7 @@ msgstr ""
 msgid "Viewing older messages"
 msgstr "Преглед на по-стари съобщения"
 
-#: components/app/interface/settings/UserSettings.tsx:196
+#: components/app/interface/settings/UserSettings.tsx:181
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx:330
 msgid "Voice"
 msgstr ""
