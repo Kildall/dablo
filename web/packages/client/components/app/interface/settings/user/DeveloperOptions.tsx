@@ -1,8 +1,14 @@
 import { Trans } from "@lingui-solid/solid/macro";
-import { Show } from "solid-js";
 
 import { useState } from "@revolt/state";
-import { CategoryButton, Checkbox, Column, Text, iconSize } from "@revolt/ui";
+import {
+  CategoryButton,
+  Checkbox,
+  Column,
+  Text,
+  Toggle,
+  iconSize,
+} from "@revolt/ui";
 import { styled } from "styled-system/jsx";
 
 import MdMemory from "@material-design-icons/svg/outlined/memory.svg?component-solid";
@@ -23,11 +29,12 @@ const Link = styled("a", {
 export default function DeveloperOptionsSettings() {
   const state = useState();
   const { navigate } = useSettingsNavigation();
+  const devMode = () => state.settings.getValue("advanced:developer_mode");
   return (
     <Column gap="xl">
       <Column>
-        <Checkbox
-          checked={state.settings.getValue("advanced:developer_mode")}
+        <Toggle
+          checked={devMode()}
           onChange={(e) =>
             state.settings.setValue(
               "advanced:developer_mode",
@@ -36,29 +43,25 @@ export default function DeveloperOptionsSettings() {
           }
         >
           <Trans>Developer Mode</Trans>
-        </Checkbox>
+        </Toggle>
         <Text class="label">
           <Trans>Enable advanced developer features</Trans>
         </Text>
       </Column>
-      <Show when={state.settings.getValue("advanced:developer_mode")}>
-        <Column>
-          <Checkbox
-            checked={state.settings.getValue("advanced:copy_id")}
-            onChange={(e) =>
-              state.settings.setValue(
-                "advanced:copy_id",
-                e.currentTarget.checked,
-              )
-            }
-          >
-            <Trans>Show IDs in context menus</Trans>
-          </Checkbox>
-          <Text class="label">
-            <Trans>Show developer information like IDs in context menus</Trans>
-          </Text>
-        </Column>
-      </Show>
+      <Column>
+        <Checkbox
+          disabled={!devMode()}
+          checked={state.settings.getValue("advanced:copy_id")}
+          onChange={(e) =>
+            state.settings.setValue("advanced:copy_id", e.currentTarget.checked)
+          }
+        >
+          <Trans>Show IDs in context menus</Trans>
+        </Checkbox>
+        <Text class="label">
+          <Trans>Show developer information like IDs in context menus</Trans>
+        </Text>
+      </Column>
       <CategoryButton.Group>
         <CategoryButton
           action="chevron"

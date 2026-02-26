@@ -45,6 +45,7 @@ export { Ripple } from "./Ripple";
 export { Slider } from "./Slider";
 export { Switch } from "./Switch";
 export { Text, typography } from "./Text";
+export { Toggle } from "./Toggle";
 export { TextEditor } from "./TextEditor";
 export { TextField } from "./TextField";
 export {
