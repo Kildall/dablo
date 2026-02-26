@@ -11,7 +11,7 @@ variable "TAG" {
 }
 
 variable "PLATFORM" {
-  default = "linux/arm64"
+  default = ""
 }
 
 variable "CARGO_BUILD_JOBS" {
@@ -25,7 +25,7 @@ group "default" {
 target "_common" {
   context    = "./server"
   dockerfile = "Dockerfile"
-  platforms  = [PLATFORM]
+  platforms  = PLATFORM != "" ? [PLATFORM] : []
   args = {
     CARGO_BUILD_JOBS = CARGO_BUILD_JOBS
   }
