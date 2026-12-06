@@ -4,7 +4,7 @@
 import type { TrackIdentifier } from '@livekit/components-core'
 import { isTrackReference } from '@livekit/components-core'
 import { setupMediaTrack, log, isLocal, getTrackByIdentifier } from '@livekit/components-core'
-import { createEffect, createMemo, createSignal } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import type { JSX } from 'solid-js/jsx-runtime'
 
 /** @public */
@@ -32,22 +32,20 @@ export function useMediaTrackBySourceOrName(
   const mediaTrack = createMemo(() => {
     // { className, trackObserver }
     return setupMediaTrack(observerOptions)
-  }, [
-    observerOptions.participant.sid ?? observerOptions.participant.identity,
-    observerOptions.source,
-    isTrackReference(observerOptions) && observerOptions.publication.trackSid,
-  ])
+  })
 
   createEffect(() => {
     const subscription = mediaTrack().trackObserver.subscribe(publication => {
       log.debug('update track', publication)
-      setPublication(publication)
-      setMuted(publication?.isMuted)
-      setSubscribed(publication?.isSubscribed)
-      setTrack(publication?.track)
+      batch(() => {
+        setPublication(publication)
+        setMuted(publication?.isMuted)
+        setSubscribed(publication?.isSubscribed)
+        setTrack(publication?.track)
+      })
     })
 
-    return () => subscription.unsubscribe()
+    onCleanup(() => subscription.unsubscribe())
   })
 
   createEffect(() => {
@@ -58,16 +56,15 @@ export function useMediaTrackBySourceOrName(
         t.detach(previousElement)
       }
       if (el && !(isLocal(observerOptions.participant) && t.kind === 'audio')) {
-        console.info('attaching!')
         t.attach(el)
       }
     }
     previousElement = el
-    return () => {
+    onCleanup(() => {
       if (previousElement) {
         t?.detach(previousElement)
       }
-    }
+    })
   })
 
   createEffect(() => {
