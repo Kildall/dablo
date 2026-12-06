@@ -227,6 +227,40 @@ services:
         mac_address: "02:42:0a:00:0a:5b"
         gw_priority: 10
 
+  # Playwright runner (teststack/e2e, driven by e2e/run.sh). Only started on demand:
+  #   docker compose --profile e2e run --rm -T e2e npx playwright test [args]
+  # It sits on the LAN like a real client, reaching Caddy at .91 and LiveKit media at .92.
+  e2e:
+    # Tag must equal the @playwright/test version pinned in e2e/package.json.
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    container_name: dablotest_e2e
+    profiles: ["e2e"]
+    init: true
+    shm_size: 1gb
+    # dietpi, the owner of the synced e2e/ directory.
+    user: "1000:1000"
+    environment:
+      HOME: /tmp
+    working_dir: /work
+    volumes:
+      - /opt/compose/dablo-test/e2e:/work
+    extra_hosts:
+      - "dablo-test.kildall.ar:10.0.10.91"
+    # Install deps, then run the command (default: the whole suite).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund --no-package-lock; fi
+        exec "$$@"
+      - e2e
+    command: ["npx", "playwright", "test"]
+    networks:
+      lan-macvlan:
+        ipv4_address: 10.0.10.93
+        mac_address: "02:42:0a:00:0a:5d"
+
 networks:
   dablotest_net:
     name: dablotest_net
