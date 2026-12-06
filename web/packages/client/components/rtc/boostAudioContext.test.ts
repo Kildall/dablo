@@ -89,6 +89,7 @@ describe("BoostAudioContext", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -109,6 +110,47 @@ describe("BoostAudioContext", () => {
 
     expect(FakeAudioContext.instances).toHaveLength(1);
     expect(FakeAudioContext.instances[0].sinkIds).toEqual([]);
+  });
+
+  test("returning to the default device re-routes a live context", async () => {
+    const b = new BoostAudioContext();
+    await b.setSinkId("speaker-2");
+    b.add("t1", fakeTrack(), 2);
+    await b.setSinkId("default");
+    await b.setSinkId("speaker-3");
+    await b.setSinkId("");
+
+    expect(FakeAudioContext.instances[0].sinkIds).toEqual([
+      "speaker-2",
+      "",
+      "speaker-3",
+      "",
+    ]);
+  });
+
+  test("a rejected setSinkId is logged and does not throw", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(FakeAudioContext.prototype, "setSinkId").mockRejectedValue(
+      new Error("denied"),
+    );
+    const b = new BoostAudioContext();
+    await b.setSinkId("speaker-2");
+
+    expect(() => b.add("t1", fakeTrack(), 2)).not.toThrow();
+    await expect(b.setSinkId("speaker-3")).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+  });
+
+  test("adding the same sid again replaces its nodes", () => {
+    const b = new BoostAudioContext();
+    b.add("t1", fakeTrack(), 2);
+    b.add("t1", fakeTrack(), 3);
+
+    const ctx = FakeAudioContext.instances[0];
+    expect(ctx.sources[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(ctx.gains[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(ctx.sources).toHaveLength(2);
+    expect(ctx.sources[1].disconnect).not.toHaveBeenCalled();
   });
 
   test("all boosted tracks share one context", () => {

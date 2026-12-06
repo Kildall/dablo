@@ -67,12 +67,14 @@ export function AudioTrack(props: AudioTrackProps) {
   })
 
   let boostedSid: string | undefined
+  let boostedMediaTrack: MediaStreamTrack | undefined
   const { activeDeviceId } = useMediaDeviceSelect({ kind: 'audiooutput' })
 
   onCleanup(() => {
     if (boostedSid) {
       boostAudioContext.remove(boostedSid)
       boostedSid = undefined
+      boostedMediaTrack = undefined
     }
   })
 
@@ -92,6 +94,7 @@ export function AudioTrack(props: AudioTrackProps) {
         if (boostedSid) {
           boostAudioContext.remove(boostedSid)
           boostedSid = undefined
+          boostedMediaTrack = undefined
         }
       } else {
         const sid = t.sid
@@ -99,7 +102,8 @@ export function AudioTrack(props: AudioTrackProps) {
           return
         }
 
-        if (boostedSid === sid) {
+        // a re-subscription gives the same sid a new MediaStreamTrack
+        if (boostedSid === sid && boostedMediaTrack === t.mediaStreamTrack) {
           boostAudioContext.setVolume(sid, props.volume)
         } else {
           if (boostedSid) {
@@ -108,6 +112,7 @@ export function AudioTrack(props: AudioTrackProps) {
           t.setVolume(0)
           boostAudioContext.add(sid, t.mediaStreamTrack, props.volume)
           boostedSid = sid
+          boostedMediaTrack = t.mediaStreamTrack
         }
       }
     } else {

@@ -19,22 +19,35 @@ type SinkAudioContext = AudioContext & {
 class BoostAudioContext {
   #context: AudioContext | null = null
   #sinkId: string | undefined
+  /** Whether the live context was routed to a specific (non-default) device */
+  #routed = false
   #nodes = new Map<string, { gain: GainNode; source: MediaStreamAudioSourceNode }>()
 
-  /** Route a context to the stored output device; the default device needs no routing. */
+  /**
+   * Route the live context to the stored output device. The default device needs no routing
+   * unless the context was routed to a specific device before.
+   */
   #applySink(context: AudioContext): Promise<void> {
     const sinkContext = context as SinkAudioContext
-    const sinkId = this.#sinkId
-    if (!sinkId || sinkId === 'default' || typeof sinkContext.setSinkId !== 'function') {
+    const sinkId = !this.#sinkId || this.#sinkId === 'default' ? '' : this.#sinkId
+    if (!sinkId && !this.#routed) {
+      return Promise.resolve()
+    }
+    if (typeof sinkContext.setSinkId !== 'function') {
+      console.warn('Browser does not support AudioContext#setSinkId')
       return Promise.resolve()
     }
 
-    return sinkContext.setSinkId(sinkId).catch(() => {})
+    this.#routed = !!sinkId
+    return sinkContext.setSinkId(sinkId).catch((error) => {
+      console.warn('Failed to set the audio output device for boosted tracks', error)
+    })
   }
 
   #ensureContext(): AudioContext {
     if (!this.#context || this.#context.state === 'closed') {
       this.#context = new AudioContext()
+      this.#routed = false
       // issued before any source connects to it
       void this.#applySink(this.#context)
     }
