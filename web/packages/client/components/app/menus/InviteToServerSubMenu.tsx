@@ -93,9 +93,11 @@ export function InviteToServerSubMenu(props: { user: User }) {
   const showSearch = () => eligibleServers().length > 5;
 
   return (
-    // The context menu base only stops mousedown; stop click so the
-    // document-level listener doesn't dismiss the menu on item clicks.
-    <div onClick={(e) => e.stopPropagation()}>
+    // FloatingManager dismisses the menu from a native document-level click
+    // listener. Solid delegates onClick to the document too, so stopPropagation
+    // cannot stop it: stopImmediatePropagation (as the Volume slider does) can.
+    // Item handlers sit deeper and have already run by the time this fires.
+    <div onClick={(e) => e.stopImmediatePropagation()}>
       <Show when={showSearch()}>
         <input
           ref={(el) => setTimeout(() => el?.focus(), 0)}
