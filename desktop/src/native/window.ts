@@ -8,13 +8,19 @@ import {
   desktopCapturer,
   ipcMain,
   nativeImage,
-  session,
 } from "electron";
 
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
 
 import { config } from "./config";
-import { decidePermission, originOf } from "./policy";
+import { decidePermission, isTrustedSender, originOf } from "./policy";
+import {
+  PickSlot,
+  THUMBNAIL_SIZE,
+  once,
+  resolvePick,
+  toPickerSources,
+} from "./screenPicker";
 import { switchToSelector } from "./servers";
 import { updateTrayMenu } from "./tray";
 import { startVirtualMic } from "./virtualMic";
@@ -38,6 +44,9 @@ const selectorFile = join(__dirname, "selector", "index.html");
 // internal window state
 let shouldQuit = false;
 let createdWindow = false;
+
+// the screen share request waiting for the page's pick (one at a time)
+const pendingPick = new PickSlot();
 
 // load the window icon
 const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
@@ -63,6 +72,9 @@ export function createMainWindow(
   const isMacOS = process.platform === "darwin";
   const isSelector = view.kind === "selector";
   currentView = view;
+
+  // a pick the old window asked for has nobody left to answer it
+  pendingPick.cancel();
 
   // create the window
   mainWindow = new BrowserWindow({
@@ -117,6 +129,9 @@ export function createMainWindow(
       }),
   );
   windowSession.setSpellCheckerEnabled(!isSelector && config.spellchecker);
+  windowSession.setDisplayMediaRequestHandler(handleDisplayMedia, {
+    useSystemPicker: true,
+  });
 
   // hide the options
   mainWindow.setMenu(null);
@@ -268,79 +283,6 @@ export function createMainWindow(
     }
   });
 
-  // Create display media request handler
-  session.defaultSession.setDisplayMediaRequestHandler(
-    (request, originalCallback) => {
-      const callback = async (streams: Electron.Streams) => {
-        try {
-          if (streams.video) await startVirtualMic();
-        } catch (e) {
-          console.error("Virtual mic setup error", e);
-        } finally {
-          originalCallback(streams);
-        }
-      };
-      desktopCapturer
-        .getSources({ types: ["screen", "window"], fetchWindowIcons: true })
-        .then((sources) => {
-          // Shortcut for linux wayland.
-          if (sources.length == 1) {
-            if (request.audioRequested) {
-              callback({
-                video: sources[0],
-                audio: "loopback",
-              });
-            } else {
-              callback({
-                video: sources[0],
-              });
-            }
-            return;
-          }
-          ipcMain.once(
-            "screenPickerCallback",
-            (_, idx: number, audio: boolean) => {
-              if (idx < 0 || idx > sources.length) {
-                callback({});
-              } else {
-                if (audio) {
-                  callback({
-                    video: sources[idx],
-                    audio: "loopback",
-                  });
-                } else {
-                  callback({
-                    video: sources[idx],
-                  });
-                }
-              }
-            },
-          );
-          mainWindow.webContents.send(
-            "screenPicker",
-            sources.map((source, idx) => {
-              const image = source.appIcon;
-              if (image) {
-                if (image.getAspectRatio() > 1) {
-                  image.resize({ width: 256 });
-                } else {
-                  image.resize({ height: 256 });
-                }
-              }
-              return {
-                idx: idx,
-                name: source.name,
-                isFullScreen: source.id.startsWith("screen"),
-                image: image?.toDataURL(),
-              };
-            }),
-          );
-        })
-        .catch(() => originalCallback(null));
-    },
-    { useSystemPicker: true },
-  );
-
   // mainWindow.webContents.openDevTools();
 
   // let i = 0;
@@ -348,6 +290,135 @@ export function createMainWindow(
   //   console.log(i);
   //   setBadgeCount((++i % 30) + 1);
   // }, 1000);
+}
+
+/**
+ * Whether an IPC message comes from the main frame of the active server's
+ * page in the main window
+ */
+function fromActivePage(event: Electron.IpcMainEvent): boolean {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  const { webContents } = mainWindow;
+  const frame = event.senderFrame;
+  return (
+    event.sender.id === webContents.id &&
+    frame !== null &&
+    frame === webContents.mainFrame &&
+    isTrustedSender(frame.url, frame === event.sender.mainFrame, activeOrigin())
+  );
+}
+
+/**
+ * Answer a getDisplayMedia request (installed on each window's session)
+ *
+ * Only the active server's page may capture. One source (Wayland's portal
+ * has already asked the user) is shared at once; otherwise the page gets the
+ * sources on `screenPicker` and answers on `screenPickerCallback`. Electron's
+ * callback is called exactly once whatever happens: denied, picked,
+ * cancelled, replaced by a newer request, or the window replaced.
+ */
+function handleDisplayMedia(
+  request: Electron.DisplayMediaRequestHandlerHandlerRequest,
+  originalCallback: (streams: Electron.Streams | null) => void,
+) {
+  // null denies; `{}` would make Electron throw
+  const answer = once((streams: Electron.Streams | null) => {
+    void (async () => {
+      try {
+        if (streams?.video) await startVirtualMic();
+      } catch (e) {
+        console.error("Virtual mic setup error", e);
+      } finally {
+        try {
+          originalCallback(streams);
+        } catch (e) {
+          console.error("Could not answer the screen share request", e);
+        }
+      }
+    })();
+  });
+
+  const active = activeOrigin();
+  const win = mainWindow;
+  if (
+    active === null ||
+    originOf(request.securityOrigin) !== active ||
+    !win ||
+    win.isDestroyed()
+  ) {
+    answer(null);
+    return;
+  }
+
+  // a newer request or a new window cancels this one
+  let listener:
+    | ((event: Electron.IpcMainEvent, idx: unknown, audio: unknown) => void)
+    | undefined;
+  const stopListening = () => {
+    if (listener) ipcMain.removeListener("screenPickerCallback", listener);
+    listener = undefined;
+  };
+  const pick = pendingPick.hold(() => {
+    stopListening();
+    answer(null);
+  });
+  const finish = (streams: Electron.Streams | null) => {
+    pick.release();
+    stopListening();
+    answer(streams);
+  };
+
+  desktopCapturer
+    .getSources({
+      types: ["screen", "window"],
+      fetchWindowIcons: true,
+      thumbnailSize: THUMBNAIL_SIZE,
+    })
+    .then((sources) => {
+      // replaced meanwhile: already answered
+      if (!pick.isHeld()) return;
+      if (sources.length === 0) {
+        finish(null);
+        return;
+      }
+      // Shortcut for linux wayland.
+      if (sources.length == 1) {
+        if (request.audioRequested) {
+          finish({
+            video: sources[0],
+            audio: "loopback",
+          });
+        } else {
+          finish({
+            video: sources[0],
+          });
+        }
+        return;
+      }
+      listener = (event, idx, audio) => {
+        // not the active page's answer: keep waiting
+        if (!fromActivePage(event)) return;
+        const chosen = resolvePick(idx, audio, sources.length);
+        if (chosen === null) {
+          finish(null);
+        } else if (chosen.audio) {
+          finish({
+            video: sources[chosen.idx],
+            audio: "loopback",
+          });
+        } else {
+          finish({
+            video: sources[chosen.idx],
+          });
+        }
+      };
+      ipcMain.on("screenPickerCallback", listener);
+      win.webContents.send("screenPicker", toPickerSources(sources));
+    })
+    .catch((err) => {
+      console.error("Could not offer the screen share sources", err);
+      finish(null);
+    });
 }
 
 /**

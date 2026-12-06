@@ -56,3 +56,51 @@ export function resolvePick(
   if (idx < 0 || idx >= count) return null;
   return { idx, audio: audio === true };
 }
+
+/** Wrap `fn` so that only its first call runs; later calls do nothing. */
+export function once<A extends unknown[]>(
+  fn: (...args: A) => void,
+): (...args: A) => void {
+  let called = false;
+  return (...args) => {
+    if (called) return;
+    called = true;
+    fn(...args);
+  };
+}
+
+/** A pick held by a PickSlot. */
+export type HeldPick = {
+  /** Whether the pick is still the one waiting for an answer. */
+  isHeld(): boolean;
+  /** Take the pick out of the slot without cancelling it (it is answered). */
+  release(): void;
+};
+
+/**
+ * The one screen share request waiting for the page's pick
+ *
+ * Holding a pick first cancels the one held before it; `cancel` cancels the
+ * held pick, if any. A pick is out of the slot before its cancel runs.
+ */
+export class PickSlot {
+  #held: { cancel: () => void } | null = null;
+
+  hold(cancel: () => void): HeldPick {
+    const pick = { cancel };
+    this.cancel();
+    this.#held = pick;
+    return {
+      isHeld: () => this.#held === pick,
+      release: () => {
+        if (this.#held === pick) this.#held = null;
+      },
+    };
+  }
+
+  cancel(): void {
+    const pick = this.#held;
+    this.#held = null;
+    pick?.cancel();
+  }
+}
