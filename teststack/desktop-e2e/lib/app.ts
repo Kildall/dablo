@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
+import { _electron as electron, type ElectronApplication, type Locator, type Page } from "@playwright/test";
 
 import type { Stub } from "./stub";
 
@@ -56,7 +56,7 @@ export async function windowAt(app: ElectronApplication, match: RegExp, timeoutM
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     for (const page of app.windows()) {
-      if (match.test(page.url())) return page;
+      if (!page.isClosed() && match.test(page.url())) return page;
     }
     if (Date.now() > deadline) {
       throw new Error(
@@ -133,11 +133,14 @@ export async function openedExternal(app: ElectronApplication): Promise<string[]
   return app.evaluate(() => (globalThis as unknown as { __opened?: string[] }).__opened ?? []);
 }
 
-/** Write every open window's DOM storage (localStorage) to disk now. */
+/** Write every open window's DOM storage and cookies to disk now. */
 export async function flushStorage(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ BrowserWindow }) =>
-    Promise.all(BrowserWindow.getAllWindows().map((w) => w.webContents.session.flushStorageData())).then(() => {}),
-  );
+  await app.evaluate(async ({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      w.webContents.session.flushStorageData();
+      await w.webContents.session.cookies.flushStore();
+    }
+  });
 }
 
 const timeout = (ms: number) => new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms));
@@ -156,8 +159,8 @@ function afterExit(app: ElectronApplication, keepUserData: boolean): void {
 }
 
 /**
- * Hard exit, then (unless keepUserData) remove the user-data dir launchApp
- * created for this app.
+ * Hard exit, then (unless keepUserData) remove the app's user-data dir if
+ * launchApp created it (in this launch or an earlier one with that dir).
  *
  * Limitation: this is not a real quit. Playwright's close() (app.quit) never
  * finished in CI, so the main process is ended with app.exit(0): before-quit,
@@ -215,4 +218,47 @@ export async function quitApp(
 /** The server selector window. */
 export function selectorWindow(app: ElectronApplication): Promise<Page> {
   return windowAt(app, /selector\/index\.html/);
+}
+
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Ignore the error of an action whose page closed under it (a view switch). */
+function closedIsFine(err: unknown): void {
+  if (!/closed|destroyed|detached/i.test(String((err as Error)?.message ?? err))) throw err;
+}
+
+/** The selector card of the server at `url` (matched on its exact base URL). */
+export function serverCard(sel: Page, url: string): Locator {
+  const base = new URL(url).origin;
+  return sel.locator(".server-card").filter({
+    has: sel.locator(".card-url", { hasText: new RegExp(`^${escapeRe(base)}$`) }),
+  });
+}
+
+/** Add a server on the selector page and wait for its card. */
+export async function addServer(sel: Page, url: string): Promise<void> {
+  await sel.fill("#server-url-input", url);
+  await sel.click("#add-btn");
+  await serverCard(sel, url).waitFor();
+}
+
+/**
+ * Click the server's Connect button; returns the chat window once its
+ * reload has finished (the selector window is destroyed meanwhile).
+ */
+export async function connect(app: ElectronApplication, sel: Page, stub: Stub): Promise<Page> {
+  await serverCard(sel, stub.url).locator(".btn-connect").click({ noWaitAfter: true }).catch(closedIsFine);
+  const chat = await windowAt(app, new RegExp("^" + escapeRe(stub.origin)));
+  await waitForReload(chat, stub);
+  return chat;
+}
+
+/** window.native.switchServer() on a chat page; returns the selector window. */
+export async function switchServer(app: ElectronApplication, chat: Page): Promise<Page> {
+  await chat
+    .evaluate(() => (window as unknown as { native: { switchServer(): void } }).native.switchServer())
+    .catch(closedIsFine);
+  return selectorWindow(app);
 }
