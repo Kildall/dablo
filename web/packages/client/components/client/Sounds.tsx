@@ -15,6 +15,7 @@ import unmuteSound from "../../public/assets/sounds/unmute.ogg";
 import userJoinVoiceSound from "../../public/assets/sounds/user_join_voice.ogg";
 import userLeaveVoiceSound from "../../public/assets/sounds/user_leave_voice.ogg";
 import userMovedSound from "../../public/assets/sounds/user_moved.ogg";
+import { routeToOutputDevice } from "./soundOutput";
 
 /**
  * A controller class for making sure sounds are managed in one place and to prevent undesirable sound overlaps
@@ -26,8 +27,14 @@ export class SoundController {
 
   lastPlayedSound?: keyof TypeSounds;
 
-  constructor(soundState: Sounds) {
+  readonly outputDevice: () => string | undefined;
+
+  constructor(
+    soundState: Sounds,
+    outputDevice: () => string | undefined = () => undefined,
+  ) {
     this.soundState = soundState;
+    this.outputDevice = outputDevice;
 
     this.isPlaying = this.isPlaying.bind(this);
     this.canPlay = this.canPlay.bind(this);
@@ -135,7 +142,8 @@ export class SoundController {
       }
     }
     this.lastPlayedSound = sound;
-    this.node.play();
+    const node = this.node;
+    routeToOutputDevice(node, this.outputDevice()).finally(() => node.play());
     return true;
   }
 }
@@ -143,9 +151,12 @@ export class SoundController {
 const soundContext = createContext(null! as SoundController);
 
 export function SoundContext(props: { children: JSXElement }) {
-  const { sounds } = useState();
+  const state = useState();
 
-  const controller = new SoundController(sounds);
+  const controller = new SoundController(
+    state.sounds,
+    () => state.voice.preferredAudioOutputDevice,
+  );
 
   return (
     <soundContext.Provider value={controller}>

@@ -22,6 +22,7 @@ import {
   typography,
   UserStatus,
 } from "@revolt/ui";
+import { ShowVoicePanelButton } from "@revolt/ui/components/features/voice/split/PanelToggleButtons";
 
 import { HeaderIcon } from "../common/CommonHeader";
 
@@ -149,6 +150,7 @@ export function ChannelHeader(props: Props) {
           <Symbol>call</Symbol>
         </IconButton>
       </Show>
+      <ShowVoicePanelButton channel={props.channel} />
 
       <Show
         when={

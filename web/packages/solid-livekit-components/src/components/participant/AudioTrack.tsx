@@ -9,6 +9,7 @@ import { useEnsureTrackRef } from '../../context'
 import type { JSX } from 'solid-js/jsx-runtime'
 import { createEffect, onCleanup } from 'solid-js'
 import { useMediaDeviceSelect } from 'src/signals'
+import { boostAudioContext } from '../../audio/BoostAudioContext'
 
 /** @public */
 export interface AudioTrackProps extends JSX.AudioHTMLAttributes<HTMLAudioElement> {
@@ -65,14 +66,20 @@ export function AudioTrack(props: AudioTrackProps) {
     props.onSubscriptionStatusChanged?.(!!isSubscribed())
   })
 
-  let gainContext: { gainNode: GainNode; audioContext: AudioContext } | undefined
+  let boostedSid: string | undefined
+  let boostedMediaTrack: MediaStreamTrack | undefined
   const { activeDeviceId } = useMediaDeviceSelect({ kind: 'audiooutput' })
 
   onCleanup(() => {
-    if (gainContext) {
-      gainContext.gainNode.disconnect()
-      gainContext.audioContext.close()
+    if (boostedSid) {
+      boostAudioContext.remove(boostedSid)
+      boostedSid = undefined
+      boostedMediaTrack = undefined
     }
+  })
+
+  createEffect(() => {
+    boostAudioContext.setSinkId(activeDeviceId())
   })
 
   createEffect(() => {
@@ -84,39 +91,28 @@ export function AudioTrack(props: AudioTrackProps) {
       if (!props.enableBoosting || props.volume <= 1) {
         t.setVolume(props.volume)
 
-        if (gainContext) {
-          gainContext.gainNode.disconnect()
-          gainContext.audioContext.close()
-          gainContext = undefined
+        if (boostedSid) {
+          boostAudioContext.remove(boostedSid)
+          boostedSid = undefined
+          boostedMediaTrack = undefined
         }
       } else {
-        if (gainContext) {
-          gainContext.gainNode.gain.value = props.volume
+        const sid = t.sid
+        if (!sid) {
+          return
+        }
+
+        // a re-subscription gives the same sid a new MediaStreamTrack
+        if (boostedSid === sid && boostedMediaTrack === t.mediaStreamTrack) {
+          boostAudioContext.setVolume(sid, props.volume)
         } else {
+          if (boostedSid) {
+            boostAudioContext.remove(boostedSid)
+          }
           t.setVolume(0)
-
-          const audioContext = new AudioContext()
-
-          if ('setSinkId' in AudioContext.prototype) {
-            ;(audioContext as never as { setSinkId: (sinkId: string) => Promise<void> }).setSinkId(
-              activeDeviceId(),
-            )
-          } else {
-            console.error(`Browser does not support AudioContext#setSyncId!`)
-          }
-
-          const gainNode = audioContext.createGain()
-
-          const source = audioContext.createMediaStreamSource(new MediaStream([t.mediaStreamTrack]))
-
-          gainNode.gain.value = props.volume
-          gainNode.connect(audioContext.destination)
-          source.connect(gainNode)
-
-          gainContext = {
-            audioContext,
-            gainNode,
-          }
+          boostAudioContext.add(sid, t.mediaStreamTrack, props.volume)
+          boostedSid = sid
+          boostedMediaTrack = t.mediaStreamTrack
         }
       }
     } else {

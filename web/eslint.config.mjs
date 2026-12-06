@@ -10,6 +10,7 @@ export default defineConfig([
       // minified files
       "**/i18n/catalogs/**",
       "**/i18n/locales/**",
+      "**/public/rnnoise/**",
 
       // build artifacts
       "**/coverage/**",

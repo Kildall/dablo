@@ -14,9 +14,10 @@ const NoiseSuppresionStates: NoiseSuppresionState[] = [
 ];
 
 /**
- * Possible screen share qualities. Low is 720p@30fps, high 1080p@30fps and text is source@5fps.
+ * Possible screen share qualities. Low is 720p, high 1080p, qhd 1440p and uhd
+ * 4K, all at the chosen frame rate; text is source@5fps.
  */
-export type ScreenShareQualityName = "low" | "high" | "text";
+export type ScreenShareQualityName = "low" | "high" | "qhd" | "uhd" | "text";
 
 /**
  * Array of available screen share quality names.
@@ -24,8 +25,46 @@ export type ScreenShareQualityName = "low" | "high" | "text";
 export const ScreenShareQualityNames: ScreenShareQualityName[] = [
   "low",
   "high",
+  "qhd",
+  "uhd",
   "text",
 ];
+
+/**
+ * Possible screen share frame rates, used by every quality but text.
+ */
+export type ScreenShareFrameRate = 15 | 30 | 60;
+
+/**
+ * Array of available screen share frame rates.
+ */
+export const ScreenShareFrameRates: ScreenShareFrameRate[] = [15, 30, 60];
+
+/**
+ * Loudest volume the sliders offer; 1 is unchanged, above it is boosted
+ */
+export const MAX_VOLUME = 3;
+
+/**
+ * Bring a stored volume into the range the sliders offer. Playback throws on
+ * a volume below zero.
+ * @returns the volume, or nothing when the value is not a usable number
+ */
+export function cleanVolume(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.min(MAX_VOLUME, Math.max(0, value));
+}
+
+/**
+ * Entries of a stored per-user volume record, each within the offered range
+ */
+function cleanVolumes(input: unknown): [string, number][] {
+  if (typeof input !== "object" || input === null) return [];
+  return Object.entries(input).flatMap(([userId, value]) => {
+    const volume = cleanVolume(value);
+    return volume === undefined ? [] : [[userId, volume] as [string, number]];
+  });
+}
 
 export interface TypeVoice {
   preferredAudioInputDevice?: string;
@@ -37,6 +76,7 @@ export interface TypeVoice {
   autoGainControl: boolean;
 
   screenShareQuality: ScreenShareQualityName;
+  screenShareFrameRate: ScreenShareFrameRate;
   screenShareQualityAsk: boolean;
   screenShareAudio: boolean;
 
@@ -82,6 +122,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       noiseSupression: "enhanced",
       autoGainControl: true,
       screenShareQuality: "low",
+      screenShareFrameRate: 30,
       screenShareQualityAsk: true,
       screenShareAudio: true,
       inputVolume: 1.0,
@@ -141,6 +182,13 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       data.screenShareQuality = input.screenShareQuality;
     }
 
+    if (
+      input.screenShareFrameRate &&
+      ScreenShareFrameRates.includes(input.screenShareFrameRate)
+    ) {
+      data.screenShareFrameRate = input.screenShareFrameRate;
+    }
+
     if (typeof input.screenShareQualityAsk === "boolean") {
       data.screenShareQualityAsk = input.screenShareQualityAsk;
     }
@@ -149,13 +197,8 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       data.screenShareAudio = input.screenShareAudio;
     }
 
-    if (typeof input.inputVolume === "number") {
-      data.inputVolume = input.inputVolume;
-    }
-
-    if (typeof input.outputVolume === "number") {
-      data.outputVolume = input.outputVolume;
-    }
+    data.inputVolume = cleanVolume(input.inputVolume) ?? data.inputVolume;
+    data.outputVolume = cleanVolume(input.outputVolume) ?? data.outputVolume;
 
     if (typeof input.deafen === "boolean") {
       data.deafen = input.deafen;
@@ -165,16 +208,11 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       data.micOn = input.micOn;
     }
 
-    if (typeof input.userVolumes === "object") {
-      Object.entries(input.userVolumes)
-        .filter(
-          ([userId, volume]) =>
-            typeof userId === "string" && typeof volume === "number",
-        )
-        .forEach(([k, v]) => (data.userVolumes[k] = v));
-    }
+    cleanVolumes(input.userVolumes).forEach(
+      ([k, v]) => (data.userVolumes[k] = v),
+    );
 
-    if (typeof input.userMutes === "object") {
+    if (typeof input.userMutes === "object" && input.userMutes !== null) {
       Object.entries(input.userMutes)
         .filter(
           ([userId, muted]) => typeof userId === "string" && muted === true,
@@ -182,19 +220,18 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
         .forEach(([k, v]) => (data.userMutes[k] = v));
     }
 
-    if (typeof input.screenShareVolumes === "object") {
-      Object.entries(input.screenShareVolumes)
-        .filter(
-          ([userId, volume]) =>
-            typeof userId === "string" && typeof volume === "number",
-        )
-        .forEach(([k, v]) => (data.screenShareVolumes[k] = v));
-    }
+    cleanVolumes(input.screenShareVolumes).forEach(
+      ([k, v]) => (data.screenShareVolumes[k] = v),
+    );
 
-    if (typeof input.screenShareMutes === "object") {
+    if (
+      typeof input.screenShareMutes === "object" &&
+      input.screenShareMutes !== null
+    ) {
       Object.entries(input.screenShareMutes)
         .filter(
-          ([userId, muted]) => typeof userId === "string" && muted === true,
+          ([userId, muted]) =>
+            typeof userId === "string" && typeof muted === "boolean",
         )
         .forEach(([k, v]) => (data.screenShareMutes[k] = v));
     }
@@ -221,7 +258,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    * @returns Volume or default
    */
   getUserVolume(userId: string): number {
-    return this.get().userVolumes[userId] || 1.0;
+    return this.get().userVolumes[userId] ?? 1.0;
   }
 
   /**
@@ -257,7 +294,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    * @returns Volume or default
    */
   getScreenShareVolume(userId: string): number {
-    return this.get().screenShareVolumes[userId] || 1.0;
+    return this.get().screenShareVolumes[userId] ?? 1.0;
   }
 
   /**
@@ -275,7 +312,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    * @returns Whether muted
    */
   getScreenShareMuted(userId: string): boolean {
-    return this.get().screenShareMutes[userId] ?? true;
+    return this.get().screenShareMutes[userId] ?? false;
   }
 
   /**
@@ -325,6 +362,13 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    */
   set screenShareQuality(value: ScreenShareQualityName) {
     this.set("screenShareQuality", value);
+  }
+
+  /**
+   * Set screen share frame rate
+   */
+  set screenShareFrameRate(value: ScreenShareFrameRate) {
+    this.set("screenShareFrameRate", value);
   }
 
   /**
@@ -416,6 +460,13 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    */
   get screenShareQuality(): ScreenShareQualityName | undefined {
     return this.get().screenShareQuality;
+  }
+
+  /**
+   * Get screen share frame rate
+   */
+  get screenShareFrameRate(): ScreenShareFrameRate {
+    return this.get().screenShareFrameRate;
   }
 
   /**

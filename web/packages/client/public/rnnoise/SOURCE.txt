@@ -1,0 +1,14 @@
+RNNoise worklet and WASM for livekit-rnnoise-processor, served by dablo's web
+image so the client needs no external CDN.
+
+Repository: https://github.com/Dadadah/livekit-rnnoise-processor
+Commit:     5edbd8a06a95c2c1736d38458ed34793e8d90bae
+License:    Apache-2.0 (LICENSE in this directory)
+
+Files (dist/ at that commit):
+  https://raw.githubusercontent.com/Dadadah/livekit-rnnoise-processor/5edbd8a06a95c2c1736d38458ed34793e8d90bae/dist/RNNoiseWorklet.js
+  sha256 14fbc044a0f81cf7880c66e1bfb4162bf4d0a15935104d2a63ec66b268c619d7
+  https://raw.githubusercontent.com/Dadadah/livekit-rnnoise-processor/5edbd8a06a95c2c1736d38458ed34793e8d90bae/dist/rnnoise.wasm
+  sha256 f4a9474de4b1dcf53c5a8f96ec5dfb8034f92aae87fd5dbeb10fe5570d079d9a
+
+Served at <origin>/rnnoise/ via VITE_RNNOISE_WORKLET_CDN_URL (must end in /).

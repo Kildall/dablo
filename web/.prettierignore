@@ -1,6 +1,7 @@
 # minified files
 **/i18n/catalogs/**
 **/i18n/locales/**
+**/public/rnnoise/**
 
 # auto-generated files
 **/styled-system/**
