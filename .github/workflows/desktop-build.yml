@@ -4,7 +4,45 @@ on:
   workflow_call:
 
 jobs:
+  # Pure modules (policy, server store/manager, screen picker): Node 24 strips
+  # the TypeScript types itself, so the tests need no build step.
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: desktop/package.json
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        working-directory: desktop
+        run: node --test "src/**/*.test.ts"
+
+      - name: Typecheck
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: desktop
+        run: pnpm exec tsc --noEmit -p .
+
   build:
+    needs: unit
     strategy:
       fail-fast: false
       matrix:
