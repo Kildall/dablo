@@ -16,6 +16,9 @@ export type PickerSource = {
 /** Thumbnail size to request from desktopCapturer.getSources. */
 export const THUMBNAIL_SIZE = { width: 320, height: 180 } as const;
 
+const WIDE = { width: 256 };
+const TALL = { height: 256 };
+
 export function toPickerSources(
   sources: {
     id: string;
@@ -30,13 +33,8 @@ export function toPickerSources(
         ? source.thumbnail.toDataURL()
         : undefined;
     const icon = source.appIcon;
-    const image = icon
-      ? icon
-          .resize(
-            icon.getAspectRatio() > 1 ? { width: 256 } : { height: 256 },
-          )
-          .toDataURL()
-      : thumb;
+    const size = icon && icon.getAspectRatio() > 1 ? WIDE : TALL;
+    const image = icon ? icon.resize(size).toDataURL() : thumb;
     const out: PickerSource = {
       idx,
       name: source.name,
