@@ -3,6 +3,7 @@ import {
   batch,
   createContext,
   createEffect,
+  createRoot,
   createSignal,
   JSX,
   Setter,
@@ -46,6 +47,11 @@ import {
 import { applyScreenShareEncoding } from "./senderEncoding";
 import { VoiceProcessor } from "./VoiceProcessor";
 
+/**
+ * Track list while not in a room
+ */
+const NO_TRACKS: Accessor<TrackReferenceOrPlaceholder[]> = () => [];
+
 type State =
   | "READY"
   | "DISCONNECTED"
@@ -74,7 +80,16 @@ export class Voice {
   room: Accessor<Room | undefined>;
   #setRoom: Setter<Room | undefined>;
 
+  /**
+   * Camera and screen share tracks of the current room. The accessor is the
+   * same for the life of this object and reactive to the room being replaced,
+   * so a view that stays mounted through a reconnect shows the new room's
+   * tracks.
+   */
   vidTracks: Accessor<TrackReferenceOrPlaceholder[]>;
+  #roomTracks: Accessor<Accessor<TrackReferenceOrPlaceholder[]>>;
+  #setRoomTracks: Setter<Accessor<TrackReferenceOrPlaceholder[]>>;
+  #disposeRoomTracks: (() => void) | undefined;
 
   state: Accessor<State>;
   #setState: Setter<State>;
@@ -128,7 +143,11 @@ export class Voice {
     this.room = room;
     this.#setRoom = setRoom;
 
-    this.vidTracks = () => [];
+    const [roomTracks, setRoomTracks] =
+      createSignal<Accessor<TrackReferenceOrPlaceholder[]>>(NO_TRACKS);
+    this.#roomTracks = roomTracks;
+    this.#setRoomTracks = setRoomTracks;
+    this.vidTracks = () => this.#roomTracks()();
 
     const [state, setState] = createSignal<State>("READY");
     this.state = state;
@@ -264,15 +283,8 @@ export class Voice {
       },
     });
 
-    this.vidTracks = useTracks(
-      [
-        { source: Track.Source.Camera, withPlaceholder: true },
-        { source: Track.Source.ScreenShare, withPlaceholder: false },
-      ],
-      { room, onlySubscribed: false },
-    );
-
     batch(() => {
+      this.#watchTracks(room);
       this.#setRoom(room);
       this.#setChannel(channel);
       this.#setState(opts.reconnect ? "RECONNECTING" : "CONNECTING");
@@ -400,6 +412,36 @@ export class Voice {
   }
 
   /**
+   * Follow the given room's camera and screen share tracks and stop
+   * following the previous room's; follow nothing when no room is given.
+   *
+   * The subscription lives in a root of its own, disposed when the room is
+   * replaced or left: rooms are also replaced from the reconnect timer,
+   * where no component owns what is created.
+   */
+  #watchTracks(room?: Room) {
+    this.#disposeRoomTracks?.();
+    this.#disposeRoomTracks = undefined;
+
+    if (!room) {
+      this.#setRoomTracks(() => NO_TRACKS);
+      return;
+    }
+
+    const tracks = createRoot((dispose) => {
+      this.#disposeRoomTracks = dispose;
+      return useTracks(
+        [
+          { source: Track.Source.Camera, withPlaceholder: true },
+          { source: Track.Source.ScreenShare, withPlaceholder: false },
+        ],
+        { room, onlySubscribed: false },
+      );
+    });
+    this.#setRoomTracks(() => tracks);
+  }
+
+  /**
    * The current room dropped: rebuild it after a backoff, or give up once
    * every attempt is used
    */
@@ -454,7 +496,7 @@ export class Voice {
         this.#setChannel();
         this.#setLayout();
         this.#setActiveScreenShareQuality();
-        this.vidTracks = () => [];
+        this.#watchTracks();
       });
 
       this.screenShareTracks = new Set();
