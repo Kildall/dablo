@@ -69,6 +69,9 @@ describe("Voice: toggling the camera", () => {
 
   test("NotAllowedError → permission_denied", async () => {
     const voice = await connectedVoice();
+    // the camera is on although video() does not know it yet
+    participant().isCameraEnabled = true;
+    expect(voice.video()).toBe(false);
     participant().setCameraEnabled.mockRejectedValueOnce(
       mediaError("NotAllowedError"),
     );
@@ -77,7 +80,9 @@ describe("Voice: toggling the camera", () => {
       success: false,
       error: "permission_denied",
     });
-    expect(voice.video()).toBe(false);
+    expect(participant().setCameraEnabled).toHaveBeenLastCalledWith(false);
+    // after the failure video() follows the participant
+    expect(voice.video()).toBe(true);
   });
 
   test("NotFoundError → no_device", async () => {
