@@ -43,6 +43,33 @@ jobs:
         id: version
         run: echo "version=$(scripts/desktop/version.sh)" >> "$GITHUB_OUTPUT"
 
+      # The upload below would otherwise change an existing release (draft or
+      # published) when the build number was not bumped.
+      - name: Refuse to reuse a version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          bump="bump DABLO_DESKTOP_BUILD in scripts/desktop/release.env and run again"
+          # anything but a clear "not found" stops the release
+          out=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" 2>&1) && {
+            echo "::error::Tag $TAG already exists: $bump."
+            exit 1
+          }
+          echo "$out" | grep -q "HTTP 404" || {
+            echo "::error::Could not check for tag $TAG: $out"
+            exit 1
+          }
+          out=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft 2>&1) && {
+            echo "::error::A release for $TAG already exists ($out): $bump."
+            exit 1
+          }
+          echo "$out" | grep -qi "release not found" || {
+            echo "::error::Could not check for a release of $TAG: $out"
+            exit 1
+          }
+          echo "No tag and no release for $TAG."
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:

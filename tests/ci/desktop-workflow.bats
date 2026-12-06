@@ -25,6 +25,18 @@ setup() {
   b=$(yq '.jobs.release.needs' $D); [ -n "$b" ]; [ "$(yq ".jobs | has(\"$b\")" $D)" = "true" ]
 }
 @test "release: is a draft" { [ "$(yq '.jobs.release.steps[] | select(.uses != null) | select(.uses | test("softprops/action-gh-release")) | .with.draft' $D)" = "true" ]; }
+@test "release: an existing tag or release stops the job before anything is uploaded" {
+  steps() { yq -o=json -I=0 '.jobs.release.steps' $D; }
+  guard=$(steps | jq '[.[] | (.run // "")] | map(test("gh release view") and test("git/ref/tags/") and test("exit 1") and test("DABLO_DESKTOP_BUILD")) | index(true)')
+  upload=$(steps | jq '[.[] | (.uses // "")] | map(test("softprops/action-gh-release")) | index(true)')
+  version=$(steps | jq '[.[] | (.id // "")] | index("version")')
+  [ "$guard" != "null" ] && [ "$upload" != "null" ] && [ "$version" != "null" ]
+  [ "$version" -lt "$guard" ]
+  [ "$guard" -lt "$upload" ]
+  # the guard looks at the tag the upload would use, and cannot be skipped
+  [ "$(steps | jq -r ".[$guard].env.TAG")" = "$(steps | jq -r ".[$upload].with.tag_name")" ]
+  [ "$(steps | jq -r ".[$guard] | has(\"if\") or has(\"continue-on-error\")")" = "false" ]
+}
 @test "release: tag comes from version.sh, not package.json" {
   run yq '.jobs.release' $D
   [[ "$output" == *scripts/desktop/version.sh* ]]
