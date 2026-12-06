@@ -1,6 +1,6 @@
 import { expect, test } from "../lib/session";
 import type { NativeCall } from "../lib/fakeNative";
-import { apiAs, closeAll, makeFriends, newUser, relationshipTo, shot, snackbar, whoAmI } from "../lib/social";
+import { apiAs, closeAll, railTab, makeFriends, newUser, relationshipTo, shot, snackbar, whoAmI } from "../lib/social";
 
 // Tasks 4 (two-button snackbar), 5 (friend request notifications), 8 (empty state, Message quick action).
 
@@ -52,7 +52,7 @@ test("Reject declines the request", async ({ browser, baseURL }) => {
       .poll(() => relationshipTo(b.page, c.id), { timeout: 15_000 })
       .toBe("None");
 
-    await b.page.getByText("Pending", { exact: true }).first().click();
+    await railTab(b.page, "pending").click();
     await expect(b.page.getByText("Incoming – 0")).toBeVisible();
     await expect(b.page.getByText("Outgoing – 0")).toBeVisible();
     await expect(b.page.getByRole("listitem")).toHaveCount(0);
@@ -108,7 +108,7 @@ test("no toast for a request I sent", async ({ browser, baseURL }) => {
     await (await apiAs(a.page)).post("/users/friend", { username: `${d.creds.username}#${d.tag}` });
 
     // Wait until A's client has processed its own outgoing request ...
-    await a.page.getByText("Pending", { exact: true }).first().click();
+    await railTab(a.page, "pending").click();
     await expect(a.page.getByText("Outgoing – 1")).toBeVisible({ timeout: 30_000 });
     // ... and still no "sent you a friend request" snackbar.
     await a.page.waitForTimeout(2000);
@@ -139,17 +139,19 @@ test("Message quick action opens the DM", async ({ browser, baseURL }, testInfo)
     const me = await whoAmI(a.page);
     expect(me.id).toBe(a.id);
 
-    await a.page.getByText("All", { exact: true }).first().click();
+    await railTab(a.page, "all").click();
     const row = a.page.getByRole("listitem").filter({ hasText: b.creds.username });
     await expect(row).toBeVisible({ timeout: 30_000 });
     await row.hover();
 
-    const message = a.page.getByRole("button", { name: "Message", exact: true });
+    // The quick action lives next to the row's link inside the same entry wrapper.
+    const entry = row.locator("xpath=..");
+    const message = entry.getByRole("button", { name: "Message", exact: true });
     await expect(message).toBeVisible();
     await expect(a.page.getByRole("button", { name: /^(Call|Start voice call)$/ })).toHaveCount(0);
 
     // The quick action sits vertically centred on the row.
-    const rowBox = (await row.boundingBox())!;
+    const rowBox = (await entry.boundingBox())!;
     const buttonBox = (await message.boundingBox())!;
     const delta = Math.abs(rowBox.y + rowBox.height / 2 - (buttonBox.y + buttonBox.height / 2));
     expect(delta, `Message button centre is ${delta}px off the row centre`).toBeLessThanOrEqual(4);

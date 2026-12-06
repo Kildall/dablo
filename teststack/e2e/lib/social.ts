@@ -149,7 +149,27 @@ export async function lookupDeployed(page: Page): Promise<boolean> {
 
 /** `relationship` of `otherId` as seen by `viewer` (`GET /users/:id`). */
 export async function relationshipTo(viewer: Page, otherId: string): Promise<string> {
-  return (await (await apiAs(viewer)).get<{ relationship: string }>(`/users/${otherId}`)).relationship;
+  const token = await sessionToken(viewer);
+  const response = await viewer.request.get(`/api/users/${otherId}`, { headers: { "x-session-token": token } });
+  // A stranger is not fetchable at all (403 MissingPermission Access): no relationship.
+  if (response.status() === 403) return "None";
+  return parse<{ relationship: string }>("GET", `/users/${otherId}`, response).then((u) => u.relationship);
+}
+
+/**
+ * An item of the friends page's navigation rail. Its text content includes the
+ * icon ligature, so an exact getByText never matches; address it by value.
+ */
+export function railTab(page: Page, value: "online" | "all" | "pending" | "blocked"): Locator {
+  return page.locator(`mdui-navigation-rail-item[value="${value}"]`);
+}
+
+/**
+ * Toggle a labelled mdui checkbox. The inner input is covered by the control's
+ * icons, so click the host (the dablo Checkbox is an mdui-checkbox).
+ */
+export async function clickCheckbox(page: Page, label: string): Promise<void> {
+  await page.locator("mdui-checkbox").filter({ hasText: label }).click();
 }
 
 /** An independent client with a freshly registered user. */

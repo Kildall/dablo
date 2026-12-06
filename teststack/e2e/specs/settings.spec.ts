@@ -1,5 +1,5 @@
 import { expect, test } from "../lib/session";
-import { closeAll, closeSettings, newUser, openSettings, shot } from "../lib/social";
+import { clickCheckbox, closeAll, closeSettings, newUser, openSettings, shot } from "../lib/social";
 
 // Task 12: settings sidebar, compact mode in Appearance.
 
@@ -27,7 +27,7 @@ test("compact mode lives in Appearance and persists", async ({ browser, baseURL 
     const compact = u.page.getByRole("checkbox", { name: "Compact mode" });
     await expect(compact).toBeVisible();
     await expect(compact).not.toBeChecked();
-    await compact.check();
+    await clickCheckbox(u.page, "Compact mode");
     await expect(compact).toBeChecked();
 
     await closeSettings(u.page);

@@ -1,5 +1,5 @@
 import { createServerWithVoiceChannel, expect, test } from "../lib/session";
-import { apiAs, closeAll, closeSettings, makeFriends, newUser, openSettings, shot } from "../lib/social";
+import { apiAs, clickCheckbox, closeAll, railTab, closeSettings, makeFriends, newUser, openSettings, shot } from "../lib/social";
 
 // Tasks 12 (no Admin Panel entries), 13 (no Stripe), 14 (brand wordmark), and the
 // removed Donate links.
@@ -53,23 +53,26 @@ test("no Admin Panel entry in any context menu", async ({ browser, baseURL }, te
     // advanced:copy_id on (through Settings > Advanced), so the developer section of every menu renders.
     await openSettings(page, a.creds.username);
     await page.getByText("Advanced", { exact: true }).first().click();
-    await page.getByRole("checkbox", { name: "Show 'copy ID' in context menus" }).check();
+    await clickCheckbox(page, "Show 'copy ID' in context menus");
+    await expect(page.getByRole("checkbox", { name: "Show 'copy ID' in context menus" })).toBeChecked();
     await closeSettings(page);
+    await page.waitForTimeout(2000); // settings are written out asynchronously; the next steps reload the page
 
     const menuFor = async (label: string, open: () => Promise<void>) => {
       await open();
       const menu = page.locator("#floating");
-      await expect(menu.getByText(/^Copy .*ID$/).first(), `${label}: menu did not open`).toBeVisible();
+      await expect(menu.getByText(/^copy .*\bid$/i).first(), `${label}: menu did not open`).toBeVisible();
       await expect(page.getByText("Admin Panel"), `${label} menu has Admin Panel`).toHaveCount(0);
       if (label === "user") await shot(page, testInfo, "context-menu-user");
       await page.keyboard.press("Escape");
-      await expect(menu.getByText(/^Copy .*ID$/)).toHaveCount(0);
+      await page.mouse.move(700, 300); // dismiss rail tooltips that would cover the next target
+      await expect(menu.getByText(/^copy .*\bid$/i)).toHaveCount(0);
     };
 
     // user: a friend's row on /friends
     await menuFor("user", async () => {
       await page.goto("/friends");
-      await page.getByText("All", { exact: true }).first().click();
+      await railTab(page, "all").click();
       const row = page.getByRole("listitem").filter({ hasText: b.creds.username });
       await expect(row).toBeVisible({ timeout: 30_000 });
       await row.click({ button: "right" });
