@@ -5,9 +5,26 @@ setup() { load_pins; }
   run bash -c "git ls-files -s | grep -c '^160000'"
   [ "$output" = "0" ]
 }
-@test "server tree equals the pinned upstream" {
-  run git diff --quiet "$SERVER_REF" HEAD:server
-  [ "$status" -eq 0 ]
+@test "server differs from upstream only by plan-2 keeper files" {
+  allowed='^crates/core/database/src/models/registration_invites/
+^crates/delta/src/routes/account/create_account/
+^crates/delta/src/routes/admin/
+^crates/core/database/src/models/mod\.rs$
+^crates/core/database/src/drivers/reference\.rs$
+^crates/delta/src/routes/account/create_account\.rs$
+^crates/delta/src/routes/mod\.rs$
+^crates/delta/src/main\.rs$
+^crates/delta/src/cli\.rs$
+^crates/delta/src/routes/users/mod\.rs$
+^crates/delta/src/routes/users/lookup_user\.rs$
+^crates/delta/src/util/ratelimits\.rs$
+^crates/services/autumn/src/main\.rs$
+^crates/services/autumn/src/api\.rs$
+^crates/services/autumn/src/redirect\.rs$
+^Revolt\.toml$
+^crates/core/config/Revolt\.toml$'
+  run bash -c "git diff --name-only $SERVER_REF HEAD:server | grep -v -E -f <(printf '%s\n' '$allowed')"
+  [ -z "$output" ]
 }
 @test "livekit tree equals the pinned upstream" {
   run git diff --quiet "$LIVEKIT_REF" HEAD:livekit
