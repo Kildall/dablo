@@ -1,4 +1,12 @@
-import { type JSX, For, Match, Show, Switch, createEffect } from "solid-js";
+import {
+  type JSX,
+  For,
+  Match,
+  Show,
+  Switch,
+  createEffect,
+  onCleanup,
+} from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { RegistrationInvite } from "@stoat/lib/dablo/types";
@@ -61,10 +69,10 @@ export default function RegistrationInvites() {
   const resolver = createUserResolver({
     isCached: (id) => client().users.has(id),
     fetch: (id) => client().users.fetch(id),
-    concurrency: 2,
     onError: (id, error) =>
       console.warn(`Could not load user ${id} for the invite list`, error),
   });
+  onCleanup(resolver.dispose);
   createEffect(() => {
     const list = invites();
     if (list) resolver.request(collectUserIds(list));
