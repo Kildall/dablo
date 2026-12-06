@@ -205,7 +205,10 @@ if (acquiredLock) {
     e.preventDefault();
     destroyVirtualMic().finally(() => {
       readyToQuit = true;
-      app.quit();
+      // Electron runs the microtasks queued by will-quit before it clears
+      // its "quitting" flag, and ignores quit() until then: an immediate
+      // teardown (every platform but Wayland) would leave the app running
+      setImmediate(() => app.quit());
     });
   });
 } else {
