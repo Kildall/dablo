@@ -34,8 +34,51 @@ setup() {
   [ "$(yq '.jobs.release.steps[] | select(.uses != null) | select(.uses | test("download-artifact")) | .with.pattern' $D)" = "desktop-*" ]
 }
 
+# The reusable build runs with its caller job's token: the job's own
+# permissions if it has any, else the caller workflow's.
+effective_build_contents() {
+  yq '(.jobs[] | select(.uses == "./.github/workflows/desktop-build.yml") | .permissions.contents) // .permissions.contents // "default"' "$1"
+}
+
 @test "build: no contents write anywhere" {
   [ "$(yq '[.permissions.contents, .jobs[].permissions.contents] | map(select(. == "write")) | length' $X)" = "0" ]
+}
+@test "build: the reusable workflow itself is read-only" { [ "$(yq '.permissions.contents' $X)" = "read" ]; }
+@test "build: called from the branch workflow, it gets contents read" {
+  [ "$(effective_build_contents $B)" = "read" ]
+}
+@test "build: called from the release workflow, it gets contents read" {
+  [ "$(effective_build_contents $D)" = "read" ]
+}
+@test "release: workflow-level contents is read" { [ "$(yq '.permissions.contents' $D)" = "read" ]; }
+@test "release: only the release job has contents write, and no workflow grants write-all" {
+  [ "$(yq -o=json -I=0 '[.jobs | to_entries[] | select(.value.permissions.contents == "write") | .key]' $D)" = '["release"]' ]
+  [ "$(yq -o=json -I=0 '[.jobs | to_entries[] | select(.value.permissions.contents == "write") | .key]' $B)" = '[]' ]
+  for f in $B $D $X; do
+    [ "$(yq '[.permissions, .jobs[].permissions] | map(select(tag == "!!str")) | length' $f)" = "0" ]
+  done
+}
+@test "release: never marked latest by the workflow" {
+  [ "$(yq '.jobs.release.steps[] | select(.uses != null) | select(.uses | test("softprops/action-gh-release")) | .with.make_latest' $D)" = "false" ]
+}
+@test "checkouts do not leave the token in the work tree" {
+  for f in $D $X; do
+    [ "$(yq '[.jobs[].steps[]? | select(.uses != null) | select(.uses | test("actions/checkout"))] | length' $f)" != "0" ]
+    [ "$(yq '[.jobs[].steps[]? | select(.uses != null) | select(.uses | test("actions/checkout")) | select(.with.persist-credentials != false)] | length' $f)" = "0" ]
+  done
+}
+@test "third-party actions are pinned to a full commit SHA" {
+  for f in $B $D $X; do
+    run yq '.jobs[].steps[]? | select(.uses != null) | .uses | select(test("^(actions/|\./)") | not) | select(test("@[0-9a-f]{40}$") | not)' $f
+    [ -z "$output" ]
+  done
+}
+@test "e2e tooling is pinned: exact npm versions, a versioned fuses CLI" {
+  run jq -r '(.dependencies // {}) + (.devDependencies // {}) | to_entries[] | select(.value | test("^[0-9]+\\.[0-9]+\\.[0-9]+$") | not) | .key' teststack/desktop-e2e/package.json
+  [ "$status" -eq 0 ]; [ -z "$output" ]
+  run grep -E 'npx( --yes)? @electron/fuses( |$)' $X
+  [ "$status" -ne 0 ]
+  grep -q -E 'npx --yes @electron/fuses@[0-9]+\.[0-9]+\.[0-9]+ ' $X
 }
 @test "build: shipped make steps do not set DABLO_E2E" {
   [ "$(yq '[.jobs[].steps[]? | select(.run != null) | select(.run | test("pnpm run make")) | select(.env.DABLO_E2E != null)] | length' $X)" = "0" ]

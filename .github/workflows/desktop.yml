@@ -11,21 +11,29 @@ concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only by default: the reusable build inherits its caller job's token, and
+# workflow_dispatch can run this file from any ref. Only the release job, which
+# is guarded to main, may write.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    permissions:
+      contents: read
     uses: ./.github/workflows/desktop-build.yml
 
   release:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             scripts/desktop
             desktop/package.json
@@ -43,7 +51,7 @@ jobs:
           merge-multiple: true
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: Desktop v${{ steps.version.outputs.version }}
