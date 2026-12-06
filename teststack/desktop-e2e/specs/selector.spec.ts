@@ -119,8 +119,8 @@ test("sessions are separate per server and survive a restart", async () => {
     chat = await connect(app, sel, a);
     expect(await getKey(chat)).toEqual({ local: "A", cookie: true });
 
-    // Cookies are stored encrypted with the OS key (Keychain, DPAPI, ...):
-    // something this launch encrypts, the next one must be able to decrypt
+    // Cookies are stored encrypted with the OS key (Keychain, DPAPI; Linux
+    // falls back to a built-in key): is that key usable across a restart?
     const sealed = await app.evaluate(({ safeStorage }) =>
       safeStorage.isEncryptionAvailable() ? safeStorage.encryptString("probe").toString("base64") : null,
     );
@@ -146,14 +146,14 @@ test("sessions are separate per server and survive a restart", async () => {
     console.log(`after the restart: cookies ${JSON.stringify(cookies)}, encrypted probe ${JSON.stringify(opened)}`);
     const restored = await getKey(chat);
     expect(restored.local).toBe("A");
-    if (opened === "probe") {
+    if (opened === "probe" || process.platform !== "darwin") {
       expect(restored.cookie).toBe(true);
     } else {
-      // the runner's key store does not keep the key between launches, so no
-      // encrypted cookie can survive; reported, not hidden
+      // macOS has no fallback key: without the Keychain (Playwright starts the
+      // app with --use-mock-keychain) the cookie does not come back; reported
       test.info().annotations.push({
         type: "not covered",
-        description: `cookie persistence across a restart: data encrypted in one launch is unreadable in the next on this runner (${opened})`,
+        description: `cookie persistence across a restart on macOS: the OS key is not usable under the e2e harness (${opened})`,
       });
       console.log(`NOT COVERED: cookie persistence across a restart (${opened})`);
     }
