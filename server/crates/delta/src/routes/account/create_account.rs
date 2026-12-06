@@ -73,10 +73,13 @@ pub async fn create_account(
 }
 
 #[cfg(test)]
+mod registration_invite_tests;
+
+#[cfg(test)]
 mod tests {
     use crate::{rocket, util::test::TestHarness};
     use revolt_config::overwrite_config;
-    use revolt_database::{events::client::EventV1, AccountInvite};
+    use revolt_database::events::client::EventV1;
     use revolt_result::{Error, ErrorType};
     use rocket::http::{ContentType, Status};
     use crate::util::test::PubSubTestHelper;
@@ -186,46 +189,6 @@ mod tests {
             res.into_json::<Error>().await.unwrap().error_type,
             ErrorType::InvalidInvite,
         ));
-    }
-
-    #[rocket::async_test]
-    async fn success_valid_invite() {
-        overwrite_config(|config| config.api.registration.invite_only = true).await;
-
-        let harness = TestHarness::new().await;
-
-        let invite = AccountInvite {
-            id: "invite".to_string(),
-            used: false,
-            claimed_by: None,
-        };
-
-        invite.save(&harness.db).await.unwrap();
-
-        let res = harness
-            .client
-            .post("/auth/account/create")
-            .header(ContentType::JSON)
-            .body(
-                json!({
-                    "email": "success_valid_invite@validemail.com",
-                    "password": "valid password",
-                    "invite": "invite"
-                })
-                .to_string(),
-            )
-            .dispatch()
-            .await;
-
-        assert_eq!(res.status(), Status::NoContent);
-
-        let invite = harness
-            .db
-            .fetch_account_invite("invite")
-            .await
-            .expect("`Invite`");
-
-        assert!(invite.used);
     }
 
     #[rocket::async_test]
