@@ -241,3 +241,146 @@ async function unreportedEnergy(page: Page): Promise<void> {
   }
   throw new Error(`inbound audio energy is not reported (no totalAudioEnergy)\nRTC state: ${await rtcSummary(page)}`);
 }
+
+/**
+ * Across a reconnect the set of inbound-rtp reports changes under a reading:
+ * a rebuilt room closes its peer connections and opens new ones, and the
+ * other side drops the old participant's tracks and subscribes to the new
+ * ones. A page-wide sum then falls when a report goes away, so a sum taken
+ * across that moment can hide a real rise (a false "not audible") or show a
+ * fall (a false "no media"). The checks below compare report by report and
+ * add up only rises; a report that is new since the baseline counts from 0.
+ */
+
+type InboundReport = { kind: MediaKind; packets: number; energy: number | null };
+
+/** Every inbound-rtp audio/video report of the page, keyed by `pc<index>/<report id>`. */
+export async function inboundReports(page: Page): Promise<Record<string, InboundReport>> {
+  return page.evaluate(async () => {
+    const pcs = (window as unknown as RecordedWindow).__pcs ?? [];
+    const out: Record<string, { kind: "audio" | "video"; packets: number; energy: number | null }> = {};
+    for (let i = 0; i < pcs.length; i++) {
+      const pc = pcs[i];
+      if (pc.connectionState === "closed") continue;
+      try {
+        const stats = await pc.getStats();
+        stats.forEach((report: Record<string, unknown>) => {
+          const k = report.kind ?? report.mediaType;
+          if (report.type === "inbound-rtp" && (k === "audio" || k === "video")) {
+            out[`pc${i}/${String(report.id)}`] = {
+              kind: k,
+              packets: Number(report.packetsReceived ?? 0),
+              energy: typeof report.totalAudioEnergy === "number" ? report.totalAudioEnergy : null,
+            };
+          }
+        });
+      } catch {
+        // a connection closing mid-read has no stats to contribute
+      }
+    }
+    return out;
+  });
+}
+
+/** Sum of per-report rises of `field` for `kind` from `before` to `after`. */
+function riseByReport(
+  before: Record<string, InboundReport>,
+  after: Record<string, InboundReport>,
+  kind: MediaKind,
+  field: "packets" | "energy",
+): number {
+  let rise = 0;
+  for (const [key, report] of Object.entries(after)) {
+    if (report.kind !== kind) continue;
+    const now = report[field];
+    if (now === null) continue;
+    const then = before[key]?.[field] ?? 0;
+    rise += Math.max(0, now - then);
+  }
+  return rise;
+}
+
+/** Audio reports exist but none carries totalAudioEnergy (Firefox). */
+function energyUnreported(reports: Record<string, InboundReport>): boolean {
+  const audio = Object.values(reports).filter((r) => r.kind === "audio");
+  return audio.length > 0 && audio.every((r) => r.energy === null);
+}
+
+function countKind(reports: Record<string, InboundReport>, kind: MediaKind): number {
+  return Object.values(reports).filter((r) => r.kind === kind).length;
+}
+
+/** expectMediaFlowing, rise counted report by report (see above). */
+export async function expectMediaFlowingByReport(page: Page, kind: MediaKind, withinMs = 15_000): Promise<void> {
+  const baseline = await inboundReports(page);
+  const started = Date.now();
+  let rise = 0;
+  try {
+    await expect
+      .poll(
+        async () => {
+          rise = riseByReport(baseline, await inboundReports(page), kind, "packets");
+          return rise;
+        },
+        {
+          message: `inbound ${kind} packets should rise by >= 50 within ${withinMs} ms (report by report; ${countKind(baseline, kind)} ${kind} reports at baseline)`,
+          timeout: withinMs,
+          intervals: [500],
+        },
+      )
+      .toBeGreaterThanOrEqual(50);
+  } catch (error) {
+    throw new Error(`${(error as Error).message}\nRTC state: ${await rtcSummary(page)}`, { cause: error });
+  }
+  console.log(`[rtc] inbound ${kind} (by report): +${rise} packets in ${Date.now() - started} ms`);
+}
+
+/**
+ * expectAudible, rise counted report by report (see above). A page with no
+ * inbound audio report yet is not a failure here: a report that appears
+ * during the wait counts from 0.
+ */
+export async function expectAudibleByReport(page: Page, withinMs = 15_000, minRise = 0.01): Promise<void> {
+  const baseline = await inboundReports(page);
+  if (energyUnreported(baseline)) return unreportedEnergy(page);
+  const started = Date.now();
+  let rise = 0;
+  try {
+    await expect
+      .poll(
+        async () => {
+          rise = riseByReport(baseline, await inboundReports(page), "audio", "energy");
+          return rise;
+        },
+        {
+          message: `inbound audio energy should rise by >= ${minRise} within ${withinMs} ms (report by report; ${countKind(baseline, "audio")} audio reports at baseline)`,
+          timeout: withinMs,
+          intervals: [500],
+        },
+      )
+      .toBeGreaterThanOrEqual(minRise);
+  } catch (error) {
+    throw new Error(`${(error as Error).message}\nRTC state: ${await rtcSummary(page)}`, { cause: error });
+  }
+  console.log(`[rtc] inbound audio energy (by report): +${rise.toFixed(4)} in ${Date.now() - started} ms`);
+}
+
+/**
+ * expectNotAudible, rise counted report by report (see above). No inbound
+ * audio report at all means nothing is received, which passes (and is logged).
+ */
+export async function expectNotAudibleByReport(page: Page, forMs = 5_000, maxRise = 0.001): Promise<void> {
+  const before = await inboundReports(page);
+  if (energyUnreported(before)) return unreportedEnergy(page);
+  await page.waitForTimeout(forMs);
+  const after = await inboundReports(page);
+  if (energyUnreported(after)) return unreportedEnergy(page);
+  const rise = riseByReport(before, after, "audio", "energy");
+  console.log(
+    `[rtc] inbound audio energy while silent (by report): +${rise.toFixed(4)} in ${forMs} ms ` +
+      `(audio reports ${countKind(before, "audio")} -> ${countKind(after, "audio")})`,
+  );
+  expect(rise, `inbound audio energy should rise by <= ${maxRise} over ${forMs} ms (report by report)`).toBeLessThanOrEqual(
+    maxRise,
+  );
+}
