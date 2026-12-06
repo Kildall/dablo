@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { DisconnectReason, VideoPresets } from "livekit-client";
 
-import { reconnectDelay, shouldReconnect } from "./reconnect";
+import { reconnectDelay, shouldReconnect, withTimeout } from "./reconnect";
 import { FakeRoom } from "./testing/fakeLivekit";
 import {
   type TestChannel,
@@ -487,6 +487,81 @@ describe("Voice: reconnecting", () => {
     expect(a.joinCall).toHaveBeenCalledTimes(1 + 5);
     expect(FakeRoom.instances).toHaveLength(1 + 5);
     expect(voice.state()).toBe("DISCONNECTED");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("a token request that never answers counts as a failed attempt", async () => {
+    const voice = await connectedVoice();
+    const a = voice.channel() as unknown as TestChannel;
+    a.joinCall.mockReturnValue(new Promise(() => {}));
+    drop();
+
+    await vi.advanceTimersByTimeAsync(1000 + 9999);
+    expect(a.joinCall).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1 + 2000);
+    expect(a.joinCall).toHaveBeenCalledTimes(3);
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(a.joinCall).toHaveBeenCalledTimes(1 + 5);
+    expect(voice.state()).toBe("DISCONNECTED");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("a latency probe that never answers counts as a failed attempt", async () => {
+    const voice = await connectedVoice();
+    const a = voice.channel() as unknown as TestChannel;
+    const probe = vi.fn(
+      (_url: string, _init?: RequestInit) => new Promise<Response>(() => {}),
+    );
+    vi.stubGlobal("fetch", probe);
+    drop();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(probe).toHaveBeenCalledTimes(1);
+    const signal = probe.mock.calls[0][1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(signal?.aborted).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(probe).toHaveBeenCalledTimes(5);
+    expect(a.joinCall).toHaveBeenCalledTimes(1);
+    expect(voice.state()).toBe("DISCONNECTED");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("leaving while a request is unanswered stops the attempts", async () => {
+    const voice = await connectedVoice();
+    const a = voice.channel() as unknown as TestChannel;
+    a.joinCall.mockReturnValue(new Promise(() => {}));
+    drop();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    voice.disconnect();
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(a.joinCall).toHaveBeenCalledTimes(2);
+    expect(FakeRoom.instances).toHaveLength(2);
+    expect(voice.state()).toBe("READY");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("withTimeout passes a result through and leaves no timer", async () => {
+    await expect(withTimeout(async () => "ok", 10_000)).resolves.toBe("ok");
+    expect(vi.getTimerCount()).toBe(0);
+
+    const failing = withTimeout(() => Promise.reject(new Error("no")), 10_000);
+    await expect(failing).rejects.toThrow("no");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("withTimeout without a limit waits for as long as it takes", async () => {
+    let settled = false;
+    void withTimeout(() => new Promise(() => {})).finally(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(settled).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
 

@@ -22,6 +22,39 @@ export const RECONNECT_POLICY: ReconnectPolicy = {
 };
 
 /**
+ * Longest a reconnect attempt waits for each request it makes before
+ * connecting (the latency probe, the token)
+ */
+export const RECONNECT_STEP_TIMEOUT_MS = 10000;
+
+/**
+ * Run a request, rejecting if it has not settled within the limit. The
+ * request gets a signal that aborts when the limit passes.
+ * @param run Start the request
+ * @param ms Limit in milliseconds; none when left out
+ */
+export function withTimeout<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+  ms?: number,
+): Promise<T> {
+  const controller = new AbortController();
+  if (ms === undefined) return run(controller.signal);
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Timed out after ${ms} ms`);
+      controller.abort(error);
+      reject(error);
+    }, ms);
+  });
+
+  return Promise.race([run(controller.signal), timeout]).finally(() =>
+    clearTimeout(timer),
+  );
+}
+
+/**
  * Delay before the given attempt (1-based): doubles from the base delay up
  * to the maximum, i.e. 1, 2, 4, 8, 16 seconds
  */

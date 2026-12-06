@@ -39,7 +39,12 @@ import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callC
 import { Device, useDevice } from "@revolt/common";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
-import { Reconnector, shouldReconnect } from "./reconnect";
+import {
+  RECONNECT_STEP_TIMEOUT_MS,
+  Reconnector,
+  shouldReconnect,
+  withTimeout,
+} from "./reconnect";
 import {
   buildScreenShareQualities,
   ScreenShareQuality,
@@ -385,18 +390,28 @@ export class Voice {
     // longer the current one, so it can't stay connected in the background.
     const isCurrent = () => this.room() === room;
 
+    // A reconnect attempt limits both requests: one the network swallows
+    // fails the attempt instead of leaving the call "Reconnecting" for good
+    const limit = opts.reconnect ? RECONNECT_STEP_TIMEOUT_MS : undefined;
+
     // Gather latency
-    const selected = await Promise.any(
-      this.config.features.livekit.nodes.map(async (node) => {
-        return fetch(node.public_url.replace("wss", "https")).then(() => {
-          return node.name;
-        });
-      }),
+    const selected = await withTimeout(
+      (signal) =>
+        Promise.any(
+          this.config.features.livekit.nodes.map(async (node) => {
+            return fetch(node.public_url.replace("wss", "https"), {
+              signal,
+            }).then(() => {
+              return node.name;
+            });
+          }),
+        ),
+      limit,
     );
     if (!isCurrent()) return false;
 
     if (!auth) {
-      auth = await channel.joinCall(selected);
+      auth = await withTimeout(() => channel.joinCall(selected), limit);
       if (!isCurrent()) return false;
     }
 
