@@ -13,7 +13,10 @@ export type ServerManagerDeps = {
   timeoutMs?: number;
 };
 
-type Probe = { ok: boolean; json(): Promise<unknown> };
+/** An answer; `data` is the JSON body of an ok one (NOT_JSON if unparsable). */
+type Probe = { ok: boolean; data: unknown };
+
+const NOT_JSON = Symbol("not json");
 
 /** Normalise user input to a base URL, or throw INVALID_URL. */
 function normalise(input: string): string {
@@ -24,7 +27,6 @@ function normalise(input: string): string {
   } else {
     s = `https://${s.replace(/^\/\//, "")}`;
   }
-  s = s.replace(/\/+$/, "");
   let u: URL;
   try {
     u = new URL(s);
@@ -32,7 +34,9 @@ function normalise(input: string): string {
     throw new Error("INVALID_URL");
   }
   if (u.username !== "" || u.password !== "") throw new Error("INVALID_URL");
-  return s;
+  if (u.search !== "" || u.hash !== "") throw new Error("INVALID_URL");
+  // lower-case scheme and host from the parser, path without trailing slashes
+  return u.origin + u.pathname.replace(/\/+$/, "");
 }
 
 function isValidUrl(value: string): boolean {
@@ -54,7 +58,10 @@ export class ServerManager {
     this.deps = deps;
   }
 
-  /** One request that fails with TIMEOUT or NETWORK_ERROR, never hangs. */
+  /**
+   * One request, body included, that fails with TIMEOUT or NETWORK_ERROR and
+   * never hangs: the timeout covers the headers and the body read.
+   */
   private async request(
     url: string,
     timeoutMs: number,
@@ -67,17 +74,20 @@ export class ServerManager {
         resolve(new Error("TIMEOUT"));
       }, timeoutMs);
     });
+    const answer = this.deps
+      .fetch(url, { signal: controller.signal })
+      .then(async (res): Promise<Probe> => {
+        if (!res.ok) return { ok: false, data: null };
+        const data = await res.json().catch(() => NOT_JSON);
+        return { ok: true, data };
+      })
+      .catch((err: unknown) =>
+        (err as Error | undefined)?.name === "AbortError"
+          ? new Error("TIMEOUT")
+          : new Error("NETWORK_ERROR"),
+      );
     try {
-      return await Promise.race([
-        this.deps
-          .fetch(url, { signal: controller.signal })
-          .catch((err: unknown) =>
-            (err as Error | undefined)?.name === "AbortError"
-              ? new Error("TIMEOUT")
-              : new Error("NETWORK_ERROR"),
-          ),
-        timedOut,
-      ]);
+      return await Promise.race([answer, timedOut]);
     } finally {
       clearTimeout(timer);
     }
@@ -105,12 +115,8 @@ export class ServerManager {
       if (!res.ok) throw new Error("NETWORK_ERROR");
     }
 
-    let data: Record<string, unknown>;
-    try {
-      data = (await res.json()) as Record<string, unknown>;
-    } catch {
-      throw new Error("INVALID_RESPONSE");
-    }
+    if (res.data === NOT_JSON) throw new Error("INVALID_RESPONSE");
+    const data = res.data as Record<string, unknown>;
     if (
       typeof data !== "object" ||
       data === null ||
@@ -192,6 +198,6 @@ export class ServerManager {
 
   async isReachable(server: ServerEntry, timeoutMs = 5000): Promise<boolean> {
     const res = await this.request(`${server.baseUrl}/api/`, timeoutMs);
-    return !(res instanceof Error) && res.ok;
+    return !(res instanceof Error) && res.ok && res.data !== NOT_JSON;
   }
 }

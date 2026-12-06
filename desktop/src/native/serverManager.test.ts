@@ -6,7 +6,7 @@ import { ServerManager } from "./serverManager.ts";
 import type { KeyValue } from "./serverStore.ts";
 import { ServerStore } from "./serverStore.ts";
 
-type Reply = { ok: boolean; body?: unknown } | Error | "hang";
+type Reply = { ok: boolean; body?: unknown } | Error | "hang" | "hang-body";
 
 const GOOD = { revolt: "0.11.0", ws: "wss://x.example/ws", features: {} };
 
@@ -41,6 +41,13 @@ function setup(
             e.name = "AbortError";
             reject(e);
           });
+        });
+      }
+      if (r === "hang-body") {
+        // headers arrive, the body never does
+        return Promise.resolve({
+          ok: true,
+          json: () => new Promise(() => {}),
         });
       }
       return Promise.resolve({ ok: r.ok, json: async () => r.body });
@@ -220,4 +227,38 @@ test("isReachable", async () => {
   assert.equal(await bad.manager.isReachable(server), false);
   const slow = setup({ [api(D)]: "hang" });
   assert.equal(await slow.manager.isReachable(server, 20), false);
+});
+
+test("a body that never arrives is a timeout", async () => {
+  const v = setup({ [api(D)]: "hang-body" }, { timeoutMs: 20 });
+  await assert.rejects(v.manager.validateServer(D), /TIMEOUT/);
+  const server = {
+    id: "1",
+    baseUrl: D,
+    appUrl: D,
+    label: "x",
+    serverVersion: "1",
+    addedAt: "",
+    hasSession: false,
+  };
+  const r = setup({ [api(D)]: "hang-body" });
+  assert.equal(await r.manager.isReachable(server, 20), false);
+});
+
+test("typed addresses are normalised from the parsed URL", async () => {
+  const lower = setup({ [api(D)]: { ok: true, body: GOOD } });
+  assert.equal(
+    (await lower.manager.validateServer("HTTPS://DABLO.Kildall.AR/")).baseUrl,
+    D,
+  );
+  const sub = setup({ ["https://h/sub/api/"]: { ok: true, body: GOOD } });
+  assert.equal(
+    (await sub.manager.validateServer("https://h/sub/")).baseUrl,
+    "https://h/sub",
+  );
+  for (const u of ["https://h/?x", "https://h/#f"]) {
+    const { manager, calls } = setup({});
+    await assert.rejects(manager.validateServer(u), /INVALID_URL/);
+    assert.equal(calls.length, 0);
+  }
 });
