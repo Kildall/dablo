@@ -31,15 +31,20 @@ function mainPage(port: number): string {
 <button id="share">share</button>
 <script>
 window.__share = "";
+// every share result, in the order the requests settled
+window.__shares = [];
 window.__frame = null;
 document.getElementById("share").addEventListener("click", async () => {
+  let result;
   try {
     const s = await navigator.mediaDevices.getDisplayMedia({ video: true });
-    window.__share = "ok:" + s.getVideoTracks().length;
+    result = "ok:" + s.getVideoTracks().length;
     s.getTracks().forEach((t) => t.stop());
   } catch (e) {
-    window.__share = "err:" + (e && e.name);
+    result = "err:" + (e && e.name);
   }
+  window.__share = result;
+  window.__shares.push(result);
 });
 window.addEventListener("message", (e) => { window.__frame = e.data; });
 const embed = new URLSearchParams(location.search).get("embed");

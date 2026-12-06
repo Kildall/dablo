@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import type { ImageLike } from "./screenPicker.ts";
 import {
+  once,
+  PickSlot,
   resolvePick,
   THUMBNAIL_SIZE,
   toPickerSources,
@@ -82,4 +84,56 @@ test("resolvePick", () => {
   ] as const) {
     assert.equal(resolvePick(i, true, c), null);
   }
+});
+
+test("once runs only the first call", () => {
+  const calls: number[] = [];
+  const f = once((n: number) => calls.push(n));
+  f(1);
+  f(2);
+  f(3);
+  assert.deepEqual(calls, [1]);
+});
+
+test("holding a pick cancels the one before it", () => {
+  const slot = new PickSlot();
+  const log: string[] = [];
+  const a = slot.hold(() => log.push(`a cancelled, held ${a.isHeld()}`));
+  assert.equal(a.isHeld(), true);
+  const b = slot.hold(() => log.push("b cancelled"));
+  assert.deepEqual(log, ["a cancelled, held false"]);
+  assert.equal(a.isHeld(), false);
+  assert.equal(b.isHeld(), true);
+});
+
+test("a released pick is never cancelled", () => {
+  const slot = new PickSlot();
+  const log: string[] = [];
+  const a = slot.hold(() => log.push("a"));
+  a.release();
+  assert.equal(a.isHeld(), false);
+  slot.hold(() => log.push("b"));
+  slot.cancel();
+  assert.deepEqual(log, ["b"]);
+});
+
+test("cancel cancels the held pick once", () => {
+  const slot = new PickSlot();
+  let cancels = 0;
+  const a = slot.hold(() => cancels++);
+  slot.cancel();
+  slot.cancel();
+  assert.equal(cancels, 1);
+  assert.equal(a.isHeld(), false);
+});
+
+test("releasing a replaced pick leaves the new one held", () => {
+  const slot = new PickSlot();
+  const log: string[] = [];
+  const a = slot.hold(() => log.push("a"));
+  const b = slot.hold(() => log.push("b"));
+  a.release();
+  assert.equal(b.isHeld(), true);
+  slot.cancel();
+  assert.deepEqual(log, ["a", "b"]);
 });
