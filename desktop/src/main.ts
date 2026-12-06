@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { IUpdateInfo, updateElectronApp } from "update-electron-app";
+import {
+  IUpdateInfo,
+  UpdateSourceType,
+  updateElectronApp,
+} from "update-electron-app";
 
 import { BrowserWindow, Notification, app, shell } from "electron";
 import started from "electron-squirrel-startup";
@@ -65,8 +69,19 @@ if (acquiredLock) {
   if (process.platform === "linux") {
     app.setDesktopName("chat.stoat.StoatDesktop");
   } else {
-    // start auto update logic
-    updateElectronApp({ onNotifyUser });
+    // start auto update logic; a missing or broken updater (an unpackaged
+    // run, a platform without one) must never stop the app from starting
+    try {
+      updateElectronApp({
+        updateSource: {
+          type: UpdateSourceType.ElectronPublicUpdateService,
+          repo: "Kildall/dablo",
+        },
+        onNotifyUser,
+      });
+    } catch (error) {
+      console.error("auto-update unavailable:", error);
+    }
   }
 
   // facilitate stoat:// links
