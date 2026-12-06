@@ -6,7 +6,16 @@ name: Upstream test suites
 on:
   push:
     branches: [upstream-refresh]
+    paths:
+      - "server/**"
+      - "web/**"
+      - ".github/workflows/checks.yml"
   pull_request:
+    paths:
+      - "server/**"
+      - "web/**"
+      - ".github/workflows/checks.yml"
+  workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.head_ref || github.ref }}
