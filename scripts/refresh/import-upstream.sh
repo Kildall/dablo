@@ -8,6 +8,14 @@ cd "$(git rev-parse --show-toplevel)"
 source scripts/refresh/pins.env
 
 branch=$(git branch --show-current)
+if [ -z "$branch" ]; then
+  echo "refusing to run on a detached HEAD" >&2
+  exit 1
+fi
+if [ -n "$(git log --grep='^git-subtree-dir: server$' -1 --format=%h)" ]; then
+  echo "refusing to run: the import already happened (this script is one-shot)" >&2
+  exit 1
+fi
 if [ "$branch" = "main" ]; then
   echo "refusing to run on main" >&2
   exit 1
