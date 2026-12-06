@@ -1,7 +1,7 @@
 import type { APIRequestContext } from "@playwright/test";
 
 import { type Credentials, expect, login, newClientPage, registerUser, test, uniqueSuffix } from "../lib/session";
-import { adminSession, apiAs, closeAll, dialog, inviteOnly, newUser, openSettings, shot, whoAmI } from "../lib/social";
+import { adminSession, apiAs, closeAll, dialog, escapeRegExp, inviteOnly, newUser, openSettings, shot, whoAmI } from "../lib/social";
 
 // Tasks 10 and 11: the Instance Admin page and registration invites.
 // Needs plan 2's server (invite_only=true, /admin/invites) and an admin account:
@@ -109,8 +109,8 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
 
     // make-admin.sh created one invite with the server CLI (created_by "CLI"), whose code is
     // the admin's username: its Created by cell shows the creator text, not "Unknown User".
-    const cliRow = adminPage.getByRole("row").filter({ hasText: admin.username });
-    await expect(cliRow.first()).toContainText("CLI");
+    const cliRow = adminPage.getByRole("row").filter({ hasText: new RegExp(`^${escapeRegExp(admin.username)}content_copy`) });
+    await expect(cliRow).toContainText("CLI");
     await expect(adminPage.getByText("Unknown User")).toHaveCount(0);
     await adminPage.waitForTimeout(1500); // let the queued user fetches finish
     expect(badLookups, "lookups of non-user ids").toEqual([]);
