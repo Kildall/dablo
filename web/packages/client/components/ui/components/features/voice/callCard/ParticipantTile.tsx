@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, splitProps } from "solid-js";
 import {
   TrackReference,
   useEnsureParticipant,
@@ -25,12 +25,15 @@ import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
 
 type TileProps = {
   focus?: boolean;
+  compact?: boolean;
+  hideOverlay?: boolean;
 };
 
 /**
  * Individual participant tile
  */
 export function ParticipantTile(props: TileProps) {
+  const [local] = splitProps(props, ["focus", "compact", "hideOverlay"]);
   const voice = useVoice();
   const state = useState();
   const participant = useEnsureParticipant();
@@ -74,7 +77,7 @@ export function ParticipantTile(props: TileProps) {
   const isSpeaking = useIsSpeaking(participant);
 
   const getHeight = () => {
-    if (!props.focus || videoDims().height == 0) return {};
+    if (!local.focus || videoDims().height == 0) return {};
     // Calculate the aspect ratio
     const ratio = videoDims().width / videoDims().height;
 
@@ -91,7 +94,8 @@ export function ParticipantTile(props: TileProps) {
             speaking: !isScreenShare() && isSpeaking(),
             video: isVideo() || isScreenShare(),
             fullscreen: voice.layout() === "fullscreen",
-            ...props,
+            focus: local.focus,
+            compact: local.compact,
           }) + (isScreenShare() ? " vc_tile group" : " vc_tile")
         }
         onClick={() => voice.toggleFocus(track)}
@@ -144,7 +148,7 @@ export function ParticipantTile(props: TileProps) {
             }}
           />
         </Show>
-        <Overlay showOnHover={isScreenShare()}>
+        <Overlay showOnHover={isScreenShare()} hide={local.hideOverlay}>
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
             <Row gap="md">
@@ -216,6 +220,16 @@ export const tile = cva({
         minWidth: "20%",
       },
     },
+    compact: {
+      true: {
+        borderRadius: "var(--borderRadius-md)",
+
+        // let the avatar shrink with tiles shorter than its usual minimum
+        "& > div > *": {
+          minHeight: "0 !important",
+        },
+      },
+    },
   },
   compoundVariants: [
     {
@@ -278,6 +292,11 @@ const Overlay = styled("div", {
       },
       false: {
         opacity: 1,
+      },
+    },
+    hide: {
+      true: {
+        display: "none",
       },
     },
   },

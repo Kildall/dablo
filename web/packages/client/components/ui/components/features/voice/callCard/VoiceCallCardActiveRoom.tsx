@@ -10,6 +10,8 @@ import { IconButton } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { scrollableStyles } from "@revolt/ui/directives";
 
+import { inSplitPane } from "../split/splitMode";
+import { FitAllGrid } from "./FitAllGrid";
 import { ParticipantTile, tile } from "./ParticipantTile";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
@@ -161,28 +163,33 @@ function Participants() {
             </div>
           </ShowBarButtonHolder>
         </Show>
-        <Grid
-          focus={!!voice.focusId()}
-          show={voice.showBar()}
-          class={voice.focusId() ? scrollableStyles({ direction: "x" }) : ""}
-          style={{ "--vc-tile-width": tileWidth() }}
+        <Show
+          when={!inSplitPane() || voice.focusId()}
+          fallback={<FitAllGrid />}
         >
-          <TrackLoop
-            tracks={() => voice.vidTracks().filter((t) => !voice.isFocus(t))}
+          <Grid
+            focus={!!voice.focusId()}
+            show={voice.showBar()}
+            class={voice.focusId() ? scrollableStyles({ direction: "x" }) : ""}
+            style={{ "--vc-tile-width": tileWidth() }}
           >
-            {() => <ParticipantTile />}
-          </TrackLoop>
-          <For each={Array(testTrackCount)}>
-            {() => (
-              <div
-                class={
-                  tile({ fullscreen: voice.layout() === "fullscreen" }) +
-                  " vc_tile"
-                }
-              />
-            )}
-          </For>
-        </Grid>
+            <TrackLoop
+              tracks={() => voice.vidTracks().filter((t) => !voice.isFocus(t))}
+            >
+              {() => <ParticipantTile />}
+            </TrackLoop>
+            <For each={Array(testTrackCount)}>
+              {() => (
+                <div
+                  class={
+                    tile({ fullscreen: voice.layout() === "fullscreen" }) +
+                    " vc_tile"
+                  }
+                />
+              )}
+            </For>
+          </Grid>
+        </Show>
       </InRoom>
     </Call>
   );
