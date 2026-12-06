@@ -25,11 +25,11 @@ use stoat_otel::WideContextRepository;
 use tempfile::NamedTempFile;
 use tokio::time::Instant;
 use tower_http::cors::{AllowHeaders, Any, CorsLayer};
-use url_escape::encode_component;
 use utoipa::ToSchema;
 
 use crate::{
-    exif::strip_metadata, metadata::generate_metadata, mime_type::determine_mime_type, AppState,
+    exif::strip_metadata, metadata::generate_metadata, mime_type::determine_mime_type,
+    redirect::original_file_url, AppState,
 };
 
 /// Build the API router
@@ -548,9 +548,14 @@ async fn fetch_preview(
     if !matches!(hash.metadata, Metadata::Image { .. })
         || (is_animated && !matches!(tag, Tag::avatars | Tag::icons))
     {
-        return Ok(
-            Redirect::permanent(&format!("/{tag_str}/{file_id}/{}", file.filename)).into_response(),
-        );
+        let config = config().await;
+        return Ok(Redirect::permanent(&original_file_url(
+            &config.hosts.autumn,
+            tag_str,
+            &file_id,
+            &file.filename,
+        ))
+        .into_response());
     }
 
     // Original image data
@@ -620,11 +625,14 @@ async fn fetch_file(
     // Ensure filename is correct
     if file_name != file.filename {
         if file_name == "original" {
-            let safe_filename = encode_component(&file.filename);
-
-            return Ok(
-                Redirect::permanent(&format!("/{tag}/{file_id}/{}", safe_filename)).into_response(),
-            );
+            let config = config().await;
+            return Ok(Redirect::permanent(&original_file_url(
+                &config.hosts.autumn,
+                tag,
+                &file_id,
+                &file.filename,
+            ))
+            .into_response());
         }
 
         return Err(create_error!(NotFound));
@@ -674,11 +682,13 @@ async fn fetch_file_mod(
     // Ensure filename is correct
     if file_name != file.filename {
         if file_name == "original" {
-            let safe_filename = encode_component(&file.filename);
-
-            return Ok(
-                Redirect::permanent(&format!("/{tag}/{file_id}/{}", safe_filename)).into_response(),
-            );
+            return Ok(Redirect::permanent(&original_file_url(
+                &config.hosts.autumn,
+                tag,
+                &file_id,
+                &file.filename,
+            ))
+            .into_response());
         }
 
         return Err(create_error!(NotFound));
