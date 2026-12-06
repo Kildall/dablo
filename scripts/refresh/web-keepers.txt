@@ -41,6 +41,8 @@ packages/client/components/modal/modals/addFriend/lookupScheduler.ts
 packages/client/components/modal/modals/registrationInvitePayload.dst.test.ts
 packages/client/components/modal/modals/registrationInvitePayload.test.ts
 packages/client/components/modal/modals/registrationInvitePayload.ts
+packages/client/components/modal/modals/submitGuard.test.ts
+packages/client/components/modal/modals/submitGuard.ts
 packages/client/components/modal/types.ts
 packages/client/components/state/stores/Settings.ts
 packages/client/components/ui/components/design/Snackbar.tsx
