@@ -10,6 +10,8 @@ import { IconButton } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { scrollableStyles } from "@revolt/ui/directives";
 
+import { inSplitPane } from "../split/splitMode";
+import { FitAllGrid } from "./FitAllGrid";
 import { ParticipantTile, tile } from "./ParticipantTile";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
@@ -119,6 +121,9 @@ function Participants() {
     return `max(${TILE_MIN_WIDTH}, ${vidWidth}% - var(--gap-md))`;
   };
 
+  // In the split view's short pane the other tiles go beside the focused one
+  const besideFocus = () => inSplitPane() && !!voice.focusId();
+
   // Clear out any focus when the track that was focused is no longer available.
   createEffect(() => {
     if (!voice.focusTrack()) voice.toggleFocus();
@@ -134,7 +139,11 @@ function Participants() {
   });
 
   return (
-    <Call ref={callRef} class={voice.focusId() ? "" : scrollableStyles()}>
+    <Call
+      ref={callRef}
+      class={voice.focusId() ? "" : scrollableStyles()}
+      beside={besideFocus()}
+    >
       <InRoom>
         <FocusedParticipant />
         <Show when={voice.focusId()}>
@@ -161,28 +170,38 @@ function Participants() {
             </div>
           </ShowBarButtonHolder>
         </Show>
-        <Grid
-          focus={!!voice.focusId()}
-          show={voice.showBar()}
-          class={voice.focusId() ? scrollableStyles({ direction: "x" }) : ""}
-          style={{ "--vc-tile-width": tileWidth() }}
+        <Show
+          when={!inSplitPane() || voice.focusId()}
+          fallback={<FitAllGrid />}
         >
-          <TrackLoop
-            tracks={() => voice.vidTracks().filter((t) => !voice.isFocus(t))}
+          <Grid
+            focus={!!voice.focusId()}
+            show={voice.showBar()}
+            beside={besideFocus()}
+            class={
+              voice.focusId()
+                ? scrollableStyles({ direction: besideFocus() ? "y" : "x" })
+                : ""
+            }
+            style={{ "--vc-tile-width": tileWidth() }}
           >
-            {() => <ParticipantTile />}
-          </TrackLoop>
-          <For each={Array(testTrackCount)}>
-            {() => (
-              <div
-                class={
-                  tile({ fullscreen: voice.layout() === "fullscreen" }) +
-                  " vc_tile"
-                }
-              />
-            )}
-          </For>
-        </Grid>
+            <TrackLoop
+              tracks={() => voice.vidTracks().filter((t) => !voice.isFocus(t))}
+            >
+              {() => <ParticipantTile />}
+            </TrackLoop>
+            <For each={Array(testTrackCount)}>
+              {() => (
+                <div
+                  class={
+                    tile({ fullscreen: voice.layout() === "fullscreen" }) +
+                    " vc_tile"
+                  }
+                />
+              )}
+            </For>
+          </Grid>
+        </Show>
       </InRoom>
     </Call>
   );
@@ -195,7 +214,7 @@ function FocusedParticipant() {
     <Show when={voice.focusTrack()}>
       <TrackLoop tracks={() => [voice.focusTrack()!]}>
         {() => (
-          <FocusBox>
+          <FocusBox beside={inSplitPane()}>
             <ParticipantTile focus />
           </FocusBox>
         )}
@@ -282,6 +301,13 @@ const Call = styled("div", {
     flexGrow: 1,
     minHeight: 0,
   },
+  variants: {
+    beside: {
+      true: {
+        flexDirection: "row",
+      },
+    },
+  },
 });
 
 const Grid = styled("div", {
@@ -313,7 +339,35 @@ const Grid = styled("div", {
         height: 0,
       },
     },
+    beside: {
+      true: {},
+    },
   },
+  compoundVariants: [
+    {
+      focus: true,
+      beside: true,
+      css: {
+        flexWrap: "nowrap",
+        width: `max(20%, ${TILE_MIN_FOCUS_HEIGHT})`,
+        height: "auto",
+        transition: "width .3s ease",
+
+        "& .vc_tile": {
+          width: "100%",
+          height: "auto",
+          flexShrink: 0,
+        },
+      },
+    },
+    {
+      show: false,
+      beside: true,
+      css: {
+        width: 0,
+      },
+    },
+  ],
 });
 
 const FocusBox = styled("div", {
@@ -324,5 +378,18 @@ const FocusBox = styled("div", {
     flexDirection: "column",
     justifyContent: "center",
     margin: "0 auto",
+  },
+  variants: {
+    beside: {
+      true: {
+        height: "auto",
+        width: 0,
+        alignItems: "center",
+
+        "& .vc_tile": {
+          maxWidth: "100%",
+        },
+      },
+    },
   },
 });

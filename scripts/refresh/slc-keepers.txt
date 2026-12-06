@@ -1,0 +1,9 @@
+# Paths under web/packages/solid-livekit-components (relative to it) that dablo deliberately differs from the pinned commit on (plan 3), sorted.
+src/audio/BoostAudioContext.ts
+src/components/participant/AudioTrack.tsx
+src/signals/index.ts
+src/signals/internal/useObservableState.ts
+src/signals/useConnectionQualityIndicator.ts
+src/signals/useIsMuted.ts
+src/signals/useMediaTrackBySourceOrName.ts
+src/signals/useTracks.ts

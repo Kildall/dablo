@@ -3,6 +3,7 @@ import {
   batch,
   createContext,
   createEffect,
+  createRoot,
   createSignal,
   JSX,
   Setter,
@@ -16,12 +17,11 @@ import {
 
 import { Channel } from "@stoat/lib";
 import {
+  type DisconnectReason,
   LocalTrackPublication,
   Room,
-  ScreenShareCaptureOptions,
   ScreenSharePresets,
   Track,
-  VideoEncoding,
   VideoPresets,
 } from "livekit-client";
 
@@ -31,6 +31,7 @@ import { ModalController, useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
 import {
   NoiseSuppresionState,
+  ScreenShareFrameRate,
   ScreenShareQualityName,
   Voice as VoiceSettings,
 } from "@revolt/state/stores/Voice";
@@ -39,7 +40,23 @@ import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callC
 import { Device, useDevice } from "@revolt/common";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
+import {
+  RECONNECT_STEP_TIMEOUT_MS,
+  Reconnector,
+  shouldReconnect,
+  withTimeout,
+} from "./reconnect";
+import {
+  buildScreenShareQualities,
+  ScreenShareQuality,
+} from "./screenShareQualities";
+import { applyScreenShareEncoding } from "./senderEncoding";
 import { VoiceProcessor } from "./VoiceProcessor";
+
+/**
+ * Track list while not in a room
+ */
+const NO_TRACKS: Accessor<TrackReferenceOrPlaceholder[]> = () => [];
 
 type State =
   | "READY"
@@ -50,13 +67,12 @@ type State =
 
 export type VoiceLayout = "fullscreen" | "expanded" | "collapsed" | undefined;
 
-type ScreenShareQuality = Required<
-  Pick<ScreenShareCaptureOptions, "contentHint" | "resolution">
-> & {
-  name: ScreenShareQualityName;
-  fullName: string;
-  encoding: VideoEncoding;
-};
+export type ToggleCameraResult =
+  | { success: true }
+  | {
+      success: false;
+      error: "not_connected" | "permission_denied" | "no_device" | "unknown";
+    };
 
 /**
  * Voice call state and controls
@@ -70,7 +86,16 @@ export class Voice {
   room: Accessor<Room | undefined>;
   #setRoom: Setter<Room | undefined>;
 
+  /**
+   * Camera and screen share tracks of the current room. The accessor is the
+   * same for the life of this object and reactive to the room being replaced,
+   * so a view that stays mounted through a reconnect shows the new room's
+   * tracks.
+   */
   vidTracks: Accessor<TrackReferenceOrPlaceholder[]>;
+  #roomTracks: Accessor<Accessor<TrackReferenceOrPlaceholder[]>>;
+  #setRoomTracks: Setter<Accessor<TrackReferenceOrPlaceholder[]>>;
+  #disposeRoomTracks: (() => void) | undefined;
 
   state: Accessor<State>;
   #setState: Setter<State>;
@@ -83,6 +108,9 @@ export class Voice {
 
   screenshare: Accessor<boolean>;
   #setScreenshare: Setter<boolean>;
+
+  activeScreenShareQuality: Accessor<ScreenShareQualityName | undefined>;
+  #setActiveScreenShareQuality: Setter<ScreenShareQualityName | undefined>;
 
   layout: Accessor<VoiceLayout>;
   #setLayout: Setter<VoiceLayout>;
@@ -101,6 +129,7 @@ export class Voice {
   private limits;
   private screenShareTracks: Set<string>;
   private voiceProcessor?: VoiceProcessor;
+  #reconnector = new Reconnector(() => this.#reconnect());
 
   constructor(
     voiceSettings: VoiceSettings,
@@ -120,7 +149,11 @@ export class Voice {
     this.room = room;
     this.#setRoom = setRoom;
 
-    this.vidTracks = () => [];
+    const [roomTracks, setRoomTracks] =
+      createSignal<Accessor<TrackReferenceOrPlaceholder[]>>(NO_TRACKS);
+    this.#roomTracks = roomTracks;
+    this.#setRoomTracks = setRoomTracks;
+    this.vidTracks = () => this.#roomTracks()();
 
     const [state, setState] = createSignal<State>("READY");
     this.state = state;
@@ -136,6 +169,11 @@ export class Voice {
     const [screenshare, setScreenshare] = createSignal(false);
     this.screenshare = screenshare;
     this.#setScreenshare = setScreenshare;
+
+    const [activeScreenShareQuality, setActiveScreenShareQuality] =
+      createSignal<ScreenShareQualityName>();
+    this.activeScreenShareQuality = activeScreenShareQuality;
+    this.#setActiveScreenShareQuality = setActiveScreenShareQuality;
 
     const [layout, setLayout] = createSignal<VoiceLayout>();
     this.layout = layout;
@@ -211,10 +249,35 @@ export class Voice {
 
   async connect(channel: Channel, auth?: { url: string; token: string }) {
     this.disconnect();
+    await this.#open(channel, { auth, reconnect: false, retryJoin: true });
+  }
+
+  /**
+   * Build a room for the channel and connect it, for a new call or to
+   * replace a dropped room
+   * @returns whether the room connected and is still the current one
+   */
+  async #open(
+    channel: Channel,
+    opts: {
+      auth?: { url: string; token: string };
+      reconnect: boolean;
+      /**
+       * Whether a first join that fails before ever connecting is tried
+       * once more
+       */
+      retryJoin?: boolean;
+    },
+  ): Promise<boolean> {
+    let auth = opts.auth;
+    // why the room closed while it was still connecting, if it did
+    const joining: { closed?: { reason?: DisconnectReason } } = {};
 
     this.device.setWakeLocked();
 
     const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
       audioCaptureDefaults: {
         deviceId: this.#settings.preferredAudioInputDevice,
         echoCancellation: this.#settings.echoCancellation,
@@ -236,30 +299,24 @@ export class Voice {
       },
     });
 
-    this.vidTracks = useTracks(
-      [
-        { source: Track.Source.Camera, withPlaceholder: true },
-        { source: Track.Source.ScreenShare, withPlaceholder: false },
-      ],
-      { room, onlySubscribed: false },
-    );
-
     batch(() => {
+      this.#watchTracks(room);
       this.#setRoom(room);
       this.#setChannel(channel);
-      this.#setState("CONNECTING");
+      this.#setState(opts.reconnect ? "RECONNECTING" : "CONNECTING");
       this.#setVideo(false);
       this.#setScreenshare(false);
+      this.#setActiveScreenShareQuality();
     });
 
     room.addListener("connected", () => {
       this.#setState("CONNECTED");
+      // stay silent while deafened; only record micOn when enabling it
+      const enable = this.#settings.micOn && !this.#settings.deafen;
       if (this.speakingPermission)
-        room.localParticipant
-          .setMicrophoneEnabled(this.#settings.micOn)
-          .then((track) => {
-            this.#settings.micOn = track != null;
-          });
+        room.localParticipant.setMicrophoneEnabled(enable).then((track) => {
+          if (enable) this.#settings.micOn = track != null;
+        });
       for (const p of room.remoteParticipants.values()) {
         const screenShareTrack = p.getTrackPublication(
           Track.Source.ScreenShare,
@@ -268,10 +325,37 @@ export class Voice {
           this.screenShareTracks.add(screenShareTrack.trackSid);
         }
       }
-      this.sound.playSound("userJoinVoice");
+      // a rebuilt room is the same call: no join sound
+      if (!opts.reconnect) this.sound.playSound("userJoinVoice");
     });
 
-    room.addListener("disconnected", () => this.#setState("DISCONNECTED"));
+    room.addListener("disconnected", (reason) => {
+      if (this.room() !== room) return;
+      if (this.state() === "CONNECTING") joining.closed = { reason };
+      const inCall =
+        this.state() === "CONNECTED" || this.state() === "RECONNECTING";
+      if (inCall && shouldReconnect(reason)) this.#retry();
+      else this.#giveUp();
+    });
+
+    room.addListener("reconnecting", () => this.#setState("RECONNECTING"));
+    room.addListener("signalReconnecting", () =>
+      this.#setState("RECONNECTING"),
+    );
+    room.addListener("reconnected", () => {
+      this.#setState("CONNECTED");
+      this.#reconnector.succeeded();
+      // Mute or Deafen pressed while the connection was away only changed
+      // the settings: publish what they ask for now
+      const enable = this.#settings.micOn && !this.#settings.deafen;
+      if (
+        this.speakingPermission &&
+        room.localParticipant.isMicrophoneEnabled !== enable
+      )
+        room.localParticipant
+          .setMicrophoneEnabled(enable)
+          .catch((e) => this.onErr(e));
+    });
 
     room.addListener("localTrackPublished", (pub) => {
       if (pub.audioTrack && pub.audioTrack.source === Track.Source.Microphone) {
@@ -318,32 +402,130 @@ export class Voice {
     // longer the current one, so it can't stay connected in the background.
     const isCurrent = () => this.room() === room;
 
+    // A reconnect attempt limits both requests: one the network swallows
+    // fails the attempt instead of leaving the call "Reconnecting" for good
+    const limit = opts.reconnect ? RECONNECT_STEP_TIMEOUT_MS : undefined;
+
     // Gather latency
-    const selected = await Promise.any(
-      this.config.features.livekit.nodes.map(async (node) => {
-        return fetch(node.public_url.replace("wss", "https")).then(() => {
-          return node.name;
-        });
-      }),
+    const selected = await withTimeout(
+      (signal) =>
+        Promise.any(
+          this.config.features.livekit.nodes.map(async (node) => {
+            return fetch(node.public_url.replace("wss", "https"), {
+              signal,
+            }).then(() => {
+              return node.name;
+            });
+          }),
+        ),
+      limit,
     );
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
 
     if (!auth) {
-      auth = await channel.joinCall(selected);
-      if (!isCurrent()) return;
+      auth = await withTimeout(() => channel.joinCall(selected), limit);
+      if (!isCurrent()) return false;
     }
 
     try {
       await room.connect(auth.url, auth.token, {
         autoSubscribe: false,
       });
+    } catch (error) {
+      // A first join now and then closes before it ever connects and works
+      // when repeated: try once more, with a new room and a new token. Not
+      // when the user left or joined elsewhere meanwhile, nor when the
+      // server refused the join.
+      if (
+        opts.retryJoin &&
+        isCurrent() &&
+        joining.closed &&
+        shouldReconnect(joining.closed.reason)
+      ) {
+        room.removeAllListeners();
+        room.disconnect();
+        return this.#open(channel, { reconnect: false });
+      }
+      throw error;
     } finally {
       // disconnect() may have been called while connecting
       if (!isCurrent()) room.disconnect();
     }
+
+    return isCurrent();
+  }
+
+  /**
+   * Follow the given room's camera and screen share tracks and stop
+   * following the previous room's; follow nothing when no room is given.
+   *
+   * The subscription lives in a root of its own, disposed when the room is
+   * replaced or left: rooms are also replaced from the reconnect timer,
+   * where no component owns what is created.
+   */
+  #watchTracks(room?: Room) {
+    this.#disposeRoomTracks?.();
+    this.#disposeRoomTracks = undefined;
+
+    if (!room) {
+      this.#setRoomTracks(() => NO_TRACKS);
+      return;
+    }
+
+    const tracks = createRoot((dispose) => {
+      this.#disposeRoomTracks = dispose;
+      return useTracks(
+        [
+          { source: Track.Source.Camera, withPlaceholder: true },
+          { source: Track.Source.ScreenShare, withPlaceholder: false },
+        ],
+        { room, onlySubscribed: false },
+      );
+    });
+    this.#setRoomTracks(() => tracks);
+  }
+
+  /**
+   * The current room dropped: rebuild it after a backoff, or give up once
+   * every attempt is used
+   */
+  #retry() {
+    if (this.#reconnector.schedule()) this.#setState("RECONNECTING");
+    else this.#giveUp();
+  }
+
+  /**
+   * Stop trying, keeping the channel so the call card shows "Disconnected"
+   */
+  #giveUp() {
+    this.#reconnector.cancel();
+    this.#setState("DISCONNECTED");
+    this.device.releaseWakeLock();
+  }
+
+  /**
+   * One reconnect attempt: replace the dropped room with a new one
+   */
+  async #reconnect(): Promise<boolean> {
+    const channel = this.channel();
+    const dropped = this.room();
+    if (!channel || !dropped) return false;
+
+    dropped.removeAllListeners();
+    dropped.disconnect();
+
+    const opening = this.#open(channel, { reconnect: true });
+    const room = this.room(); // #open sets it before its first await
+    return opening.catch(() => {
+      // failed before the room could report it, e.g. fetching the token
+      if (this.room() === room && this.state() === "RECONNECTING")
+        this.#retry();
+      return false;
+    });
   }
 
   disconnect() {
+    this.#reconnector.cancel();
     this.device.releaseWakeLock();
     try {
       const room = this.room();
@@ -357,7 +539,8 @@ export class Voice {
         this.#setRoom();
         this.#setChannel();
         this.#setLayout();
-        this.vidTracks = () => [];
+        this.#setActiveScreenShareQuality();
+        this.#watchTracks();
       });
 
       this.screenShareTracks = new Set();
@@ -368,10 +551,29 @@ export class Voice {
     }
   }
 
+  /**
+   * Whether the current room can publish. It cannot while a call is
+   * connecting or reconnecting: during backoff it is the dropped room, during
+   * an attempt a room that has not joined yet.
+   */
+  #canPublish() {
+    return this.state() === "CONNECTED";
+  }
+
   async toggleDeafen(fromMute?: boolean) {
     try {
       const room = this.room();
       if (!room) throw "invalid state";
+
+      if (!this.#canPublish()) {
+        // only the settings change; the room's `connected` or `reconnected`
+        // handler publishes what they ask for
+        this.#settings.deafen = !this.#settings.deafen;
+        if (fromMute) this.#settings.micOn = true;
+        this.sound.playSound(this.#settings.deafen ? "deafen" : "undeafen");
+        return;
+      }
+
       await room.localParticipant.setMicrophoneEnabled(
         (this.#settings.micOn || !!fromMute) &&
           !room.localParticipant.isMicrophoneEnabled,
@@ -399,6 +601,14 @@ export class Voice {
     try {
       const room = this.room();
       if (!room) throw "invalid state";
+
+      if (!this.#canPublish()) {
+        // as in toggleDeafen: the settings change, the handlers apply them
+        this.#settings.micOn = !this.#settings.micOn;
+        this.sound.playSound(this.#settings.micOn ? "unmute" : "mute");
+        return;
+      }
+
       await room.localParticipant.setMicrophoneEnabled(
         !room.localParticipant.isMicrophoneEnabled,
       );
@@ -415,18 +625,29 @@ export class Voice {
     }
   }
 
-  async toggleCamera() {
+  /**
+   * Turn the camera on or off; failures are returned, not shown in a modal
+   */
+  async toggleCamera(): Promise<ToggleCameraResult> {
+    const room = this.room();
+    if (!room) return { success: false, error: "not_connected" };
+
     try {
-      const room = this.room();
-      if (!room) throw "invalid state";
       await room.localParticipant.setCameraEnabled(
         !room.localParticipant.isCameraEnabled,
       );
-
-      this.#setVideo(room.localParticipant.isCameraEnabled);
     } catch (e) {
-      this.onErr(e);
+      this.#setVideo(room.localParticipant.isCameraEnabled);
+      const name = (e as Error | undefined)?.name;
+      if (name === "NotAllowedError")
+        return { success: false, error: "permission_denied" };
+      if (name === "NotFoundError")
+        return { success: false, error: "no_device" };
+      return { success: false, error: "unknown" };
     }
+
+    this.#setVideo(room.localParticipant.isCameraEnabled);
+    return { success: true };
   }
 
   /**
@@ -441,56 +662,11 @@ export class Voice {
   getEnabledScreenShareQualities(): Partial<
     Record<ScreenShareQualityName, ScreenShareQuality>
   > {
-    // Always enable low
-    const qualities: Partial<
-      Record<ScreenShareQualityName, ScreenShareQuality>
-    > = {
-      low: {
-        name: "low",
-        resolution: ScreenSharePresets.h720fps30.resolution,
-        fullName: `720p 30FPS`,
-        contentHint: "motion",
-        encoding: ScreenSharePresets.h720fps30.encoding,
-      },
-    };
-
-    const limit = this.limits().video_resolution;
-
-    // TODO: Add more resolutions to stream from if they're enabled. May tie into premium users in the future?
-    if (
-      (limit[0] === 0 || limit[0] >= 1920) &&
-      (limit[1] === 0 || limit[1] >= 1080)
-    ) {
-      qualities.high = {
-        name: "high",
-        resolution: ScreenSharePresets.h1080fps30.resolution,
-        fullName: `1080p 30FPS`,
-        contentHint: "motion",
-        encoding: ScreenSharePresets.h1080fps30.encoding,
-      };
-      const originalResolution = ScreenSharePresets.original.resolution;
-      originalResolution.frameRate = 5;
-      originalResolution.aspectRatio = 0;
-
-      const limit = this.limits().video_resolution;
-      originalResolution.width = limit[0];
-      originalResolution.height = limit[1];
-      // If both resolutions are limited, set aspect ratio
-      if (originalResolution.height !== 0 && originalResolution.width !== 0) {
-        originalResolution.aspectRatio =
-          originalResolution.width / originalResolution.height;
-      }
-
-      qualities.text = {
-        name: "text",
-        resolution: originalResolution,
-        fullName: `Source 5FPS`,
-        contentHint: "text",
-        encoding: ScreenSharePresets.original.encoding,
-      };
-    }
-
-    return qualities;
+    const [width, height] = this.limits().video_resolution;
+    return buildScreenShareQualities(
+      [width, height],
+      this.#settings.screenShareFrameRate,
+    );
   }
 
   async toggleScreenshare() {
@@ -501,6 +677,7 @@ export class Voice {
       await room.localParticipant.setScreenShareEnabled(false);
 
       this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+      this.#setActiveScreenShareQuality();
 
       this.sound.playSound("streamEnd");
     } else {
@@ -580,22 +757,32 @@ export class Voice {
             qualityName: ScreenShareQualityName,
             audio: boolean,
           ) => {
-            const quality = qualities[qualityName] || qualities.low!;
+            // the frame rate may have changed in the settings modal
+            const current = this.getEnabledScreenShareQualities();
+            const quality = current[qualityName] || current.low!;
 
             if (localTrack.videoTrack) {
-              await localTrack.videoTrack.applyScreenShareConstraints(
-                {
-                  resolution: {
-                    frameRate: quality.resolution.frameRate,
-                    width: quality.resolution.width,
-                    height: quality.resolution.height,
-                  },
-                  contentHint: quality.contentHint,
-                },
-                quality.encoding,
-              );
-              if (!audio && screenAudioTrack?.track) {
-                room.localParticipant.unpublishTrack(screenAudioTrack.track);
+              try {
+                // first, so that audio the user turned off cannot stay
+                // published because the quality was refused
+                if (!audio && screenAudioTrack?.track) {
+                  await room.localParticipant.unpublishTrack(
+                    screenAudioTrack.track,
+                  );
+                }
+                await this.#applyQuality(localTrack, quality);
+              } catch (e) {
+                // e.g. the capture refused 4K at 60 fps: go on sharing at
+                // the quality the share started with
+                if (chosenQuality && chosenQuality.name !== quality.name) {
+                  await this.#applyQuality(localTrack, chosenQuality).catch(
+                    () => {},
+                  );
+                }
+                if (chosenQuality && this.screenshare()) {
+                  this.#setActiveScreenShareQuality(chosenQuality.name);
+                }
+                this.onErr(e);
               }
               this.sound.playSound("streamStart");
             }
@@ -616,6 +803,7 @@ export class Voice {
                   this.#setScreenshare(
                     room.localParticipant.isScreenShareEnabled,
                   );
+                  this.#setActiveScreenShareQuality();
                 },
                 type: "screen_share_settings",
                 trackReference: {
@@ -642,12 +830,81 @@ export class Voice {
                 this.#settings.screenShareAudio,
               );
             }
+          } else {
+            // "Don't ask me again" without a desktop picker
+            callback(
+              this.#settings.screenShareQuality || "low",
+              this.#settings.screenShareAudio,
+            );
           }
         }
       } catch (e) {
         this.onErr(e);
       }
     }
+  }
+
+  /**
+   * Apply a quality's capture constraints and encoding to a screen share
+   */
+  async #applyQuality(
+    pub: LocalTrackPublication,
+    quality: ScreenShareQuality,
+  ): Promise<void> {
+    const track = pub.videoTrack;
+    // livekit recomputes the sender's encodings only when the capture size
+    // changes: let a frame-rate-only change recompute them too
+    if (track) track.lastEncodedDimensions = undefined;
+    await track?.applyScreenShareConstraints(
+      {
+        resolution: {
+          width: quality.resolution.width,
+          height: quality.resolution.height,
+          frameRate: quality.resolution.frameRate,
+        },
+        contentHint: quality.contentHint,
+      },
+      quality.encoding,
+    );
+    // livekit skips paused layers: the full-size one gets the encoding anyway
+    if (track) await applyScreenShareEncoding(track, quality.encoding);
+    // the share may have stopped while the constraints were applied
+    if (this.screenshare()) this.#setActiveScreenShareQuality(quality.name);
+  }
+
+  /**
+   * Change the quality of the screen share in progress without restarting it
+   * @param name Quality to switch to
+   * @param frameRate Frame rate of the motion qualities, stored for later
+   * shares; the saved one is used when not given
+   * @returns false when not sharing, when the server's limit does not offer
+   * the quality or when the track refused the constraints
+   */
+  async changeScreenShareQuality(
+    name: ScreenShareQualityName,
+    frameRate?: ScreenShareFrameRate,
+  ): Promise<boolean> {
+    const pub = this.room()?.localParticipant.getTrackPublication(
+      Track.Source.ScreenShare,
+    );
+    if (!this.screenshare() || !pub?.videoTrack) return false;
+
+    const [width, height] = this.limits().video_resolution;
+    const quality = buildScreenShareQualities(
+      [width, height],
+      frameRate ?? this.#settings.screenShareFrameRate,
+    )[name];
+    if (!quality) return false;
+
+    if (frameRate) this.#settings.screenShareFrameRate = frameRate;
+
+    try {
+      await this.#applyQuality(pub, quality);
+    } catch {
+      return false;
+    }
+
+    return true;
   }
 
   resetLayout() {
@@ -710,6 +967,10 @@ export class Voice {
 
   get speakingPermission() {
     return !!this.channel()?.havePermission("Speak");
+  }
+
+  get videoPermission() {
+    return !!this.channel()?.havePermission("Video");
   }
 
   private onErr(e: unknown) {

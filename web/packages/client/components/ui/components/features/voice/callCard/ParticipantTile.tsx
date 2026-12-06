@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, splitProps } from "solid-js";
 import {
   TrackReference,
   useEnsureParticipant,
@@ -22,15 +22,20 @@ import { OverflowingText } from "@revolt/ui/components/utils";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
+import { ConnectionQualityIcon } from "./ConnectionQualityIcon";
+import { ScreenShareAudioControls } from "./ScreenShareAudioControls";
 
 type TileProps = {
   focus?: boolean;
+  compact?: boolean;
+  hideOverlay?: boolean;
 };
 
 /**
  * Individual participant tile
  */
 export function ParticipantTile(props: TileProps) {
+  const [local] = splitProps(props, ["focus", "compact", "hideOverlay"]);
   const voice = useVoice();
   const state = useState();
   const participant = useEnsureParticipant();
@@ -74,7 +79,7 @@ export function ParticipantTile(props: TileProps) {
   const isSpeaking = useIsSpeaking(participant);
 
   const getHeight = () => {
-    if (!props.focus || videoDims().height == 0) return {};
+    if (!local.focus || videoDims().height == 0) return {};
     // Calculate the aspect ratio
     const ratio = videoDims().width / videoDims().height;
 
@@ -91,7 +96,8 @@ export function ParticipantTile(props: TileProps) {
             speaking: !isScreenShare() && isSpeaking(),
             video: isVideo() || isScreenShare(),
             fullscreen: voice.layout() === "fullscreen",
-            ...props,
+            focus: local.focus,
+            compact: local.compact,
           }) + (isScreenShare() ? " vc_tile group" : " vc_tile")
         }
         onClick={() => voice.toggleFocus(track)}
@@ -144,22 +150,30 @@ export function ParticipantTile(props: TileProps) {
             }}
           />
         </Show>
-        <Overlay showOnHover={isScreenShare()}>
+        <Overlay showOnHover={isScreenShare()} hide={local.hideOverlay}>
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
             <Row gap="md">
+              <ConnectionQualityIcon participant={participant} />
               {isScreenShare() ? (
-                <Show when={isScreenShareAudioUserMuted()}>
-                  <Symbol
-                    size={18}
-                    color={
-                      isScreenShareAudioUserMuted() === "by-user"
-                        ? "var(--md-sys-color-error)"
-                        : undefined
-                    }
-                  >
-                    no_sound
-                  </Symbol>
+                <Show
+                  when={participant.isLocal}
+                  fallback={
+                    <ScreenShareAudioControls userId={participant.identity} />
+                  }
+                >
+                  <Show when={isScreenShareAudioUserMuted()}>
+                    <Symbol
+                      size={18}
+                      color={
+                        isScreenShareAudioUserMuted() === "by-user"
+                          ? "var(--md-sys-color-error)"
+                          : undefined
+                      }
+                    >
+                      no_sound
+                    </Symbol>
+                  </Show>
                 </Show>
               ) : (
                 <VoiceStatefulUserIcons
@@ -214,6 +228,16 @@ export const tile = cva({
     fullscreen: {
       true: {
         minWidth: "20%",
+      },
+    },
+    compact: {
+      true: {
+        borderRadius: "var(--borderRadius-md)",
+
+        // let the avatar shrink with tiles shorter than its usual minimum
+        "& > div > *": {
+          minHeight: "0 !important",
+        },
       },
     },
   },
@@ -278,6 +302,11 @@ const Overlay = styled("div", {
       },
       false: {
         opacity: 1,
+      },
+    },
+    hide: {
+      true: {
+        display: "none",
       },
     },
   },

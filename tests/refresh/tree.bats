@@ -47,9 +47,16 @@ setup() { load_pins; }
   run git diff --name-only "$WEB_REF" HEAD:web -- packages/client/components/i18n/catalogs
   [ -z "$output" ]
 }
-@test "solid-livekit-components equals the pinned commit" {
-  run git diff --quiet "$SLC_REF" HEAD:web/packages/solid-livekit-components
+@test "solid-livekit-components differs from the pinned commit only by listed keepers" {
+  run git diff --name-only "$SLC_REF" HEAD:web/packages/solid-livekit-components
   [ "$status" -eq 0 ]
+  changed="$output"
+  run bash -c "printf '%s\n' \"\$1\" | grep -v -E '^\$' | grep -v -x -F -f <(grep -v -E '^(#|\$)' scripts/refresh/slc-keepers.txt) || true" _ "$changed"
+  [ -z "$output" ]
+}
+@test "every listed slc keeper really differs from the pinned commit" {
+  run bash -c "comm -13 <(git diff --name-only $SLC_REF HEAD:web/packages/solid-livekit-components | sort) <(grep -v -E '^(#|\$)' scripts/refresh/slc-keepers.txt | sort)"
+  [ -z "$output" ]
 }
 @test "desktop differs from upstream only by assets and listed keepers" {
   run bash -c "git diff --name-only $DESKTOP_REF HEAD:desktop \\

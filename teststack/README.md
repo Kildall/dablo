@@ -3,7 +3,8 @@
 Throwaway copy of the dablo stack for validating the upstream refresh. It runs
 on the Pi (`dietpi@10.0.10.4`) as compose project `dablo-test`, against a copy of
 the live database, at `https://dablo-test.kildall.ar` (Caddy at 10.0.10.91,
-LiveKit at 10.0.10.92; 10.0.10.93 is reserved for the Playwright runner).
+LiveKit at 10.0.10.92; 10.0.10.93 is reserved for the Playwright runner, 10.0.10.94 for
+its second browser host `e2e-peer`).
 
 It cannot reach real users: no pushd, no tunnel, no gifbox, SMTP/captcha/push/Sentry
 empty, VAPID keys blanked, no TURN/STUN, no host-published ports.
@@ -31,6 +32,30 @@ token is unwanted. The images are public on ghcr.io; the Pi pulls them anonymous
 - `./load-dump.sh <backup-dir>` stops `api events crond voice-ingress autumn january`, drops
   db `revolt`, restores `<backup-dir>/mongo.archive.gz` and starts them again; the API runs
   upstream's migrations on boot.
+
+## Second browser host for network cuts (`e2e-peer`)
+
+`e2e/run.sh` also starts `e2e-peer` (compose profile `e2e`, image `dablotest-e2e-peer:local`
+built from `e2e/peer/Dockerfile`) before the run and removes it on exit, also on failure.
+It is a Playwright Chromium server on the LAN at `10.0.10.94` (`02:42:0a:00:0a:5e`), so a
+client in it reaches Caddy and LiveKit like a real one. Specs drive it through
+`e2e/lib/peer.ts` (`peerInCall` fixture: A local, B on the peer).
+
+It can cut its own network for real: `POST /net/cut` drops all its traffic to and from
+`10.0.10.91` and `10.0.10.92`, `POST /net/loss?percent=1..90` drops that share of packets
+each way, `POST /net/refuse` refuses its traffic to them at once (TCP reset, ICMP
+unreachable: an outage that fails fast instead of timing out), `POST /net/restore` removes
+the rules, `GET /net` reports `up`, `cut`, `loss` or `refuse`.
+The rules are iptables (nf_tables backend) in chain `E2E_NETCUT` inside the peer's own
+network namespace (`cap_add: NET_ADMIN`, not privileged); nothing changes on the Pi host.
+Browser offline emulation would not do, because WebRTC media bypasses it.
+
+Control runs over `dablotest_e2ectl` (`172.31.93.0/29`, bridge, `internal: true`): the
+runner is `172.31.93.2`, the peer `172.31.93.3` (`E2E_PEER`). The bridge has no gateway, so
+a cut leaves the peer no other way to the stack while the runner keeps control. The browser
+server (`:3000/pw`) and the network API (`:3001`) listen only on `172.31.93.3`.
+
+Two Chromiums with `shm_size: 1gb` each are heavy for the Pi: check `free -m` first.
 
 ## Results (2026-12-06, v0.16.5, tag `refresh`)
 
@@ -111,6 +136,138 @@ Restored afterwards with plain `teststack/deploy.sh`: all images back on `refres
 upstream), `/api/` returns `invite_only` `false`, and `specs/smoke.spec.ts` passed 2/2 on
 chromium. From then on the stack runs clean-upstream server images again, which have no admin
 CLI, until this branch's images are merged and become `refresh`.
+
+## Results: voice and screen share (plan 3, 2026-12-06)
+
+Web image `ghcr.io/kildall/dablo-web:sha-7ce3010a2dc8fed9ba825411d4995ec2f6306193`
+(server and LiveKit tag `refresh`), Playwright 1.65.2.
+
+| Run | Spec | Result |
+|---|---|---|
+| `run.sh --project=chromium` (all specs) | smoke | 2 passed |
+| | call | 2 passed |
+| | peer | 1 passed |
+| | reconnect | 3 passed |
+| | screenshare | 6 passed |
+| | callui | 13 passed, 1 skipped (Firefox smoke) |
+| | noise | 1 skipped (needs `E2E_ALLOW_RNNOISE=1`) |
+| | total | 27 passed, 2 skipped, 15.0 min |
+| `E2E_ALLOW_RNNOISE=1 run.sh --project=chromium specs/noise.spec.ts` | noise | 1 passed |
+| `run.sh --project=firefox` smoke, call, callui | | 4 passed, 14 skipped (Chromium only) |
+
+Reconnects and the voice token: `reconnect.spec.ts` passed 3/3 with upstream's 10 s
+token, which stays. The client resumes or rejoins with the token LiveKit refreshes
+after joining (10 minutes); no `join_call` request was made during the cuts.
+
+Deviations from the plan's expectations:
+- `senderEncoding` reads the last (full-size) simulcast layer, not `encodings[0]`: screen
+  shares publish two layers (q at a quarter of the bitrate, then the tier's own).
+- `Source 5FPS` encodes at `maxFramerate` 30 (LiveKit's `ScreenSharePresets.original`);
+  the 5 fps is a capture constraint.
+- After leaving a call, "Join the voice channel" is the call card's preview, not a header
+  button: the header button only shows when the card is hidden, never for a text channel
+  with voice.
+- `voice.preferredAudioOutputDevice` lives in IndexedDB (localforage), not localStorage:
+  the sounds test seeds it on a blank same-origin page while the app is closed.
+- The RNNoise worklet fetch shows neither as a page response nor in resource timing:
+  `noise.spec.ts` records `AudioWorklet.addModule` and fetches the URL's status itself.
+- Added `a frame-rate-only change mid-share reaches the sender` (not in the plan).
+- The first pass found five web bugs (quality not reaching the sender, empty pane after
+  leaving a layout, small focused tile in the pane, slider covering the share mute button,
+  barely visible poor-connection icon); they were fixed before this run.
+
+Known limits:
+- The app-level room rebuild after a dropped call (`join_call` again) was not exercised:
+  LiveKit's own resume covered every cut.
+- The web image's call sounds are placeholders: without the brand assets
+  (`web/packages/client/assets`), 13 of the 14 fallback sounds are the same file.
+- Once in about 60 call joins on the Pi a join failed straight to "Disconnected" (no retry on a first
+  join); a rerun passed.
+
+## Results: reconnect review fixes (2026-12-06, later run)
+
+Web image `ghcr.io/kildall/dablo-web:sha-aa4b3d3ca12efd1b6d1e6b7324184e033543f854`
+(server and LiveKit tag `refresh`), checked on `dablotest_web` before and after each run.
+
+| Run | Result |
+|---|---|
+| `run.sh --project=chromium` (all specs) | 27 passed, 2 skipped, 1 failed, 16.8 min |
+| `run.sh --project=chromium specs/screenshare.spec.ts` (rerun of the failed spec) | 6 passed |
+| `run.sh --project=chromium specs/reconnect.spec.ts -g rebuilt` on the previous image `sha-7ce3010a2…` | 1 failed, as intended |
+
+Per spec in the full run: smoke 2, call 2, peer 1, reconnect 4, screenshare 5 of 6,
+callui 13 (1 skipped, Firefox smoke), noise skipped. The one failure was the known
+first-join flake below, in the fixture of `changing quality mid-share keeps the viewer's
+stream` (client B's join went straight to a closed connection before any share started);
+the spec passed 6/6 when rerun.
+
+New scenario `a call the SDK gave up on is rebuilt: Mute pressed meanwhile is kept and the
+camera returns` (`reconnect.spec.ts`) exercises the app's own rebuilt room, which the first
+three scenarios never reach. B's network refuses (`POST /net/refuse`) until the SDK has
+used up its retries (about 50 s) and the app starts its own attempt; B presses Mute at that
+point; the network returns. Observed: Connected about 2 s after the restore with no user
+action, one `join_call` by B (a rebuilt room, not a resume), A audible on B, B silent on A
+and showing "Unmute", A's camera tile with frames and inbound video on B's new connection,
+two tiles on each side, and B audible on A after unmuting. On the previous image the same
+scenario fails at the Mute step (the click was lost while reconnecting).
+
+A silent cut (`/net/cut`) cannot force the rebuild: with every packet dropped the LiveKit
+SDK was still on its third resume attempt after 3 minutes (one of its requests waited
+145 s for a connection timeout), and the call card read "Reconnecting" throughout. That
+wait is inside livekit-client, before dablo's own reconnect loop and its 10 s limits start.
+
+This supersedes the first known limit below.
+
+## Results: merged tree, plans 2 to 5 (2026-12-06, branch `refresh/integ`)
+
+Images built by CI from commit `28b2239296ed90f82509ad5844621a4e9b7f86c1` (plans 2, 4 and 5
+with plan 3 merged, plan 5's Task 9 and the first-join retry):
+`ghcr.io/kildall/dablo-{api,events,autumn,january,crond,voice-ingress}:sha-28b2239296ed90f82509ad5844621a4e9b7f86c1`,
+`ghcr.io/kildall/dablo-web:sha-28b2239296ed90f82509ad5844621a4e9b7f86c1`, LiveKit
+`ghcr.io/kildall/dablo-livekit:refresh` (digest `sha256:771a1aa8f075…8758`, clean upstream 1.9.14).
+CI on that commit: `Upstream test suites` 47655846866, `Docker: Server` 47655846885,
+`Docker: Web` 47655846860, `Desktop: branch build` 47655846869, `Repo tests` 47655846845, all green.
+The image tags of every `dablotest_*` container and `/api/`'s `invite_only` were read before and
+after each run below and did not change within a run.
+
+| Stack | Run | Result |
+|---|---|---|
+| `invite_only=false` | `run.sh --project=chromium` (all specs) | 47 passed, 12 skipped, 0 failed, 21.6 min |
+| | `E2E_ALLOW_RNNOISE=1 run.sh --project=chromium specs/noise.spec.ts` | 1 passed |
+| | `run.sh --project=firefox` smoke, call, callui | 4 passed, 14 skipped (Chromium only) |
+| | `scripts/desktop/pi-e2e.sh` (Linux arm64 build of run 47655846869) | 5 passed |
+| `TEST_INVITE_ONLY=true` | `invites.spec.ts` chromium, after `invites-prepare.sh` | 6 passed |
+| | `invites.spec.ts` firefox, after a new `invites-prepare.sh` | 6 passed |
+| | `admin-invites.spec.ts` + `signup.spec.ts` chromium, after `make-admin.sh` | 4 passed |
+
+Chromium full run per spec: add-friend 3, call 2, callui 13, friend-requests 6, home 4,
+invite-to-server 1, peer 1, reconnect 4 (with the rebuilt-room scenario), removals 3,
+screenshare 6, settings 2, smoke 2. The 12 skips are the specs that need the other stack mode
+or flag: invites 6, admin-invites 3, signup 1, noise 1 (run separately, above), and callui's
+Firefox smoke. No scenario is parked as `test.fixme`. No join failed in these runs, so the
+first-join retry (`web/packages/client/components/rtc/firstJoinRetry.test.ts`) is covered by its
+unit tests only.
+
+Desktop live checks (`teststack/desktop-e2e/live/teststack.spec.ts`), packaged app version 1.6.1:
+add by address; register, restart, still logged in; screen share through the picker dialog to
+a browser viewer; single source without the picker; and two new checks:
+- the picker dialog draws the thumbnails the app sends: two `img[src^="data:image/png"]` tiles,
+  decoded at 288x180, and offers 15/30/60 FPS (picking 15 relabels the tier `720p 15FPS`);
+- a friend request sent by a browser user to the desktop user, with the window blurred and
+  desktop notifications allowed: the main process saw `setBadgeCount(1)` and `flashFrame(true)`
+  on the IPC channels and called `app.setBadgeCount(1)` and `BrowserWindow.flashFrame(true)`.
+  The check turns Playwright's focus emulation off (`Emulation.setFocusEmulationEnabled`),
+  otherwise `document.hasFocus()` stays true and the client does not alert.
+
+macOS build of the same run on the Mac mini (ad-hoc signature, 1.6.1, quarantine cleared): both
+`scripts/desktop/smoke.sh` launches passed (selector page; `--force-server` reached
+`https://dablo-test.kildall.ar/login`); no `stoat-desktop` process was left.
+
+The desktop builds are those of run 47655846869; the commits after `28b223929` change only the
+live spec and documentation, not `desktop/`, `web/` or `server/`.
+
+Afterwards: the 17 e2e registration invites that still had uses were revoked, and the stack was
+left on the tags above with `invite_only` `false` (`smoke.spec.ts` 2/2 on chromium).
 
 ## Home DNS entry (added 2026-12-05, owner-approved)
 

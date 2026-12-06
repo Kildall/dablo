@@ -50,6 +50,10 @@ creates, edits or deletes. `tests/refresh/tree.bats` fails if `web/` differs fro
 generated i18n catalogs are touched. Append the paths in the same commit that
 changes them.
 
+`web/packages/solid-livekit-components` is compared with `SLC_REF` instead, and
+`slc-keepers.txt` is its allow-list (paths relative to that directory, same
+rules): the hook leak fixes and the boost audio context of plan 3.
+
 `web/packages/client/assets/` (dablo's brand assets, restored in plan 4 Task 14)
 must be kept, not deleted, when a future subtree merge reports the assets
 gitlink modify/delete conflict.

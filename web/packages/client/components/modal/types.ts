@@ -24,7 +24,10 @@ import { TrackReference } from "solid-livekit-components";
 import type { SettingsConfigurations } from "@revolt/app";
 import { CategoryData } from "@revolt/app/menus/CategoryContextMenu";
 import { ServerFolder } from "@revolt/state/stores/ServerFolders";
-import { ScreenShareQualityName } from "@revolt/state/stores/Voice";
+import {
+  ScreenShareFrameRate,
+  ScreenShareQualityName,
+} from "@revolt/state/stores/Voice";
 
 import type { ChangelogResponse } from "./modals/Changelog";
 import { CropProcessOptions } from "./modals/CropProcess";
@@ -365,8 +368,19 @@ export type Modals =
         name: string;
         isFullScreen: boolean;
         image?: string;
+        thumbnail?: string;
       }[];
       onCancel: () => void;
+    }
+  | {
+      type: "screen_share_quality";
+      qualities: { name: ScreenShareQualityName; fullName: string }[];
+      current: ScreenShareQualityName;
+      frameRate: ScreenShareFrameRate;
+      callback: (
+        name: ScreenShareQualityName,
+        frameRate: ScreenShareFrameRate,
+      ) => void;
     }
   | {
       type: "timeout_member";

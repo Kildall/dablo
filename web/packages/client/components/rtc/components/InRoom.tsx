@@ -20,7 +20,7 @@ export function InRoom(props: {
     <Show
       when={
         room?.() &&
-        voice.state() === "CONNECTED" &&
+        (voice.state() === "CONNECTED" || voice.state() === "RECONNECTING") &&
         (!props.channelId || props.channelId === voice.channel()?.id)
       }
       fallback={props.fallback}
