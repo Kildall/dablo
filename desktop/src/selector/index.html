@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Nothing is loaded from anywhere: only the script below (by its hash; a
+       changed script needs a new one, which tests/ci/desktop-selector.bats
+       prints) and this page's own styles. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D/nxWq1nFENUaAgfgZn1LwODZgM1X+47iXYVWIYyPBU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stoat — Server Selector</title>
   <style>
@@ -407,23 +411,6 @@
       color: #8b96f5;
     }
 
-    .session-indicator {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--success);
-      font-weight: 500;
-    }
-
-    .session-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      flex-shrink: 0;
-    }
-
     .card-actions {
       display: flex;
       align-items: center;
@@ -798,18 +785,6 @@
         verBadge.className = "badge badge-version";
         verBadge.textContent = "v" + entry.serverVersion;
         badges.appendChild(verBadge);
-      }
-
-      if (entry.hasSession) {
-        const sessionEl = document.createElement("div");
-        sessionEl.className = "session-indicator";
-        const dot = document.createElement("span");
-        dot.className = "session-dot";
-        const text = document.createElement("span");
-        text.textContent = "Logged in";
-        sessionEl.appendChild(dot);
-        sessionEl.appendChild(text);
-        badges.appendChild(sessionEl);
       }
 
       cardTop.appendChild(info);

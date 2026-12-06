@@ -3,10 +3,12 @@ import { test } from "node:test";
 
 import {
   PAGE_CONFIG_KEYS,
+  RateLimit,
   allowIpc,
   allowNavigation,
   allowRedirect,
   decidePermission,
+  externalUrl,
   flashAction,
   isTrustedSender,
   originOf,
@@ -250,4 +252,46 @@ test("other keys and other value types are dropped", () => {
   for (const junk of [null, undefined, "x", 1, true, [], [{ discordRpc: 1 }]]) {
     assert.deepEqual(pageConfigUpdate(junk), {});
   }
+});
+
+test("window.open reaches the system only for web and mail links", () => {
+  for (const u of [
+    "https://example.com/a?b#c",
+    "http://example.com/",
+    "HTTPS://EXAMPLE.COM/",
+    "mailto:someone@example.com",
+  ]) {
+    assert.equal(externalUrl(u), u);
+  }
+  for (const u of [
+    "file:///etc/passwd",
+    "javascript:alert(1)",
+    "ms-msdt:/id",
+    "smb://host/share",
+    "stoat://x",
+    "about:blank",
+    "httpx://example.com",
+    "http:",
+    "",
+    "nonsense",
+    null,
+    undefined,
+    7,
+  ]) {
+    assert.equal(externalUrl(u), null);
+  }
+});
+
+test("RateLimit allows 5 per 10 s, then recovers", () => {
+  const limit = new RateLimit(5, 10_000);
+  const t0 = 1_000_000;
+  for (let i = 0; i < 5; i++) assert.equal(limit.take(t0 + i), true);
+  assert.equal(limit.take(t0 + 5), false);
+  assert.equal(limit.take(t0 + 9999), false);
+  // refused takes do not extend the wait: the first one has now expired
+  assert.equal(limit.take(t0 + 10_000), true);
+  assert.equal(limit.take(t0 + 10_000), false);
+  // all of the first burst has expired
+  for (let i = 0; i < 4; i++) assert.equal(limit.take(t0 + 10_004), true);
+  assert.equal(limit.take(t0 + 10_004), false);
 });

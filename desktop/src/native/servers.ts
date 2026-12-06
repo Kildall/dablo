@@ -2,6 +2,7 @@ import { Notification, app, ipcMain, net, session } from "electron";
 import Store from "electron-store";
 
 import { setBadgeCount } from "./badges";
+import { clearPendingDeepLink } from "./deepLink";
 import { isTrustedSender, resolveStartTarget } from "./policy";
 import { ServerManager, probeWithRetry } from "./serverManager";
 import {
@@ -125,8 +126,14 @@ export function initServers() {
   store = new ServerStore(openServerList());
   manager = new ServerManager(store, {
     fetch: (url, init) => net.fetch(url, init),
-    clearServerData: (id) =>
-      session.fromPartition(partitionFor(id)).clearStorageData(),
+    // everything the server left behind: storage, cached responses and
+    // remembered HTTP credentials
+    clearServerData: async (id) => {
+      const partition = session.fromPartition(partitionFor(id));
+      await partition.clearStorageData();
+      await partition.clearCache();
+      await partition.clearAuthCache();
+    },
     newId: () => crypto.randomUUID(),
     now: () => new Date(),
   });
@@ -267,6 +274,8 @@ function showSwitchHint() {
  * Open a server's chat in its own session
  */
 export function connectTo(server: ServerEntry) {
+  // a stoat:// link nobody followed yet stays with the server it came for
+  if (current?.id !== server.id) clearPendingDeepLink();
   current = manager.markConnected(server.id);
   showView({
     kind: "chat",
@@ -281,6 +290,7 @@ export function connectTo(server: ServerEntry) {
 export function switchToSelector() {
   if (currentView.kind === "selector") return;
   current = null;
+  clearPendingDeepLink();
   setBadgeCount(0);
   // visible and focused even when asked from the tray while hidden
   showView({ kind: "selector" }, true);

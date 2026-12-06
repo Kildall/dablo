@@ -70,6 +70,14 @@ export function openDeepLink(link: string) {
 }
 
 /**
+ * Forget the waiting link: it was for the page the window showed when it
+ * arrived, and must not be followed on another server
+ */
+export function clearPendingDeepLink() {
+  pending = undefined;
+}
+
+/**
  * Let the page fetch the waiting link, and confirm once it has followed it
  *
  * A page reloaded before confirming fetches the same link again; following

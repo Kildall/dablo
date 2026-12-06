@@ -385,6 +385,46 @@ test("navigation is locked", async () => {
   });
 });
 
+test("a stoat:// link is not carried over to another server", async () => {
+  test.setTimeout(120_000);
+  await withStubs(2, async ([a, b], apps) => {
+    type Nav = { native: { onNavigate(cb: (path: string) => void): void } };
+    // what the page is told to open once it says it is ready for links
+    const followed = (page: Page) =>
+      page.evaluate(
+        () =>
+          new Promise<string | null>((resolve) => {
+            let got: string | null = null;
+            (window as unknown as Nav).native.onNavigate((path) => {
+              got = path;
+            });
+            setTimeout(() => resolve(got), 1500);
+          }),
+      );
+    // a second launch with a link, as Windows and Linux deliver it
+    const sendLink = (app: ElectronApplication, link: string) =>
+      app.evaluate(({ app: electronApp }, l) => {
+        electronApp.emit("second-instance", {}, [l], "");
+      }, link);
+
+    const { app } = await launch(apps);
+    let sel = await selectorWindow(app);
+    await addServer(sel, a.url);
+    let chat = await connect(app, sel, a);
+    // arrives while server A is shown; its page has not asked for links yet
+    await sendLink(app, "stoat://channel/for-a");
+
+    sel = await switchServer(app, chat);
+    await addServer(sel, b.url);
+    chat = await connect(app, sel, b);
+    expect(await followed(chat)).toBeNull();
+
+    // a link that arrives for the server on screen is followed there
+    await sendLink(app, "stoat://channel/for-b");
+    expect(await followed(chat)).toBe("/channel/for-b");
+  });
+});
+
 test("the chat page cannot reach selector IPC", async () => {
   await withStubs(1, async ([stub], apps) => {
     const { app } = await launch(apps);

@@ -122,6 +122,41 @@ export function pageConfigUpdate(
   return update;
 }
 
+/**
+ * The URL to hand to the system for a `window.open`, or null: only web
+ * pages and mail addresses, never a local file or another app's scheme.
+ */
+export function externalUrl(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  let protocol: string;
+  try {
+    protocol = new URL(url).protocol;
+  } catch {
+    return null;
+  }
+  return ["http:", "https:", "mailto:"].includes(protocol) ? url : null;
+}
+
+/** At most `max` takes in any `windowMs` (a page cannot flood the system). */
+export class RateLimit {
+  private max: number;
+  private windowMs: number;
+  private taken: number[] = [];
+
+  constructor(max: number, windowMs: number) {
+    this.max = max;
+    this.windowMs = windowMs;
+  }
+
+  /** True, and counted, if one more fits at time `now` (ms). */
+  take(now: number): boolean {
+    this.taken = this.taken.filter((t) => now - t < this.windowMs);
+    if (this.taken.length >= this.max) return false;
+    this.taken.push(now);
+    return true;
+  }
+}
+
 export function flashAction(
   flash: unknown,
   focused: boolean,

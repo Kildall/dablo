@@ -19,7 +19,12 @@ import {
   registerProtocol,
 } from "./native/deepLink";
 import { initDiscordRpc } from "./native/discordRpc";
-import { allowNavigation, allowRedirect } from "./native/policy";
+import {
+  RateLimit,
+  allowNavigation,
+  allowRedirect,
+  externalUrl,
+} from "./native/policy";
 import {
   initServers,
   openStartWindow,
@@ -180,6 +185,9 @@ if (acquiredLock) {
     }
   });
 
+  // a page may open a few links in the browser, not flood it: 5 per 10 s
+  const externalOpens = new RateLimit(5, 10_000);
+
   // ensure URLs launch in external context
   app.on("web-contents-created", (_, contents) => {
     // prevent navigation out of the active server's origin
@@ -199,13 +207,10 @@ if (acquiredLock) {
 
     // handle links externally
     contents.setWindowOpenHandler(({ url }) => {
-      if (
-        url.startsWith("http:") ||
-        url.startsWith("https:") ||
-        url.startsWith("mailto:")
-      ) {
+      const target = externalUrl(url);
+      if (target !== null && externalOpens.take(Date.now())) {
         setImmediate(() => {
-          shell.openExternal(url);
+          shell.openExternal(target);
         });
       }
 
