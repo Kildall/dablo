@@ -15,6 +15,9 @@ packages/client/components/ui/components/design/snackbarActions.test.ts
 packages/client/components/ui/components/design/snackbarActions.ts
 packages/client/src/Interface.tsx
 packages/client/src/index.tsx
+packages/client/src/interface/Friends.tsx
+packages/client/src/interface/friends/FriendQuickActions.tsx
+packages/client/src/interface/friends/FriendsEmptyState.tsx
 packages/client/src/interface/navigation/channels/HomeSidebar.tsx
 packages/client/src/interface/navigation/servers/ServerList.tsx
 packages/client/src/lib/Client.ts
