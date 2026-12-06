@@ -7,12 +7,18 @@ export interface ReconnectPolicy {
   maxAttempts: number;
   baseDelayMs: number;
   maxDelayMs: number;
+  /**
+   * How long a reconnected call must stay connected before the attempts are
+   * counted from zero again
+   */
+  stableMs: number;
 }
 
 export const RECONNECT_POLICY: ReconnectPolicy = {
   maxAttempts: 5,
   baseDelayMs: 1000,
   maxDelayMs: 16000,
+  stableMs: 30000,
 };
 
 /**
@@ -46,15 +52,17 @@ export function shouldReconnect(reason: DisconnectReason | undefined) {
 /**
  * Runs reconnect attempts with capped exponential backoff.
  *
- * The attempt count only goes back to zero through `succeeded()` or
- * `cancel()`, never through the path that retries, so a call that keeps
- * failing gives up after `maxAttempts`.
+ * The attempt count only goes back to zero through `cancel()`, or once the
+ * call has stayed connected for `stableMs` after `succeeded()`; never
+ * through the path that retries. So a call that keeps failing, or that
+ * connects and drops again every time, gives up after `maxAttempts`.
  */
 export class Reconnector {
   #attempt: (n: number) => Promise<boolean>;
   #policy: ReconnectPolicy;
   #attempts = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  #stableTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * @param attempt Make attempt `n`, resolving `true` when the room connected
@@ -69,7 +77,7 @@ export class Reconnector {
   }
 
   /**
-   * Attempts made or waiting since the last success or cancel
+   * Attempts made or waiting since the last stable connection or cancel
    */
   get attempts() {
     return this.#attempts;
@@ -89,6 +97,11 @@ export class Reconnector {
    */
   schedule(): boolean {
     if (this.pending) return true;
+
+    // dropped again before the connection proved stable: keep counting
+    clearTimeout(this.#stableTimer);
+    this.#stableTimer = undefined;
+
     if (this.#attempts >= this.#policy.maxAttempts) return false;
 
     const n = ++this.#attempts;
@@ -108,10 +121,17 @@ export class Reconnector {
   }
 
   /**
-   * The call is connected again: start counting from zero
+   * The call is connected again: count from zero once it has stayed
+   * connected for `stableMs`, that is unless `schedule()` is called first
    */
   succeeded() {
-    this.#attempts = 0;
+    if (this.#attempts === 0) return;
+
+    clearTimeout(this.#stableTimer);
+    this.#stableTimer = setTimeout(() => {
+      this.#stableTimer = undefined;
+      this.#attempts = 0;
+    }, this.#policy.stableMs);
   }
 
   /**
@@ -120,6 +140,8 @@ export class Reconnector {
   cancel() {
     clearTimeout(this.#timer);
     this.#timer = undefined;
+    clearTimeout(this.#stableTimer);
+    this.#stableTimer = undefined;
     this.#attempts = 0;
   }
 }

@@ -309,7 +309,8 @@ export class Voice {
           this.screenShareTracks.add(screenShareTrack.trackSid);
         }
       }
-      this.sound.playSound("userJoinVoice");
+      // a rebuilt room is the same call: no join sound
+      if (!opts.reconnect) this.sound.playSound("userJoinVoice");
     });
 
     room.addListener("disconnected", (reason) => {

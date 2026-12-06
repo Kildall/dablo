@@ -14,6 +14,7 @@ import {
   latestRoom,
   resetDevice,
   settingsWith,
+  sound,
 } from "./testing/voiceHarness";
 
 vi.mock("livekit-client", async () => {
@@ -74,6 +75,7 @@ describe("Voice: reconnecting", () => {
     vi.useFakeTimers();
     FakeRoom.instances = [];
     resetDevice();
+    sound.playSound.mockClear();
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response())),
@@ -151,7 +153,7 @@ describe("Voice: reconnecting", () => {
     }
   });
 
-  test("a successful reconnect resets the count", async () => {
+  test("a reconnect that stays up for 30 s resets the count", async () => {
     const voice = await connectedVoice();
     drop();
     for (let i = 0; i < 4; i++) {
@@ -164,6 +166,8 @@ describe("Voice: reconnecting", () => {
     expect(voice.state()).toBe("CONNECTED");
     expect(FakeRoom.instances).toHaveLength(1 + 5);
 
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(vi.getTimerCount()).toBe(0);
     drop();
     for (let i = 0; i < 5; i++) {
       await nextAttempt();
@@ -173,6 +177,54 @@ describe("Voice: reconnecting", () => {
     await flush();
     expect(FakeRoom.instances).toHaveLength(1 + 5 + 5);
     expect(voice.state()).toBe("DISCONNECTED");
+  });
+
+  test("a call that connects and drops again each time stops after 5 attempts", async () => {
+    const voice = await connectedVoice();
+    const a = voice.channel() as unknown as TestChannel;
+    drop();
+
+    for (let i = 0; i < 10; i++) {
+      await nextAttempt();
+      latestRoom().completeConnect();
+      await flush();
+      drop();
+    }
+
+    expect(a.joinCall).toHaveBeenCalledTimes(1 + 5);
+    expect(FakeRoom.instances).toHaveLength(1 + 5);
+    expect(voice.state()).toBe("DISCONNECTED");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("the backoff keeps growing while reconnects do not last", async () => {
+    await connectedVoice();
+    drop();
+    await nextAttempt();
+    latestRoom().completeConnect();
+    await flush();
+    await vi.advanceTimersByTimeAsync(29_999);
+    drop(); // second attempt: 2 s, not 1 s
+
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(FakeRoom.instances).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(FakeRoom.instances).toHaveLength(3);
+  });
+
+  test("reconnecting does not replay the join sound", async () => {
+    await connectedVoice();
+    const joinSounds = () =>
+      sound.playSound.mock.calls.filter(([name]) => name === "userJoinVoice");
+    expect(joinSounds()).toHaveLength(1);
+
+    drop();
+    await nextAttempt();
+    latestRoom().completeConnect();
+    await flush();
+
+    expect(FakeRoom.instances).toHaveLength(2);
+    expect(joinSounds()).toHaveLength(1);
   });
 
   test("state is RECONNECTING during backoff and attempts, CONNECTED after", async () => {
