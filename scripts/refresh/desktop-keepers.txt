@@ -1,0 +1,2 @@
+# Desktop paths that differ from upstream stoatchat/for-desktop (relative to desktop/), sorted. assets/ is not listed.
+forge.config.ts

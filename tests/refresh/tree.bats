@@ -21,9 +21,18 @@ setup() { load_pins; }
   run git diff --quiet "$SLC_REF" HEAD:web/packages/solid-livekit-components
   [ "$status" -eq 0 ]
 }
-@test "desktop differs from upstream only by assets and .gitmodules" {
-  run bash -c "git diff --name-only $DESKTOP_REF HEAD:desktop | grep -v -E '^(\.gitmodules|assets(/|\$))'"
+@test "desktop differs from upstream only by assets and listed keepers" {
+  run bash -c "git diff --name-only $DESKTOP_REF HEAD:desktop \\
+    | grep -v -E '^(\\.gitmodules|assets(/|\\$))' \\
+    | grep -v -x -F -f <(grep -v -E '^(#|\\$)' scripts/refresh/desktop-keepers.txt)"
   [ -z "$output" ]
+}
+@test "the desktop keeper list has no stale entries" {
+  stale=""
+  while read -r p; do
+    if git diff --quiet "$DESKTOP_REF:$p" "HEAD:desktop/$p" 2>/dev/null; then stale="$stale $p"; fi
+  done < <(grep -v -E '^(#|$)' scripts/refresh/desktop-keepers.txt)
+  [ -z "$stale" ] || { echo "unchanged or missing upstream:$stale"; false; }
 }
 @test "no .gitmodules remain in web/ or desktop/" {
   [ ! -e web/.gitmodules ]
