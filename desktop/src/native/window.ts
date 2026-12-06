@@ -15,7 +15,7 @@ import {
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
 
 import { config } from "./config";
-import { originOf } from "./policy";
+import { decidePermission, originOf } from "./policy";
 import { switchToSelector } from "./servers";
 import { updateTrayMenu } from "./tray";
 import { startVirtualMic } from "./virtualMic";
@@ -86,9 +86,35 @@ export function createMainWindow(view: WindowView = currentView) {
         : {}),
       contextIsolation: true,
       nodeIntegration: false,
-      spellcheck: !isSelector,
+      spellcheck: !isSelector && config.spellchecker,
     },
   });
+
+  // permissions: only the page of the active server may use them; the
+  // handlers sit on this window's own session and read the view at call time
+  const windowSession = mainWindow.webContents.session;
+  windowSession.setPermissionRequestHandler(
+    (wc, permission, callback, details) => {
+      callback(
+        decidePermission({
+          permission,
+          topOrigin: originOf(wc.getURL()),
+          requestingOrigin: originOf(details.requestingUrl),
+          activeOrigin: activeOrigin(),
+        }),
+      );
+    },
+  );
+  windowSession.setPermissionCheckHandler(
+    (wc, permission, requestingOrigin) =>
+      decidePermission({
+        permission,
+        topOrigin: originOf(wc?.getURL() ?? requestingOrigin),
+        requestingOrigin: originOf(requestingOrigin),
+        activeOrigin: activeOrigin(),
+      }),
+  );
+  windowSession.setSpellCheckerEnabled(!isSelector && config.spellchecker);
 
   // hide the options
   mainWindow.setMenu(null);
