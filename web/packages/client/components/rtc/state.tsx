@@ -39,6 +39,7 @@ import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callC
 import { Device, useDevice } from "@revolt/common";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
+import { Reconnector, shouldReconnect } from "./reconnect";
 import { VoiceProcessor } from "./VoiceProcessor";
 
 type State =
@@ -101,6 +102,7 @@ export class Voice {
   private limits;
   private screenShareTracks: Set<string>;
   private voiceProcessor?: VoiceProcessor;
+  #reconnector = new Reconnector(() => this.#reconnect());
 
   constructor(
     voiceSettings: VoiceSettings,
@@ -211,6 +213,19 @@ export class Voice {
 
   async connect(channel: Channel, auth?: { url: string; token: string }) {
     this.disconnect();
+    await this.#open(channel, { auth, reconnect: false });
+  }
+
+  /**
+   * Build a room for the channel and connect it, for a new call or to
+   * replace a dropped room
+   * @returns whether the room connected and is still the current one
+   */
+  async #open(
+    channel: Channel,
+    opts: { auth?: { url: string; token: string }; reconnect: boolean },
+  ): Promise<boolean> {
+    let auth = opts.auth;
 
     this.device.setWakeLocked();
 
@@ -247,19 +262,19 @@ export class Voice {
     batch(() => {
       this.#setRoom(room);
       this.#setChannel(channel);
-      this.#setState("CONNECTING");
+      this.#setState(opts.reconnect ? "RECONNECTING" : "CONNECTING");
       this.#setVideo(false);
       this.#setScreenshare(false);
     });
 
     room.addListener("connected", () => {
       this.#setState("CONNECTED");
+      // stay silent while deafened; only record micOn when enabling it
+      const enable = this.#settings.micOn && !this.#settings.deafen;
       if (this.speakingPermission)
-        room.localParticipant
-          .setMicrophoneEnabled(this.#settings.micOn)
-          .then((track) => {
-            this.#settings.micOn = track != null;
-          });
+        room.localParticipant.setMicrophoneEnabled(enable).then((track) => {
+          if (enable) this.#settings.micOn = track != null;
+        });
       for (const p of room.remoteParticipants.values()) {
         const screenShareTrack = p.getTrackPublication(
           Track.Source.ScreenShare,
@@ -271,7 +286,22 @@ export class Voice {
       this.sound.playSound("userJoinVoice");
     });
 
-    room.addListener("disconnected", () => this.#setState("DISCONNECTED"));
+    room.addListener("disconnected", (reason) => {
+      if (this.room() !== room) return;
+      const inCall =
+        this.state() === "CONNECTED" || this.state() === "RECONNECTING";
+      if (inCall && shouldReconnect(reason)) this.#retry();
+      else this.#giveUp();
+    });
+
+    room.addListener("reconnecting", () => this.#setState("RECONNECTING"));
+    room.addListener("signalReconnecting", () =>
+      this.#setState("RECONNECTING"),
+    );
+    room.addListener("reconnected", () => {
+      this.#setState("CONNECTED");
+      this.#reconnector.succeeded();
+    });
 
     room.addListener("localTrackPublished", (pub) => {
       if (pub.audioTrack && pub.audioTrack.source === Track.Source.Microphone) {
@@ -326,11 +356,11 @@ export class Voice {
         });
       }),
     );
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
 
     if (!auth) {
       auth = await channel.joinCall(selected);
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
     }
 
     try {
@@ -341,9 +371,51 @@ export class Voice {
       // disconnect() may have been called while connecting
       if (!isCurrent()) room.disconnect();
     }
+
+    return isCurrent();
+  }
+
+  /**
+   * The current room dropped: rebuild it after a backoff, or give up once
+   * every attempt is used
+   */
+  #retry() {
+    if (this.#reconnector.schedule()) this.#setState("RECONNECTING");
+    else this.#giveUp();
+  }
+
+  /**
+   * Stop trying, keeping the channel so the call card shows "Disconnected"
+   */
+  #giveUp() {
+    this.#reconnector.cancel();
+    this.#setState("DISCONNECTED");
+    this.device.releaseWakeLock();
+  }
+
+  /**
+   * One reconnect attempt: replace the dropped room with a new one
+   */
+  async #reconnect(): Promise<boolean> {
+    const channel = this.channel();
+    const dropped = this.room();
+    if (!channel || !dropped) return false;
+
+    dropped.removeAllListeners();
+    dropped.disconnect();
+
+    const opening = this.#open(channel, { reconnect: true });
+    const room = this.room(); // #open sets it before its first await
+    return opening.catch(() => {
+      // failed before the room could report it, e.g. fetching the token
+      if (this.room() === room && this.state() === "RECONNECTING")
+        this.#retry();
+      return false;
+    });
   }
 
   disconnect() {
+    this.#reconnector.cancel();
     this.device.releaseWakeLock();
     try {
       const room = this.room();
