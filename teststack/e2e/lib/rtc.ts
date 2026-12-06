@@ -123,15 +123,25 @@ export async function waitForPeerConnected(page: Page, timeoutMs = 30_000): Prom
  */
 export async function expectMediaFlowing(page: Page, kind: MediaKind, withinMs = 15_000): Promise<void> {
   const baseline = await inboundPackets(page, kind);
+  const started = Date.now();
+  let rise = 0;
   try {
     await expect
-      .poll(async () => (await inboundPackets(page, kind)) - baseline, {
-        message: `inbound ${kind} packets should rise by >= 50 within ${withinMs} ms (baseline ${baseline})`,
-        timeout: withinMs,
-        intervals: [500],
-      })
+      .poll(
+        async () => {
+          rise = (await inboundPackets(page, kind)) - baseline;
+          return rise;
+        },
+        {
+          message: `inbound ${kind} packets should rise by >= 50 within ${withinMs} ms (baseline ${baseline})`,
+          timeout: withinMs,
+          intervals: [500],
+        },
+      )
       .toBeGreaterThanOrEqual(50);
   } catch (error) {
     throw new Error(`${(error as Error).message}\nRTC state: ${await rtcSummary(page)}`, { cause: error });
   }
+  // Evidence for the run log: how fast the counter actually moved.
+  console.log(`[rtc] inbound ${kind}: +${rise} packets in ${Date.now() - started} ms (baseline ${baseline})`);
 }

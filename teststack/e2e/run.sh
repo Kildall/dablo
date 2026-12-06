@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the Playwright harness on the Pi against the test stack.
 #   run.sh [playwright args]     e.g. run.sh --project=chromium specs/smoke.spec.ts
+# E2E_* variables in the environment are passed into the container.
 # Syncs this directory to the Pi (rsync over ssh; scp is broken there), runs the
 # `e2e` compose service (profile e2e) with `npx playwright test <args>`, then copies
 # test-results/ and playwright-report/ back here. Exits with Playwright's status.
@@ -29,8 +30,14 @@ if [ $# -gt 0 ]; then
   args="$(printf '%q ' "$@")"
 fi
 
+# Forward E2E_* settings (e.g. E2E_ALLOW_RNNOISE=1) into the container.
+envs=""
+while IFS= read -r name; do
+  envs+="-e $(printf '%q' "$name=${!name}") "
+done < <(compgen -e | grep '^E2E_' || true)
+
 status=0
-ssh "$PI" "cd $COMPOSE_DIR && docker compose --profile e2e run --rm -T e2e npx playwright test $args" || status=$?
+ssh "$PI" "cd $COMPOSE_DIR && docker compose --profile e2e run --rm -T $envs e2e npx playwright test $args" || status=$?
 
 for dir in test-results playwright-report; do
   rm -rf "${HERE:?}/$dir"

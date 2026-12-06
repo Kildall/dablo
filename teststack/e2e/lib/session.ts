@@ -7,7 +7,7 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { installRtcCapture, waitForPeerConnected } from "./rtc";
+import { installRtcCapture, rtcSummary, waitForPeerConnected } from "./rtc";
 
 /**
  * Session helpers driving the real upstream web client
@@ -304,8 +304,17 @@ export async function joinVoice(page: Page, serverId: string, channelId: string)
   await expect(join).toBeVisible({ timeout: LONG });
   await join.click();
   await expect(page.getByRole("button", { name: "End call" }).first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Connected", { exact: true }).first()).toBeAttached({ timeout: 30_000 });
-  await waitForPeerConnected(page);
+  try {
+    await expect(
+      page.getByText("Connected", { exact: true }).first(),
+      "voice call could not be established: the call card never reported Connected",
+    ).toBeAttached({ timeout: 30_000 });
+    await waitForPeerConnected(page);
+  } catch (error) {
+    throw new Error(`joinVoice: ${(error as Error).message}\nRTC state: ${await rtcSummary(page)}`, {
+      cause: error,
+    });
+  }
 }
 
 /**
