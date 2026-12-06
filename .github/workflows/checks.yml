@@ -1,0 +1,94 @@
+name: Upstream test suites
+
+# Runs the unmodified upstream test suites for server/ (stoatchat) and web/ (for-web).
+# Modelled on server/.github/workflows/rust.yaml and web/.github/workflows/build-and-test.yml.
+
+on:
+  push:
+    branches: [upstream-refresh]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  server:
+    name: Server (cargo nextest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install dav1d
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libdav1d-dev pkg-config
+
+          if ! pkg-config --atleast-version=1.3.0 dav1d; then
+            echo "The runner's dav1d is older than 1.3, will install build tools"
+            sudo apt-get install --yes meson ninja-build nasm
+          fi
+
+      # mise config lives in server/.mise/config.toml, so point the action at server/.
+      - name: Setup mise
+        uses: jdx/mise-action@v3
+        with:
+          working_directory: server
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+
+      - run: mise build
+      - run: mise docker:start
+
+      - name: Reference test
+        env:
+          TEST_DB: REFERENCE
+        run: mise test
+
+      - name: MongoDB test
+        env:
+          TEST_DB: MONGODB
+          MONGODB: mongodb://localhost
+        run: mise test
+
+  web:
+    name: Web (lint, format, typecheck, unit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # mise config lives in web/.mise/config.toml, so point the action at web/.
+      - name: Setup mise
+        uses: jdx/mise-action@v3
+        with:
+          working_directory: web
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: mise install:frozen
+      - run: mise build:deps
+      - run: mise build:check
+      - run: mise lint
+      - run: mise format
+      - run: mise test:unit
