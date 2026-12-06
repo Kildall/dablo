@@ -12,6 +12,13 @@ empty, VAPID keys blanked, no TURN/STUN, no host-published ports.
   generates secrets into `/opt/compose/dablo-test/.env` (0600) and reads
   `files.encryption_key` and `CLOUDFLARE_API_TOKEN` from the live stack on the VM.
 - `TEST_INVITE_ONLY=true ./deploy.sh` turns on registration invites (default `false`).
+- Invite scenarios (needs `TEST_INVITE_ONLY=true`):
+  `eval "$(teststack/invites-prepare.sh)" && teststack/e2e/run.sh --project=chromium specs/invites.spec.ts`.
+  `invites-prepare.sh` creates fresh `e2e<epoch>…` codes with the admin CLI in `dablotest_api`
+  and prints `export E2E_INVITE_{VALID,ONCE,EXPIRED,REVOKED}=…`. A run uses up `E2E_INVITE_ONCE`,
+  so run the prepare step again before each run (e.g. before `--project=firefox`). Without the
+  four variables or with `invite_only` false the spec skips. Afterwards run `./deploy.sh` again
+  to restore `invite_only = false` for the other specs.
 - `./deploy.sh --render-only DIR` renders locally from `TEST_*` environment variables
   (used by `tests/teststack/config.bats`).
 - `./destroy.sh` removes containers, network, `/opt/stacks/dablo-test` and
