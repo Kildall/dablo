@@ -33,3 +33,44 @@ Open items the plan-1 reviews deferred, by the plan that owns them.
   - Update root `docker-compose.yml`, `config/`, `push-images.sh`, `.env.example`, `README.md`; rewrite root `CLAUDE.md`.
   - Teardown: `teststack/destroy.sh`, the `dablotest-caddy:local` image on the Pi, the AdGuard rewrite `dablo-test.kildall.ar` on both `10.0.10.10` and `10.0.10.11`, the local `pre-refresh` git tag and the VM-local `:pre-refresh` image tags once rollback is no longer needed.
   - Reload the database copy before the final rehearsal (test accounts accumulate in it).
+
+## Live was cut over early (2026-12-06), on the owner's instruction
+
+Live `dablo.kildall.ar` now runs **clean upstream** (server 0.16.5, web 0.18.3, LiveKit
+1.13.4) from this branch's images, pinned as `sha-1aaa26b…` (server, web) and
+`sha-4d2978d…` (LiveKit). Plans 2 to 5 are not built yet, so dablo's own features are
+absent on live until they land. This changes plan 6 from "the cutover" to "roll the
+keepers out and tidy up".
+
+What the early cutover already did:
+
+- Live Mongo converted in place to a single-node replica set (`rs0`), pinned by digest to
+  8.2.9 (an untagged `mongo` now resolves to 9.x, which refuses the data). Rehearsed
+  first on the Pi with a copy of the live data directory and the live config.
+- Migrations 50 → 55 ran on live; every collection count equals the cold backup.
+- New live compose: pinned image tags, upstream web container (port 5000, `VITE_*` env),
+  Caddy sends root-relative autumn redirects (`/attachments/*`, `/avatars/*`, …) back to
+  autumn until plan 2's absolute-redirect fix ships.
+- Cold backup and `ROLLBACK.md`:
+  `/Volumes/Tarismo/backups/dablo-refresh/cutover-20261206T030821Z/`. Old live files are
+  kept on the VM as `*.pre-refresh`; old images as `ghcr.io/kildall/dablo-*:pre-refresh`.
+
+What live lacks until the keeper plans land:
+
+- Registration is closed in practice: `invite_only = true`, upstream only accepts codes
+  from `account_invites`, and dablo's `registration_invites` (2 documents, untouched) are
+  not honoured until plan 2. There is no admin page or CLI to create invites.
+- The call UI, screen share options, friends features, settings changes and removals are
+  upstream's. Noise suppression loads its worklet from upstream's default CDN.
+- Installed dablo desktop apps (1.1.13) load the new web client inside the old shell.
+  The desktop screen picker contract changed upstream, so screen sharing from the old
+  desktop app may not work until plan 5; the browser is unaffected.
+
+Rolling a plan out to live from now on: build on this branch, verify on the Pi test
+stack, then change the pinned tags in `/opt/compose/dablo/compose.yaml`. The VM cannot
+pull large images: pull on the Pi and stream `docker save | colima ssh -- docker load`.
+Still never merge this branch to `main` without deciding what `:latest` should mean.
+
+Plans 2, 3 and 4 are written and waiting for the owner's review:
+`2026-12-06-refresh-2-server-keepers.md`, `2026-12-06-refresh-3-voice-screenshare.md`,
+`2026-12-06-refresh-4-social-admin-settings.md`.
