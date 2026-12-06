@@ -99,10 +99,10 @@ runs in the distroless image as `docker exec dablotest_api ./revolt-delta admin 
   pre-existing documents store the same type.
 - The autumn redirect is absolute:
   `/autumn/attachments/<id>/original` returned
-  `308 https://dablo-test.kildall.ar/autumn/attachments/<id>/RELEASES`.
+  `308 https://dablo-test.kildall.ar/autumn/attachments/<id>/<filename>`.
   The status is 308, not 301: axum's `Redirect::permanent` sends 308, as upstream and the
-  pre-refresh code did. A filename that needs encoding also redirects correctly, to
-  `…/%7B064FEEBB-…%7D.png`.
+  pre-refresh code did. A filename containing `{` and `}` came back percent-encoded
+  (`%7B…%7D.png`).
 
   Following the redirect returns 500 on this copy because the copy has no uploads: the MinIO
   bucket `revolt-uploads` is empty and only the database was restored.
