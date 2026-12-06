@@ -82,12 +82,16 @@ const SliderSlot = styled("div", {
   base: {
     width: "80px",
     minWidth: 0,
+    // mdui-slider's range input reaches 20px past each side of its track,
+    // and its handle 10px: keep both clear of the mute button
+    marginInlineStart: "20px",
     transition: "var(--transitions-medium) all",
   },
   variants: {
     collapsed: {
       true: {
         width: 0,
+        marginInlineStart: 0,
         opacity: 0,
         overflow: "clip",
         visibility: "hidden",
