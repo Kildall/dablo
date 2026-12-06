@@ -194,7 +194,8 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
     if (typeof input.screenShareMutes === "object") {
       Object.entries(input.screenShareMutes)
         .filter(
-          ([userId, muted]) => typeof userId === "string" && muted === true,
+          ([userId, muted]) =>
+            typeof userId === "string" && typeof muted === "boolean",
         )
         .forEach(([k, v]) => (data.screenShareMutes[k] = v));
     }
@@ -221,7 +222,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    * @returns Volume or default
    */
   getUserVolume(userId: string): number {
-    return this.get().userVolumes[userId] || 1.0;
+    return this.get().userVolumes[userId] ?? 1.0;
   }
 
   /**
@@ -257,7 +258,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    * @returns Volume or default
    */
   getScreenShareVolume(userId: string): number {
-    return this.get().screenShareVolumes[userId] || 1.0;
+    return this.get().screenShareVolumes[userId] ?? 1.0;
   }
 
   /**
@@ -275,7 +276,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    * @returns Whether muted
    */
   getScreenShareMuted(userId: string): boolean {
-    return this.get().screenShareMutes[userId] ?? true;
+    return this.get().screenShareMutes[userId] ?? false;
   }
 
   /**
