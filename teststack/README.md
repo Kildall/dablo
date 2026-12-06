@@ -3,7 +3,8 @@
 Throwaway copy of the dablo stack for validating the upstream refresh. It runs
 on the Pi (`dietpi@10.0.10.4`) as compose project `dablo-test`, against a copy of
 the live database, at `https://dablo-test.kildall.ar` (Caddy at 10.0.10.91,
-LiveKit at 10.0.10.92; 10.0.10.93 is reserved for the Playwright runner).
+LiveKit at 10.0.10.92; 10.0.10.93 is reserved for the Playwright runner, 10.0.10.94 for
+its second browser host `e2e-peer`).
 
 It cannot reach real users: no pushd, no tunnel, no gifbox, SMTP/captcha/push/Sentry
 empty, VAPID keys blanked, no TURN/STUN, no host-published ports.
@@ -23,6 +24,28 @@ token is unwanted. The images are public on ghcr.io; the Pi pulls them anonymous
 - `./load-dump.sh <backup-dir>` stops `api events crond voice-ingress autumn january`, drops
   db `revolt`, restores `<backup-dir>/mongo.archive.gz` and starts them again; the API runs
   upstream's migrations on boot.
+
+## Second browser host for network cuts (`e2e-peer`)
+
+`e2e/run.sh` also starts `e2e-peer` (compose profile `e2e`, image `dablotest-e2e-peer:local`
+built from `e2e/peer/Dockerfile`) before the run and removes it on exit, also on failure.
+It is a Playwright Chromium server on the LAN at `10.0.10.94` (`02:42:0a:00:0a:5e`), so a
+client in it reaches Caddy and LiveKit like a real one. Specs drive it through
+`e2e/lib/peer.ts` (`peerInCall` fixture: A local, B on the peer).
+
+It can cut its own network for real: `POST /net/cut` drops all its traffic to and from
+`10.0.10.91` and `10.0.10.92`, `POST /net/loss?percent=1..90` drops that share of packets
+each way, `POST /net/restore` removes the rules, `GET /net` reports `up`, `cut` or `loss`.
+The rules are iptables (nf_tables backend) in chain `E2E_NETCUT` inside the peer's own
+network namespace (`cap_add: NET_ADMIN`, not privileged); nothing changes on the Pi host.
+Browser offline emulation would not do, because WebRTC media bypasses it.
+
+Control runs over `dablotest_e2ectl` (`172.31.93.0/29`, bridge, `internal: true`): the
+runner is `172.31.93.2`, the peer `172.31.93.3` (`E2E_PEER`). The bridge has no gateway, so
+a cut leaves the peer no other way to the stack while the runner keeps control. The browser
+server (`:3000/pw`) and the network API (`:3001`) listen only on `172.31.93.3`.
+
+Two Chromiums with `shm_size: 1gb` each are heavy for the Pi: check `free -m` first.
 
 ## Results (2026-12-06, v0.16.5, tag `refresh`)
 

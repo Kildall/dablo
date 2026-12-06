@@ -69,3 +69,13 @@ assert not any(c.get("sentry",{}).values())' "$R/Revolt.toml"
   run yq '.keys | keys | .[0] | tag' "$R/livekit.yml"
   [ "$output" = "!!str" ]
 }
+@test "the control network has no gateway" {
+  run yq '.networks.dablotest_e2ectl.internal' "$R/compose.yaml"
+  [ "$output" = "true" ]
+}
+@test "only e2e-peer has NET_ADMIN" {
+  run yq '[.services[] | select(.cap_add)] | length' "$R/compose.yaml"
+  [ "$output" = "1" ]
+  run yq '.services | to_entries | .[] | select(.value.cap_add) | .key + " " + (.value.cap_add | join(","))' "$R/compose.yaml"
+  [ "$output" = "e2e-peer NET_ADMIN" ]
+}

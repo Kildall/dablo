@@ -1,0 +1,4 @@
+# Build context of e2e-peer (peer/Dockerfile): it copies only package*.json and peer/.
+node_modules/
+test-results/
+playwright-report/

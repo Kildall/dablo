@@ -239,6 +239,8 @@ services:
     user: "1000:1000"
     environment:
       HOME: /tmp
+      # Control address of e2e-peer (lib/peer.ts).
+      E2E_PEER: 172.31.93.3
     working_dir: /work
     volumes:
       - /opt/compose/dablo-test/e2e:/work
@@ -258,6 +260,34 @@ services:
       lan-macvlan:
         ipv4_address: 10.0.10.93
         mac_address: "02:42:0a:00:0a:5d"
+      dablotest_e2ectl:
+        ipv4_address: 172.31.93.2
+
+  # Second browser host for network-cut scenarios (e2e/peer, lib/peer.ts). A Playwright
+  # browser server on the LAN at .94; the runner drives it, and asks it to cut or degrade
+  # its own traffic to .91/.92 (iptables in its own namespace, hence NET_ADMIN), over
+  # dablotest_e2ectl, which has no gateway and so survives the cut. run.sh starts it
+  # for a run and removes it afterwards.
+  e2e-peer:
+    build:
+      context: ./e2e
+      dockerfile: peer/Dockerfile
+    image: dablotest-e2e-peer:local
+    container_name: dablotest_e2e_peer
+    profiles: ["e2e"]
+    cap_add: [NET_ADMIN]
+    init: true
+    shm_size: 1gb
+    extra_hosts:
+      - "dablo-test.kildall.ar:10.0.10.91"
+    environment:
+      CTL_IP: 172.31.93.3
+    networks:
+      lan-macvlan:
+        ipv4_address: 10.0.10.94
+        mac_address: "02:42:0a:00:0a:5e"
+      dablotest_e2ectl:
+        ipv4_address: 172.31.93.3
 
 networks:
   dablotest_net:
@@ -265,3 +295,10 @@ networks:
     driver: bridge
   lan-macvlan:
     external: true
+  dablotest_e2ectl:
+    name: dablotest_e2ectl
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.93.0/29
