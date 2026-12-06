@@ -734,9 +734,27 @@ export class Voice {
             const quality = current[qualityName] || current.low!;
 
             if (localTrack.videoTrack) {
-              await this.#applyQuality(localTrack, quality);
-              if (!audio && screenAudioTrack?.track) {
-                room.localParticipant.unpublishTrack(screenAudioTrack.track);
+              try {
+                // first, so that audio the user turned off cannot stay
+                // published because the quality was refused
+                if (!audio && screenAudioTrack?.track) {
+                  await room.localParticipant.unpublishTrack(
+                    screenAudioTrack.track,
+                  );
+                }
+                await this.#applyQuality(localTrack, quality);
+              } catch (e) {
+                // e.g. the capture refused 4K at 60 fps: go on sharing at
+                // the quality the share started with
+                if (chosenQuality && chosenQuality.name !== quality.name) {
+                  await this.#applyQuality(localTrack, chosenQuality).catch(
+                    () => {},
+                  );
+                }
+                if (chosenQuality && this.screenshare()) {
+                  this.#setActiveScreenShareQuality(chosenQuality.name);
+                }
+                this.onErr(e);
               }
               this.sound.playSound("streamStart");
             }

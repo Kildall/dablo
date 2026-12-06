@@ -5,6 +5,7 @@ import {
   connectedVoice,
   flush,
   latestRoom,
+  modals,
   settingsWith,
 } from "./testing/voiceHarness";
 
@@ -57,6 +58,7 @@ describe("Voice: starting a screen share", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     FakeRoom.instances = [];
+    modals.openModal.mockClear();
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response())),
@@ -118,5 +120,98 @@ describe("Voice: starting a screen share", () => {
     await flush();
 
     expect(participant.unpublishTrack).toHaveBeenCalledWith(audio.track);
+  });
+
+  test("audio the user turned off is unpublished before the quality is applied", async () => {
+    const voice = await connectedVoice(dontAsk(false));
+    const pub = fakeScreenSharePublication();
+    const audio = { track: { kind: "audio" } };
+    const participant = latestRoom().localParticipant;
+    participant.setScreenShareEnabled.mockResolvedValueOnce(pub);
+    participant.getTrackPublication.mockReturnValue(audio);
+
+    await voice.toggleScreenshare();
+    await flush();
+
+    const apply = pub.videoTrack.applyScreenShareConstraints;
+    expect(participant.unpublishTrack).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(participant.unpublishTrack.mock.invocationCallOrder[0]).toBeLessThan(
+      apply.mock.invocationCallOrder[0],
+    );
+  });
+
+  test("a refused quality still unpublishes the audio and shows the error", async () => {
+    const voice = await connectedVoice(dontAsk(false));
+    const pub = fakeScreenSharePublication();
+    const refused = new Error("OverconstrainedError");
+    pub.videoTrack.applyScreenShareConstraints.mockRejectedValue(refused);
+    const audio = { track: { kind: "audio" } };
+    const participant = latestRoom().localParticipant;
+    participant.setScreenShareEnabled.mockImplementationOnce(async () => {
+      participant.isScreenShareEnabled = true;
+      return pub;
+    });
+    participant.getTrackPublication.mockReturnValue(audio);
+
+    await voice.toggleScreenshare();
+    await flush();
+
+    expect(participant.unpublishTrack).toHaveBeenCalledWith(audio.track);
+    expect(modals.openModal).toHaveBeenCalledWith({
+      type: "error2",
+      error: refused,
+    });
+    expect(voice.screenshare()).toBe(true);
+    expect(voice.activeScreenShareQuality()).toBe("qhd");
+  });
+
+  test("a quality refused in the settings dialog falls back to the one the share started with", async () => {
+    const settings = settingsWith({
+      screenShareQualityAsk: true,
+      screenShareQuality: "low",
+      screenShareFrameRate: 30,
+      screenShareAudio: true,
+    });
+    const voice = await connectedVoice(settings);
+    const pub = fakeScreenSharePublication();
+    const apply = pub.videoTrack.applyScreenShareConstraints;
+    const refused = new Error("OverconstrainedError");
+    apply.mockRejectedValueOnce(refused);
+    const audio = {
+      track: { kind: "audio" },
+      pauseUpstream: vi.fn(),
+      resumeUpstream: vi.fn(),
+    };
+    const participant = latestRoom().localParticipant;
+    participant.setScreenShareEnabled.mockImplementationOnce(async () => {
+      participant.isScreenShareEnabled = true;
+      return pub;
+    });
+    participant.getTrackPublication.mockReturnValue(audio);
+
+    await voice.toggleScreenshare();
+    await flush();
+    const dialog = modals.openModal.mock.calls[0][0];
+    expect(dialog.type).toBe("screen_share_settings");
+    expect(apply).not.toHaveBeenCalled();
+
+    // the user picks 4K without audio
+    await dialog.callback("uhd", false);
+    await flush();
+
+    expect(participant.unpublishTrack).toHaveBeenCalledWith(audio.track);
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(apply.mock.calls[0][0]).toMatchObject({
+      resolution: { width: 3840, height: 2160 },
+    });
+    expect(apply.mock.calls[1][0]).toMatchObject({
+      resolution: { width: 1280, height: 720 },
+    });
+    expect(voice.activeScreenShareQuality()).toBe("low");
+    expect(modals.openModal).toHaveBeenLastCalledWith({
+      type: "error2",
+      error: refused,
+    });
   });
 });

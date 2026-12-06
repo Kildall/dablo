@@ -48,6 +48,11 @@ export const resetDevice = () => {
 export const sound = { playSound: vi.fn() };
 
 /**
+ * Modal stub handed to every voice state; clear its calls between tests
+ */
+export const modals = { openModal: vi.fn() };
+
+/**
  * Voice state with the given settings and stubbed modals, sounds and device
  */
 export const createVoice = (settings = settingsWith()) =>
@@ -55,7 +60,7 @@ export const createVoice = (settings = settingsWith()) =>
     () =>
       new Voice(
         settings as never,
-        { openModal: vi.fn() } as never,
+        modals as never,
         sound as never,
         device as never,
       ),
