@@ -6,6 +6,7 @@ import { styled } from "styled-system/jsx";
 
 import { useInstance } from "@revolt/instance";
 import { useVoice } from "@revolt/rtc";
+import { isScreenShareSupported } from "@revolt/rtc/support";
 import { useState } from "@revolt/state";
 import { Button, IconButton, useSnackbar } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
@@ -150,13 +151,15 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
           tooltip: {
             placement: "top",
             content: limits().video
-              ? voice.screenshare()
-                ? t`Stop sharing`
-                : t`Share screen`
+              ? isScreenShareSupported()
+                ? voice.screenshare()
+                  ? t`Stop sharing`
+                  : t`Share screen`
+                : t`Your browser doesn't support screen sharing`
               : t`Coming soon! 👀`,
           },
         }}
-        isDisabled={!limits().video}
+        isDisabled={!limits().video || !isScreenShareSupported()}
       >
         <Show
           when={!limits().video || voice.screenshare()}
