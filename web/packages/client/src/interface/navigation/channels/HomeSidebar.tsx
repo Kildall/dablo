@@ -74,26 +74,9 @@ export const HomeSidebar = (props: Props) => {
           </Header>
 
           <MenuButton
-            href="/app"
-            size="normal"
-            icon={<Symbol>home</Symbol>}
-            attention={
-              Instance.relPath(location.pathname) === "/app"
-                ? "selected"
-                : "normal"
-            }
-          >
-            <ButtonTitle>
-              <Trans>Home</Trans>
-            </ButtonTitle>
-          </MenuButton>
-
-          <div style={{ height: "5px" }} />
-
-          <MenuButton
             href="/friends"
             size="normal"
-            icon={<Symbol>group</Symbol>}
+            icon={<Symbol>home</Symbol>}
             attention={
               Instance.relPath(location.pathname) === "/friends"
                 ? "selected"
@@ -101,7 +84,7 @@ export const HomeSidebar = (props: Props) => {
             }
           >
             <ButtonTitle>
-              <Trans>Friends</Trans>
+              <Trans>Home</Trans>
               <div style={{ flex: "1 1 auto" }} />
               <Show when={pendingRequests()}>
                 <PendingBadge>{pendingRequests()} requests</PendingBadge>

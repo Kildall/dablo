@@ -14,6 +14,9 @@ packages/client/components/ui/components/design/Snackbar.tsx
 packages/client/components/ui/components/design/snackbarActions.test.ts
 packages/client/components/ui/components/design/snackbarActions.ts
 packages/client/src/Interface.tsx
+packages/client/src/index.tsx
+packages/client/src/interface/navigation/channels/HomeSidebar.tsx
+packages/client/src/interface/navigation/servers/ServerList.tsx
 packages/client/src/lib/Client.ts
 packages/client/src/lib/collections/UserCollection.ts
 packages/client/src/lib/dablo/request.test.ts
