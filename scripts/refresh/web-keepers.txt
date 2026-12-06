@@ -8,6 +8,9 @@ packages/client/components/app/interface/settings/admin/inviteStatus.ts
 packages/client/components/app/interface/settings/user/Advanced.tsx
 packages/client/components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 packages/client/components/app/interface/settings/user/appearance/CompactModeOption.tsx
+packages/client/components/app/interface/settings/user/subscriptions/EditSubscription.tsx
+packages/client/components/app/interface/settings/user/subscriptions/EditSubscriptionJoinFlow.tsx
+packages/client/components/app/interface/settings/user/subscriptions/index.ts
 packages/client/components/app/menus/ChannelContextMenu.tsx
 packages/client/components/app/menus/InviteToServerSubMenu.tsx
 packages/client/components/app/menus/MessageContextMenu.tsx
@@ -39,6 +42,7 @@ packages/client/components/state/stores/Settings.ts
 packages/client/components/ui/components/design/Snackbar.tsx
 packages/client/components/ui/components/design/snackbarActions.test.ts
 packages/client/components/ui/components/design/snackbarActions.ts
+packages/client/package.json
 packages/client/src/Interface.tsx
 packages/client/src/index.tsx
 packages/client/src/interface/Friends.tsx
@@ -53,3 +57,4 @@ packages/client/src/lib/dablo/request.ts
 packages/client/src/lib/dablo/types.ts
 packages/client/src/lib/events/userRelationship.test.ts
 packages/client/src/lib/events/v1.ts
+pnpm-lock.yaml
