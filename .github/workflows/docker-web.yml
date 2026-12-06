@@ -54,7 +54,6 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./web
-          target: prod
           push: true
           platforms: ${{ matrix.platform }}
           tags: ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-${{ matrix.suffix }}
