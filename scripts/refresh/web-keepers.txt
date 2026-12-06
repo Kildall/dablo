@@ -9,11 +9,16 @@ packages/client/components/app/menus/InviteToServerSubMenu.tsx
 packages/client/components/app/menus/UserContextMenu.tsx
 packages/client/components/app/menus/inviteToServer.test.ts
 packages/client/components/app/menus/inviteToServer.ts
+packages/client/components/auth/src/flows/FlowCreate.tsx
+packages/client/components/auth/src/flows/Form.tsx
+packages/client/components/auth/src/flows/signupAutoLogin.test.ts
+packages/client/components/auth/src/flows/signupAutoLogin.ts
 packages/client/components/client/FriendNotificationsWorker.tsx
 packages/client/components/client/friendNotifications.test.ts
 packages/client/components/client/friendNotifications.ts
 packages/client/components/client/nativeBridge.test.ts
 packages/client/components/client/nativeBridge.ts
+packages/client/components/i18n/errors.tsx
 packages/client/components/modal/modals.tsx
 packages/client/components/modal/modals/AddFriend.tsx
 packages/client/components/modal/modals/CreateRegistrationInvite.tsx
