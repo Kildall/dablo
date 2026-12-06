@@ -58,13 +58,23 @@ if (embed) {
 </script></body></html>`;
 }
 
-export async function startStub(opts: { app?: string; revolt?: string } = {}): Promise<Stub> {
+/**
+ * `port` listens on a given port (a server that comes back); `apiRoot` makes
+ * the stub an API host: its configuration is at `/`, and `/api/` is a 404.
+ */
+export async function startStub(
+  opts: { app?: string; revolt?: string; port?: number; apiRoot?: boolean } = {},
+): Promise<Stub> {
   const requests: string[] = [];
   let port = 0;
   const server: Server = createServer((req, res) => {
     requests.push(`${req.method} ${req.url}`);
     const path = (req.url ?? "/").split("?")[0];
-    if (req.method === "GET" && (path === "/api/" || path === "/api")) {
+    const isApi = path === "/api/" || path === "/api";
+    if (opts.apiRoot && isApi) {
+      res.writeHead(404, { "content-type": "application/json" });
+      res.end(JSON.stringify({ type: "NotFound" }));
+    } else if (req.method === "GET" && (opts.apiRoot ? path === "/" : isApi)) {
       res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" });
       res.end(
         JSON.stringify({
@@ -84,7 +94,7 @@ export async function startStub(opts: { app?: string; revolt?: string } = {}): P
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
+    server.listen(opts.port ?? 0, "127.0.0.1", resolve);
   });
   port = (server.address() as AddressInfo).port;
   return {

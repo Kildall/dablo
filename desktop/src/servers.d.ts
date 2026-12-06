@@ -43,5 +43,5 @@ declare interface Window {
 }
 
 declare type WindowView =
-  | { kind: "selector"; error?: string }
+  | { kind: "selector"; error?: string; connecting?: string }
   | { kind: "chat"; url: string; partition?: string };

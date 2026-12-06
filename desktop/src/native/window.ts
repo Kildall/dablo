@@ -164,10 +164,12 @@ export function createMainWindow(
   // load the entrypoint
   const win = mainWindow;
   if (view.kind === "selector") {
+    // what the page says on top: a failed auto-connect, or one under way
+    const query: Record<string, string> = {};
+    if (view.error) query.error = view.error;
+    if (view.connecting) query.connecting = view.connecting;
     win
-      .loadFile(selectorFile, {
-        query: view.error ? { error: view.error } : {},
-      })
+      .loadFile(selectorFile, { query })
       .catch((err) => console.error("Could not load the selector", err));
   } else {
     win
@@ -504,7 +506,9 @@ ipcMain.on("flashFrame", (event, flash) => {
  */
 export function quitApp() {
   shouldQuit = true;
-  mainWindow.close();
+  // the tray can ask before the first window exists (auto-connect probe)
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+  else app.quit();
 }
 
 // Ensure global app quit works properly
