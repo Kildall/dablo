@@ -29,7 +29,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+TEST_INVITE_ONLY="${TEST_INVITE_ONLY:-false}"
 SECRET_VARS=(TEST_LIVEKIT_KEY TEST_LIVEKIT_SECRET TEST_FILES_ENCRYPTION_KEY TEST_MINIO_PASSWORD TEST_RABBIT_PASSWORD)
+
+case "$TEST_INVITE_ONLY" in true|false) ;; *) echo "TEST_INVITE_ONLY must be true or false" >&2; exit 2 ;; esac
+export TEST_INVITE_ONLY
 
 # render DIR: needs the five TEST_* secrets in the environment.
 render() {
@@ -42,7 +46,7 @@ render() {
   DABLO_SERVER_TAG="${SERVER_TAG:-$TAG}" DABLO_WEB_TAG="${WEB_TAG:-$TAG}" DABLO_LIVEKIT_TAG="${LIVEKIT_TAG:-$TAG}" \
     envsubst '${DABLO_SERVER_TAG} ${DABLO_WEB_TAG} ${DABLO_LIVEKIT_TAG}' <"$HERE/compose.yaml" >"$out/compose.yaml"
   cp "$HERE/Caddyfile" "$HERE/Dockerfile.caddy" "$out/"
-  envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/Revolt.toml.tmpl" >"$out/Revolt.toml"
+  envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}" TEST_INVITE_ONLY)" <"$HERE/Revolt.toml.tmpl" >"$out/Revolt.toml"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/livekit.yml.tmpl" >"$out/livekit.yml"
   # Containers run as non-root (uid 65532), so these must be world-readable.
   chmod 644 "$out/Revolt.toml" "$out/livekit.yml"
@@ -105,4 +109,4 @@ render "$tmp"
 ssh "$PI" "mkdir -p $COMPOSE_DIR $DATA_DIR/config $DATA_DIR/mongo $DATA_DIR/minio $DATA_DIR/caddy-data $DATA_DIR/caddy-config"
 rsync -a "$tmp/compose.yaml" "$tmp/Caddyfile" "$tmp/Dockerfile.caddy" "$PI:$COMPOSE_DIR/"
 rsync -a --chmod=F644 "$tmp/Revolt.toml" "$tmp/livekit.yml" "$PI:$DATA_DIR/config/"
-ssh "$PI" "cd $COMPOSE_DIR && docker compose pull --ignore-buildable && docker compose up -d --build"
+ssh "$PI" "cd $COMPOSE_DIR && docker compose pull --ignore-buildable && docker compose up -d --build && docker compose restart api events autumn january crond voice-ingress"

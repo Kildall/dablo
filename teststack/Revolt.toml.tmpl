@@ -23,8 +23,6 @@ events = "wss://dablo-test.kildall.ar/ws"
 autumn = "https://dablo-test.kildall.ar/autumn"
 january = "https://dablo-test.kildall.ar/january"
 assets = ""
-voso_legacy = ""
-voso_legacy_ws = ""
 
 [hosts.livekit]
 worldwide = "wss://dablo-test.kildall.ar/livekit"
@@ -45,7 +43,7 @@ events = "internal.event"
 [api.registration]
 # Whether an invite should be required for registration
 # See https://github.com/stoatchat/self-hosted#making-your-instance-invite-only
-invite_only = false
+invite_only = ${TEST_INVITE_ONLY}
 
 [api.smtp]
 # Email server configuration for verification

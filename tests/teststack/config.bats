@@ -69,3 +69,17 @@ assert not any(c.get("sentry",{}).values())' "$R/Revolt.toml"
   run yq '.keys | keys | .[0] | tag' "$R/livekit.yml"
   [ "$output" = "!!str" ]
 }
+@test "invite_only defaults to false" {
+  run "$PY" -c 'import sys,tomllib; assert tomllib.load(open(sys.argv[1],"rb"))["api"]["registration"]["invite_only"] is False' "$R/Revolt.toml"
+  [ "$status" -eq 0 ]
+}
+@test "TEST_INVITE_ONLY=true renders invite_only = true" {
+  TEST_INVITE_ONLY=true "$REPO/teststack/deploy.sh" --render-only "$R/t"
+  run "$PY" -c 'import sys,tomllib; assert tomllib.load(open(sys.argv[1],"rb"))["api"]["registration"]["invite_only"] is True' "$R/t/Revolt.toml"
+  [ "$status" -eq 0 ]
+}
+@test "TEST_INVITE_ONLY rejects anything but true or false" {
+  TEST_INVITE_ONLY=yes run "$REPO/teststack/deploy.sh" --render-only "$R/y"
+  [ "$status" -eq 2 ]
+}
+@test "no voso_legacy keys" { run grep -c voso "$R/Revolt.toml"; [ "$output" = "0" ]; }

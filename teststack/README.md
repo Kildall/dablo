@@ -11,6 +11,7 @@ empty, VAPID keys blanked, no TURN/STUN, no host-published ports.
 - `./deploy.sh [--tag TAG]` renders and deploys (default tag `refresh`). On first run it
   generates secrets into `/opt/compose/dablo-test/.env` (0600) and reads
   `files.encryption_key` and `CLOUDFLARE_API_TOKEN` from the live stack on the VM.
+- `TEST_INVITE_ONLY=true ./deploy.sh` turns on registration invites (default `false`).
 - `./deploy.sh --render-only DIR` renders locally from `TEST_*` environment variables
   (used by `tests/teststack/config.bats`).
 - `./destroy.sh` removes containers, network, `/opt/stacks/dablo-test` and
