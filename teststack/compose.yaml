@@ -28,11 +28,12 @@ services:
       dablotest_net: {}
 
   redis:
-    image: eqalpha/keydb
+    # Not eqalpha/keydb: its jemalloc aborts on the Pi 5's 16K-page kernel.
+    image: redis:7-alpine
     container_name: dablotest_redis
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "keydb-cli", "ping"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -198,11 +199,8 @@ services:
   caddy:
     # Same xcaddy + caddy-dns/cloudflare build as the live stack.
     build:
-      dockerfile_inline: |
-        FROM caddy:2-builder AS builder
-        RUN xcaddy build --with github.com/caddy-dns/cloudflare
-        FROM caddy:2
-        COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+      context: /opt/compose/dablo-test
+      dockerfile: Dockerfile.caddy
     image: dablotest-caddy:local
     container_name: dablotest_caddy
     restart: unless-stopped

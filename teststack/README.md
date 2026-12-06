@@ -18,4 +18,40 @@ empty, VAPID keys blanked, no TURN/STUN, no host-published ports.
 
 Data in `/opt/stacks/dablo-test/{mongo,minio}` is where a copy of the live database and
 uploads goes. Switch the Caddy site block to `tls internal` if reusing the Cloudflare
-token is unwanted. The Pi must be logged in to ghcr.io to pull the images.
+token is unwanted. The images are public on ghcr.io; the Pi pulls them anonymously.
+
+- `./load-dump.sh <backup-dir>` stops `api events crond voice-ingress autumn january`, drops
+  db `revolt`, restores `<backup-dir>/mongo.archive.gz` and starts them again; the API runs
+  upstream's migrations on boot.
+
+## Results (2026-12-06, v0.16.5, tag `refresh`)
+
+Backup `/Volumes/Tarismo/backups/dablo-refresh/20261206T011812Z` (revision 50) loaded into
+the copy. Migrations 50 to 54 ran with no error; log ends
+`Migration complete. Currently at revision 55.`; `db.migrations.findOne().revision` is `55`.
+Revision 52 is skipped by upstream ("Discover endpoints").
+
+| collection | dumped | after |
+|---|---|---|
+| accounts | 20 | 20 |
+| users | 13 | 13 |
+| messages | 125 | 125 |
+| servers | 2 | 2 |
+| channels | 17 | 17 |
+| server_members | 6 | 6 |
+| registration_invites | 2 | 2 |
+| invites -> account_invites (migration 50) | 6 | 6 |
+| audit_logs (new, migration 51) | - | 0 |
+
+All other collections match their dumped counts. Replica set `rs0` is still primary after
+the restore.
+
+Fixes found by the first real deploy: Caddy image is built from `Dockerfile.caddy` (the Pi's
+builder does not support `dockerfile_inline`, and the go cache must be cleaned in the same
+layer); Redis is `redis:7-alpine` (KeyDB's jemalloc aborts on the Pi 5's 16K pages); Caddy
+strips the `/api`, `/ws`, `/autumn`, `/january` prefixes like the live Caddyfile does.
+
+TLS: Caddy obtained a real Let's Encrypt certificate for `dablo-test.kildall.ar` by Cloudflare
+DNS challenge on first start (no `tls internal` needed). Entry point from the Mac:
+`/api/` returns `revolt` 0.16.5, `invite_only` false, `ws` `wss://dablo-test.kildall.ar/ws`;
+`/` returns 200; a WebSocket upgrade on `/ws` returns 101.

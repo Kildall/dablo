@@ -32,7 +32,7 @@ render() {
   done
   mkdir -p "$out"
   DABLO_TAG="$TAG" envsubst '${DABLO_TAG}' <"$HERE/compose.yaml" >"$out/compose.yaml"
-  cp "$HERE/Caddyfile" "$out/Caddyfile"
+  cp "$HERE/Caddyfile" "$HERE/Dockerfile.caddy" "$out/"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/Revolt.toml.tmpl" >"$out/Revolt.toml"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/livekit.yml.tmpl" >"$out/livekit.yml"
   # Containers run as non-root (uid 65532), so these must be world-readable.
@@ -94,6 +94,6 @@ trap 'rm -rf "$tmp"' EXIT
 render "$tmp"
 
 ssh "$PI" "mkdir -p $COMPOSE_DIR $DATA_DIR/config $DATA_DIR/mongo $DATA_DIR/minio $DATA_DIR/caddy-data $DATA_DIR/caddy-config"
-rsync -a "$tmp/compose.yaml" "$tmp/Caddyfile" "$PI:$COMPOSE_DIR/"
+rsync -a "$tmp/compose.yaml" "$tmp/Caddyfile" "$tmp/Dockerfile.caddy" "$PI:$COMPOSE_DIR/"
 rsync -a --chmod=F644 "$tmp/Revolt.toml" "$tmp/livekit.yml" "$PI:$DATA_DIR/config/"
 ssh "$PI" "cd $COMPOSE_DIR && docker compose pull --ignore-buildable && docker compose up -d --build"

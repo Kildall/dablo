@@ -1,0 +1,8 @@
+# Same xcaddy + caddy-dns/cloudflare build as the live stack.
+FROM caddy:2-builder AS builder
+# Clean the go caches in the same layer: committing them breaks the Pi's legacy
+# builder (containerd export fails on vanished go-build files).
+RUN xcaddy build --with github.com/caddy-dns/cloudflare \
+ && go clean -cache -modcache; rm -rf /root/.cache /tmp/buildenv_* /go/pkg
+FROM caddy:2
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy
