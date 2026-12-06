@@ -230,6 +230,11 @@ export type Modals =
       contextMessage?: Message;
     }
   | {
+      type: "revoke_registration_invite";
+      client: Client;
+      code: string;
+    }
+  | {
       type: "server_identity";
       member: ServerMember;
     }

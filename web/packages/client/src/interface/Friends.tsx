@@ -4,6 +4,7 @@ import {
   Match,
   Show,
   Switch,
+  children,
   createMemo,
   createSignal,
   splitProps,
@@ -236,6 +237,9 @@ function People(props: {
 }) {
   const [local] = splitProps(props, ["emptyState"]);
 
+  // resolve the JSX prop once: every read of it would build the element again
+  const emptyState = children(() => local.emptyState);
+
   return (
     <List>
       <ListSubheader>
@@ -244,14 +248,14 @@ function People(props: {
 
       <Show when={props.users.length === 0}>
         <Show
-          when={local.emptyState}
+          when={emptyState()}
           fallback={
             <ListItem disabled>
               <Trans>Nobody here right now!</Trans>
             </ListItem>
           }
         >
-          {local.emptyState}
+          {emptyState()}
         </Show>
       </Show>
 

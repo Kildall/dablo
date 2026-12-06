@@ -14,6 +14,7 @@ import {
   type InvitePayloadField,
   buildInvitePayload,
 } from "./registrationInvitePayload";
+import { createSubmitGuard } from "./submitGuard";
 
 /**
  * Modal to create a new registration invite (instance admins only)
@@ -57,33 +58,39 @@ export function CreateRegistrationInviteModal(
     );
   }
 
-  async function onSubmit() {
-    const result = buildInvitePayload(
-      {
-        code: group.controls.code.value,
-        maxUses: group.controls.maxUses.value,
-        expiresAt: group.controls.expiresAt.value,
-      },
-      new Date(),
-    );
+  // one request at a time: a double click must not create two invites
+  const [busy, setBusy] = createSignal(false);
+  const guard = createSubmitGuard(setBusy);
 
-    if (!result.ok) {
-      setInvalid(result.field);
-      return;
-    }
+  function onSubmit() {
+    return guard(async () => {
+      const result = buildInvitePayload(
+        {
+          code: group.controls.code.value,
+          maxUses: group.controls.maxUses.value,
+          expiresAt: group.controls.expiresAt.value,
+        },
+        new Date(),
+      );
 
-    try {
-      await props.client.createRegistrationInvite(result.data);
+      if (!result.ok) {
+        setInvalid(result.field);
+        return;
+      }
 
-      // refresh the list on the admin page
-      await queryClient.invalidateQueries({
-        queryKey: ["admin", "registration-invites"],
-      });
+      try {
+        await props.client.createRegistrationInvite(result.data);
 
-      props.onClose();
-    } catch (error) {
-      showError(error);
-    }
+        // refresh the list on the admin page
+        await queryClient.invalidateQueries({
+          queryKey: ["admin", "registration-invites"],
+        });
+
+        props.onClose();
+      } catch (error) {
+        showError(error);
+      }
+    });
   }
 
   const submit = Form2.useSubmitHandler(group, onSubmit);
@@ -102,10 +109,10 @@ export function CreateRegistrationInviteModal(
             onSubmit();
             return false;
           },
-          isDisabled: !Form2.canSubmit(group),
+          isDisabled: busy() || !Form2.canSubmit(group),
         },
       ]}
-      isDisabled={group.isPending}
+      isDisabled={group.isPending || busy()}
     >
       <form onSubmit={submit}>
         <Column>

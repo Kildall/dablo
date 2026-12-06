@@ -59,6 +59,7 @@ import { RemoveTimeoutModal } from "./modals/RemoveTimeout";
 import { RenameSessionModal } from "./modals/RenameSession";
 import { ReportContentModal } from "./modals/ReportContent";
 import { ResetBotTokenModal } from "./modals/ResetBotToken";
+import { RevokeRegistrationInviteModal } from "./modals/RevokeRegistrationInvite";
 import { ScreenSharePickerModal } from "./modals/ScreenSharePicker";
 import { ScreenShareSettingsModal } from "./modals/ScreenShareSettings";
 import { ServerIdentityModal } from "./modals/ServerIdentity";
@@ -179,6 +180,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <RenameSessionModal {...modalProps} />;
     case "report_content":
       return <ReportContentModal {...modalProps} />;
+    case "revoke_registration_invite":
+      return <RevokeRegistrationInviteModal {...modalProps} />;
     case "server_identity":
       return <ServerIdentityModal {...modalProps} />;
     case "server_info":

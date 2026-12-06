@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { RegistrationInvite } from "@stoat/lib/dablo/types";
 
-import { inviteStatus } from "./inviteStatus";
+import { canRevokeInvite, inviteStatus } from "./inviteStatus";
 
 const now = new Date("2026-12-06T12:00:00Z");
 
@@ -65,4 +65,28 @@ describe("inviteStatus", () => {
 
   test("no limits is active", () =>
     expect(inviteStatus(base, now)).toBe("active"));
+});
+
+describe("canRevokeInvite", () => {
+  test("an active invite can be revoked", () =>
+    expect(canRevokeInvite("active")).toBe(true));
+
+  test.each(["revoked", "expired", "used_up"] as const)(
+    "a %s invite offers no Revoke",
+    (status) => expect(canRevokeInvite(status)).toBe(false),
+  );
+
+  test("follows the computed status of an invite", () => {
+    expect(canRevokeInvite(inviteStatus(base, now))).toBe(true);
+    expect(
+      canRevokeInvite(
+        inviteStatus({ ...base, max_uses: 1, times_used: 1 }, now),
+      ),
+    ).toBe(false);
+    expect(
+      canRevokeInvite(
+        inviteStatus({ ...base, expires_at: "2026-12-01T00:00:00Z" }, now),
+      ),
+    ).toBe(false);
+  });
 });

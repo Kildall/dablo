@@ -25,3 +25,11 @@ export function inviteStatus(
 
   return "active";
 }
+
+/**
+ * Whether revoking still changes anything: only an active invite can be used,
+ * so a revoked, expired or used-up one offers no Revoke.
+ */
+export function canRevokeInvite(status: InviteStatus): boolean {
+  return status === "active";
+}

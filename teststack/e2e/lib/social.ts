@@ -194,16 +194,16 @@ export type Client = { page: Page; creds: Credentials; id: string; tag: string }
 
 /**
  * A new browser context, optionally posing as the desktop shell
- * (lib/fakeNative.ts), with a freshly registered user (`registerFresh`).
+ * (lib/fakeNative.ts; `notifications` also stubs a granted Notification), with a freshly registered user (`registerFresh`).
  */
 export async function newUser(
   browser: Browser,
   baseURL: string | undefined,
   name: string,
-  opts: { native?: boolean } = {},
+  opts: { native?: boolean; notifications?: boolean } = {},
 ): Promise<Client> {
   const page = await newClientPage(browser, baseURL);
-  if (opts.native) await installFakeNative(page.context());
+  if (opts.native) await installFakeNative(page.context(), { notifications: opts.notifications });
   const creds = await registerFresh(page, name);
   const me = await whoAmI(page);
   return { page, creds, id: me.id, tag: me.discriminator };

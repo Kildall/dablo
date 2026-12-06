@@ -1,6 +1,17 @@
 import { expect, test } from "../lib/session";
 import type { NativeCall } from "../lib/fakeNative";
-import { apiAs, closeAll, railTab, makeFriends, newUser, relationshipTo, shot, snackbar, whoAmI } from "../lib/social";
+import {
+  apiAs,
+  closeAll,
+  railTab,
+  makeFriends,
+  newUser,
+  relationshipTo,
+  shot,
+  snackbar,
+  waitForSettingPersisted,
+  whoAmI,
+} from "../lib/social";
 
 // Tasks 4 (two-button snackbar), 5 (friend request notifications), 8 (empty state, Message quick action).
 
@@ -70,9 +81,17 @@ test("badge counts the request and drops after accepting; frame flashes and stop
   baseURL,
 }) => {
   const a = await newUser(browser, baseURL, "badge-a");
-  const b = await newUser(browser, baseURL, "badge-b", { native: true });
+  const b = await newUser(browser, baseURL, "badge-b", { native: true, notifications: true });
   const calls = () => b.page.evaluate(() => (window as unknown as { __nativeCalls: NativeCall[] }).__nativeCalls);
   try {
+    // The flash follows the desktop-notifications setting, like the OS notification
+    // (shouldAlertDesktop). The client turns it on at the first click after load
+    // (NotificationsWorker.tsx tryRequest); the fake Notification grants permission.
+    await expect(async () => {
+      await railTab(b.page, "online").click();
+      await waitForSettingPersisted(b.page, b.id, "notifications:desktop", "allowed");
+    }).toPass({ timeout: 45_000 });
+
     await (await apiAs(a.page)).post("/users/friend", { username: `${b.creds.username}#${b.tag}` });
 
     await expect
@@ -82,6 +101,10 @@ test("badge counts the request and drops after accepting; frame flashes and stop
       .toBe(true);
     await expect
       .poll(async () => (await calls()).some((c) => c.fn === "flashFrame" && c.args[0] === true))
+      .toBe(true);
+    // ... and the OS notification went out under the same gate.
+    await expect
+      .poll(async () => (await calls()).some((c) => c.fn === "Notification" && c.args[0] === "Friend request"))
       .toBe(true);
 
     await snackbar(b.page).getByRole("button", { name: "Accept", exact: true }).click();

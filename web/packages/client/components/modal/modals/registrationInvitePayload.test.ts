@@ -1,6 +1,11 @@
-import { describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test, vi } from "vitest";
 
 import { buildInvitePayload } from "./registrationInvitePayload";
+
+// CI runs in UTC, where local time and UTC are the same thing: pin a zone
+// that is not (UTC-3, no DST) before any Date is built
+vi.stubEnv("TZ", "America/Argentina/Buenos_Aires");
+afterAll(() => vi.unstubAllEnvs());
 
 const now = new Date("2026-12-06T12:00:00Z");
 
@@ -42,18 +47,34 @@ describe("buildInvitePayload", () => {
     ).toEqual({ ok: false, field: "maxUses" }),
   );
 
-  test("local expiry becomes UTC ISO", () => {
-    const r = buildInvitePayload(
-      { code: "", maxUses: "3", expiresAt: "2026-12-07T09:30" },
-      now,
-    );
-    expect(r).toEqual({
+  test("the test zone is in effect", () =>
+    expect(new Date(2026, 0, 1).getTimezoneOffset()).toBe(180));
+
+  test("local expiry becomes UTC ISO", () =>
+    expect(
+      buildInvitePayload(
+        { code: "", maxUses: "3", expiresAt: "2026-12-07T09:30" },
+        now,
+      ),
+    ).toEqual({
       ok: true,
-      data: {
-        max_uses: 3,
-        expires_at: new Date("2026-12-07T09:30").toISOString(),
-      },
-    });
+      data: { max_uses: 3, expires_at: "2026-12-07T12:30:00.000Z" },
+    }));
+
+  test("expiry is compared in local time", () => {
+    // 09:30 local is 12:30Z, after now (12:00Z); 08:30 local is 11:30Z, before
+    expect(
+      buildInvitePayload(
+        { code: "", maxUses: "", expiresAt: "2026-12-06T09:30" },
+        now,
+      ),
+    ).toEqual({ ok: true, data: { expires_at: "2026-12-06T12:30:00.000Z" } });
+    expect(
+      buildInvitePayload(
+        { code: "", maxUses: "", expiresAt: "2026-12-06T08:30" },
+        now,
+      ),
+    ).toEqual({ ok: false, field: "expiresAt" });
   });
 
   test("past expiry rejected", () =>
