@@ -17,3 +17,19 @@ would mean guessing at file contents that plan 1 replaces.
 | 6 | **Cutover and release** | Live stack on the new version with data intact, rollback rehearsed, desktop released, test stack and its data deleted, `CLAUDE.md` and homelab docs updated; updates root compose/config/push script/README/CLAUDE.md; converts live Mongo to a single-node replica set. Needs the owner's go-ahead at the time and the owner's Windows machine once. | 2, 3, 4, 5 |
 
 Plans 2, 3 and the non-admin parts of 4 can proceed in parallel once plan 1 is done.
+
+## Carried forward from plan 1 (finished 2026-12-06)
+
+Open items the plan-1 reviews deferred, by the plan that owns them.
+
+- **Plan 2 (server):** `config/Revolt.toml` `invite_only` must be `true` (live is `true`, repo says `false`); make `teststack/Revolt.toml.tmpl`'s `invite_only` switchable for invite scenarios; in `docker/server.Dockerfile` restore `/usr/bin/uname` in the crond image, pin the cargo-chef version, fix the "mirrors upstream" comment.
+- **Plan 3 (voice):** add an audio-energy assertion to `teststack/e2e/lib/rtc.ts` (packet counts prove transport, not audibility); cover noise suppression as its own run (the harness blocks the RNNoise download by default); tighten the loose "Connected" selector and the context cleanup in `twoInCall`; `run.sh` should not copy back stale results when the install step fails.
+- **Plan 4 (web):** the home wordmark renders as "Revo" because there are no web brand assets; add dablo's.
+- **Plan 5 (desktop):** the `Desktop` workflow's release job only runs on `main` and creates a draft; add a branch build that uploads artifacts only if branch builds are wanted.
+- **Plan 6 (cutover):**
+  - Convert the live MongoDB from standalone to a single-node replica set and rehearse that as an in-place upgrade of a copy of the live data directory.
+  - Merging to `main` moves `:latest` on all ten images and builds a draft desktop release: merge only at cutover; add `main` to the push triggers of `checks.yml`; retire the `refresh` tag.
+  - Harden the backup before the cold backup: `gzip -t` and `tar -tzf` on both tarballs, fail `verify-backup.sh` when `counts.json` has no collections, record registry digests (not local image IDs) in `image-digests.txt`, `gzip -t` in `load-dump.sh`.
+  - Update root `docker-compose.yml`, `config/`, `push-images.sh`, `.env.example`, `README.md`; rewrite root `CLAUDE.md`.
+  - Teardown: `teststack/destroy.sh`, the `dablotest-caddy:local` image on the Pi, the AdGuard rewrite `dablo-test.kildall.ar` on both `10.0.10.10` and `10.0.10.11`, the local `pre-refresh` git tag and the VM-local `:pre-refresh` image tags once rollback is no longer needed.
+  - Reload the database copy before the final rehearsal (test accounts accumulate in it).
