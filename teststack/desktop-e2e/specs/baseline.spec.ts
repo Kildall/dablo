@@ -53,7 +53,8 @@ test("links to other sites open outside the app, not in it", async () => {
     await expect.poll(() => openedExternal(app)).toEqual(["https://example.invalid/"]);
 
     // a plain link is not followed inside the app
-    await page.click("#away");
+    // noWaitAfter: the app cancels the navigation, and Playwright would wait for it
+    await page.click("#away", { noWaitAfter: true });
     await page.waitForTimeout(1000);
     expect(app.windows().length).toBe(1);
     expect(page.url().startsWith(stub.origin)).toBe(true);
