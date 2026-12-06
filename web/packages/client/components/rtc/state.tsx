@@ -17,6 +17,7 @@ import {
 
 import { Channel } from "@stoat/lib";
 import {
+  type DisconnectReason,
   LocalTrackPublication,
   Room,
   ScreenSharePresets,
@@ -248,7 +249,7 @@ export class Voice {
 
   async connect(channel: Channel, auth?: { url: string; token: string }) {
     this.disconnect();
-    await this.#open(channel, { auth, reconnect: false });
+    await this.#open(channel, { auth, reconnect: false, retryJoin: true });
   }
 
   /**
@@ -258,9 +259,19 @@ export class Voice {
    */
   async #open(
     channel: Channel,
-    opts: { auth?: { url: string; token: string }; reconnect: boolean },
+    opts: {
+      auth?: { url: string; token: string };
+      reconnect: boolean;
+      /**
+       * Whether a first join that fails before ever connecting is tried
+       * once more
+       */
+      retryJoin?: boolean;
+    },
   ): Promise<boolean> {
     let auth = opts.auth;
+    // why the room closed while it was still connecting, if it did
+    const joining: { closed?: { reason?: DisconnectReason } } = {};
 
     this.device.setWakeLocked();
 
@@ -320,6 +331,7 @@ export class Voice {
 
     room.addListener("disconnected", (reason) => {
       if (this.room() !== room) return;
+      if (this.state() === "CONNECTING") joining.closed = { reason };
       const inCall =
         this.state() === "CONNECTED" || this.state() === "RECONNECTING";
       if (inCall && shouldReconnect(reason)) this.#retry();
@@ -419,6 +431,22 @@ export class Voice {
       await room.connect(auth.url, auth.token, {
         autoSubscribe: false,
       });
+    } catch (error) {
+      // A first join now and then closes before it ever connects and works
+      // when repeated: try once more, with a new room and a new token. Not
+      // when the user left or joined elsewhere meanwhile, nor when the
+      // server refused the join.
+      if (
+        opts.retryJoin &&
+        isCurrent() &&
+        joining.closed &&
+        shouldReconnect(joining.closed.reason)
+      ) {
+        room.removeAllListeners();
+        room.disconnect();
+        return this.#open(channel, { reconnect: false });
+      }
+      throw error;
     } finally {
       // disconnect() may have been called while connecting
       if (!isCurrent()) room.disconnect();
