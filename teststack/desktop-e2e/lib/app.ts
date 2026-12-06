@@ -1,26 +1,53 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 
+import type { Stub } from "./stub";
+
+/** User-data dirs launchApp created (never the ones a caller passed in). */
+const createdDirs = new Set<string>();
+const dirOf = new WeakMap<ElectronApplication, string>();
+
+function removeDir(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (err) {
+    console.log(`could not remove ${dir}: ${(err as Error).message}`);
+  }
+  createdDirs.delete(dir);
+}
+
+// Whatever a test kept (keepUserData) goes when the worker exits; every app
+// has exited by then because each test closes its apps in `finally`.
+process.on("exit", () => {
+  for (const dir of [...createdDirs]) removeDir(dir);
+});
+
 /**
  * Launch the packaged app (DESKTOP_APP) with a user-data dir of its own, so
- * the single-instance lock never collides between tests.
+ * the single-instance lock never collides between tests. Pass the returned
+ * `userDataDir` back in to relaunch with the same data.
  */
 export async function launchApp(
   opts: { userDataDir?: string; args?: string[] } = {},
 ): Promise<{ app: ElectronApplication; userDataDir: string }> {
   const executablePath = process.env.DESKTOP_APP;
   if (!executablePath) throw new Error("DESKTOP_APP must point at the packaged executable");
-  const userDataDir = opts.userDataDir ?? mkdtempSync(join(tmpdir(), "dablo-e2e-"));
+  let userDataDir = opts.userDataDir;
+  if (!userDataDir) {
+    userDataDir = mkdtempSync(join(tmpdir(), "dablo-e2e-"));
+    createdDirs.add(userDataDir);
+  }
   const extra = (process.env.DESKTOP_EXTRA_ARGS ?? "").split(/\s+/).filter(Boolean);
   const app = await electron.launch({
     executablePath,
     args: [`--user-data-dir=${userDataDir}`, ...extra, ...(opts.args ?? [])],
     timeout: 60_000,
   });
+  dirOf.set(app, userDataDir);
   return { app, userDataDir };
 }
 
@@ -40,23 +67,54 @@ export async function windowAt(app: ElectronApplication, match: RegExp, timeoutM
   }
 }
 
+function isContextLoss(err: unknown): boolean {
+  return /context was destroyed|Cannot find context|navigat/i.test(String((err as Error)?.message ?? err));
+}
+
 /**
- * The app loads its URL and then reloads once; evaluating in between fails
- * with "Execution context was destroyed". Wait until the stub has served the
- * page twice (load + reload) and the page has loaded again.
+ * page.evaluate that survives a navigation or reload happening meanwhile:
+ * retries while the error is a lost execution context, up to timeoutMs.
  */
-export async function waitForReload(
-  page: Page,
-  stub: { requests: string[] },
-  path = "/",
-  timeoutMs = 30_000,
-): Promise<void> {
+export async function evalStable<R>(page: Page, fn: () => R | Promise<R>, timeoutMs = 15_000): Promise<R> {
   const deadline = Date.now() + timeoutMs;
-  while (stub.requests.filter((r) => r === `GET ${path}`).length < 2) {
-    if (Date.now() > deadline) throw new Error(`stub never saw a second GET ${path}: ${JSON.stringify(stub.requests)}`);
+  for (;;) {
+    try {
+      return await page.evaluate(fn);
+    } catch (err) {
+      if (!isContextLoss(err) || Date.now() > deadline) throw err;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+}
+
+/**
+ * The app loads a chat URL and then reloads it once; evaluating in between
+ * fails with "Execution context was destroyed". Returns once a script runs in
+ * the reloaded document (its navigation type is "reload" and it has loaded);
+ * throws after timeoutMs with what the page and the stub showed.
+ */
+export async function waitForReload(page: Page, stub?: Pick<Stub, "requests">, timeoutMs = 30_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let last = "no answer";
+  for (;;) {
+    try {
+      const state = await page.evaluate(() => ({
+        type: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type,
+        ready: document.readyState,
+      }));
+      if (state.type === "reload" && state.ready === "complete") return;
+      last = JSON.stringify(state);
+    } catch (err) {
+      if (!isContextLoss(err)) throw err;
+      last = String((err as Error).message).split("\n")[0];
+    }
+    if (Date.now() > deadline) {
+      throw new Error(
+        `waitForReload: ${page.url()} did not reload within ${timeoutMs} ms (last: ${last}; stub saw ${JSON.stringify(stub?.requests ?? [])})`,
+      );
+    }
     await new Promise((r) => setTimeout(r, 100));
   }
-  await page.waitForLoadState("load");
 }
 
 /** Replace shell.openExternal in the main process with a recorder at globalThis.__opened. */
@@ -75,37 +133,86 @@ export async function openedExternal(app: ElectronApplication): Promise<string[]
   return app.evaluate(() => (globalThis as unknown as { __opened?: string[] }).__opened ?? []);
 }
 
-/**
- * Terminate the app. Playwright's close() asks it to quit, but in CI that path
- * never finished (the app's deferred will-quit / tray handling), so exit the
- * main process directly, and kill the process tree if even that hangs.
- */
-export async function closeApp(app: ElectronApplication): Promise<void> {
+/** Write every open window's DOM storage (localStorage) to disk now. */
+export async function flushStorage(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ BrowserWindow }) =>
+    Promise.all(BrowserWindow.getAllWindows().map((w) => w.webContents.session.flushStorageData())).then(() => {}),
+  );
+}
+
+const timeout = (ms: number) => new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms));
+
+function exitedPromise(app: ElectronApplication): Promise<void> {
   const proc = app.process();
-  const pid = proc.pid;
-  const exited = new Promise<void>((resolve) => {
+  return new Promise<void>((resolve) => {
     if (proc.exitCode !== null || proc.signalCode !== null) resolve();
     else proc.once("exit", () => resolve());
   });
-  const timeout = (ms: number) => new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms));
-  const treeKill = () => {
-    // Windows: helper processes outlive a killed main process and keep the
-    // test worker from exiting, so kill the tree while the main one is alive.
-    if (process.platform === "win32" && pid) {
-      spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
-    } else {
-      proc.kill("SIGKILL");
-    }
-  };
+}
+
+function afterExit(app: ElectronApplication, keepUserData: boolean): void {
+  const dir = dirOf.get(app);
+  if (dir && !keepUserData && createdDirs.has(dir)) removeDir(dir);
+}
+
+/**
+ * Hard exit, then (unless keepUserData) remove the user-data dir launchApp
+ * created for this app.
+ *
+ * Limitation: this is not a real quit. Playwright's close() (app.quit) never
+ * finished in CI, so the main process is ended with app.exit(0): before-quit,
+ * will-quit and the windows' close handlers do NOT run, and state written
+ * lazily (DOM storage) may not be on disk. Before relaunching with the same
+ * user-data dir use quitApp (and flushStorage).
+ *
+ * Windows: the helper processes outlive a dead main process and keep the
+ * worker from exiting, so the tree is killed while the main process is alive.
+ */
+export async function closeApp(app: ElectronApplication, opts: { keepUserData?: boolean } = {}): Promise<void> {
+  const proc = app.process();
+  const pid = proc.pid;
+  const exited = exitedPromise(app);
   const started = Date.now();
-  app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {});
-  const graceful = (await Promise.race([exited, timeout(10_000)])) !== "timeout";
-  if (!graceful) {
-    app.close().catch(() => {});
-    treeKill();
-    await Promise.race([exited, timeout(10_000)]);
-  } else if (process.platform === "win32") {
-    treeKill();
+  let path: string;
+  if (process.platform === "win32" && pid) {
+    spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
+    path = "taskkill /T";
+  } else {
+    app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {});
+    path = "exit(0)";
   }
-  console.log(`closeApp: ${graceful ? "exit(0)" : "killed"} after ${Date.now() - started} ms`);
+  if ((await Promise.race([exited, timeout(10_000)])) === "timeout") {
+    app.close().catch(() => {});
+    proc.kill("SIGKILL");
+    await Promise.race([exited, timeout(10_000)]);
+    path += " then SIGKILL";
+  }
+  console.log(`closeApp: ${path} after ${Date.now() - started} ms`);
+  afterExit(app, opts.keepUserData === true);
+}
+
+/**
+ * Real quit: app.quit() in the main process, so before-quit / will-quit and
+ * the session teardown run as for a user. Falls back to closeApp's hard exit
+ * after quitTimeoutMs. Logs which path ran.
+ */
+export async function quitApp(
+  app: ElectronApplication,
+  opts: { keepUserData?: boolean; quitTimeoutMs?: number } = {},
+): Promise<void> {
+  const exited = exitedPromise(app);
+  const started = Date.now();
+  app.evaluate(({ app: electronApp }) => electronApp.quit()).catch(() => {});
+  if ((await Promise.race([exited, timeout(opts.quitTimeoutMs ?? 10_000)])) !== "timeout") {
+    console.log(`quitApp: app.quit() exited after ${Date.now() - started} ms`);
+    afterExit(app, opts.keepUserData === true);
+    return;
+  }
+  console.log(`quitApp: app.quit() did not exit within ${Date.now() - started} ms; falling back to closeApp`);
+  await closeApp(app, opts);
+}
+
+/** The server selector window. */
+export function selectorWindow(app: ElectronApplication): Promise<Page> {
+  return windowAt(app, /selector\/index\.html/);
 }

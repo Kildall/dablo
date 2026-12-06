@@ -1,12 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { type ElectronApplication, expect, test } from "@playwright/test";
 
 import { closeApp, launchApp, openedExternal, stubOpenExternal, waitForReload, windowAt } from "../lib/app";
 import { startStub } from "../lib/stub";
 
 test("--force-server loads that server with the native bridge", async () => {
   const stub = await startStub();
-  const { app } = await launchApp({ args: [`--force-server=${stub.url}`] });
+  let app: ElectronApplication | undefined;
   try {
+    ({ app } = await launchApp({ args: [`--force-server=${stub.url}`] }));
     const page = await windowAt(app, new RegExp("^" + stub.origin));
     await waitForReload(page, stub);
     await expect(page).toHaveTitle(/stub chat/);
@@ -26,15 +27,16 @@ test("--force-server loads that server with the native bridge", async () => {
       process.env.DESKTOP_EXPECT_VERSION,
     );
   } finally {
-    await closeApp(app);
+    if (app) await closeApp(app);
     await stub.close();
   }
 });
 
 test("links to other sites open outside the app, not in it", async () => {
   const stub = await startStub();
-  const { app } = await launchApp({ args: [`--force-server=${stub.url}`] });
+  let app: ElectronApplication | undefined;
   try {
+    ({ app } = await launchApp({ args: [`--force-server=${stub.url}`] }));
     const page = await windowAt(app, new RegExp("^" + stub.origin));
     await waitForReload(page, stub);
     await stubOpenExternal(app);
@@ -60,7 +62,7 @@ test("links to other sites open outside the app, not in it", async () => {
     expect(page.url().startsWith(stub.origin)).toBe(true);
     expect(await openedExternal(app)).toEqual(["https://example.invalid/"]);
   } finally {
-    await closeApp(app);
+    if (app) await closeApp(app);
     await stub.close();
   }
 });
