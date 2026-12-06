@@ -13,7 +13,9 @@ import {
   ContextMenu,
   ContextMenuButton,
   ContextMenuDivider,
+  ContextMenuSubMenu,
 } from "./ContextMenu";
+import { InviteToServerSubMenu } from "./InviteToServerSubMenu";
 import { NotificationContextMenu } from "./shared/NotificationContextMenu";
 
 /**
@@ -596,6 +598,21 @@ export function UserContextMenu(props: {
             <Trans>Cancel friend request</Trans>
           </ContextMenuButton>
         </Show>
+      </Show>
+      <Show
+        when={
+          !props.user.self &&
+          !props.user.bot &&
+          props.user.relationship !== "Blocked" &&
+          props.user.relationship !== "BlockedOther"
+        }
+      >
+        <ContextMenuSubMenu
+          icon={<Symbol size={16}>group_add</Symbol>}
+          buttonContent={<Trans>Invite to Server</Trans>}
+        >
+          <InviteToServerSubMenu user={props.user} />
+        </ContextMenuSubMenu>
       </Show>
 
       {/* Moderation: kick, ban */}

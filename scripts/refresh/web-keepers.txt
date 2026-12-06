@@ -1,6 +1,10 @@
 # Paths under web/ (relative to web/) that dablo deliberately differs from upstream on.
 # One exact path per line, no globs, kept sorted. Every dablo commit inside web/
 # appends its created/edited/deleted paths here; tests/refresh/tree.bats enforces it.
+packages/client/components/app/menus/InviteToServerSubMenu.tsx
+packages/client/components/app/menus/UserContextMenu.tsx
+packages/client/components/app/menus/inviteToServer.test.ts
+packages/client/components/app/menus/inviteToServer.ts
 packages/client/components/client/FriendNotificationsWorker.tsx
 packages/client/components/client/friendNotifications.test.ts
 packages/client/components/client/friendNotifications.ts
