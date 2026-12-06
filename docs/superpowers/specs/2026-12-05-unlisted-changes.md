@@ -4,9 +4,10 @@ Task 2 of the foundation plan. Inputs: `scripts/refresh/delta-inventory.sh <serv
 
 Dispositions: `carry` = correctness fix that still applies to upstream's code, re-apply as a small named commit; `config` = lives in dablo-owned `config/`, carries automatically; `ask` = the owner decides, with a proposed default.
 
-## Read this first: the web base pin is too new
+## Web base pin correction
 
-`WEB_BASE=32dae942` (2026-02-09) is not what dablo's web tree was snapshotted from. At the initial monorepo commit `6b00fcd3b` (2026-02-10) the web files match upstream as of about **2025-11-19** (`e40d30c94` and `0b898a056` give the smallest diff of any candidate; for example `Message.tsx` is byte-identical to upstream `7ff6b63eb` of 2025-11-08, and it lacks the January 2026 commits 'animate profile picture on hover' and 'prioritize displayname'). Diffing against `32dae942` therefore also reports upstream's own December to February changes as if dablo had made them (server-settings system-message channels, `Avatar` rework, `.mise` tasks, and so on). I kept `pins.env` as given so the script and its check match the brief, and handled it here: `git diff e40d30c94 main:web` was used to read what dablo really changed, and the paths the script reports that dablo did not touch are listed once, under **Web / not dablo changes (pin drift)**. The server and desktop bases look right (their diffs are small and every path traced to a dablo commit). **Recommendation:** change `WEB_BASE` to `e40d30c94` in `pins.env`; the check script then needs no change. I did not, because `pins.env` is the controller's file.
+`WEB_BASE` was corrected from `32dae942` (2026-02-09) to `e40d30c94` (about 2025-11-19) on 2026-12-05. The initial monorepo commit `6b00fcd3b` matches upstream as of that date, not February 2026: `e40d30c94` gives the smallest diff of any candidate, `Message.tsx` is byte-identical to upstream `7ff6b63eb` of 2025-11-08, and it lacks the January 2026 commits 'animate profile picture on hover' and 'prioritize displayname'.
+The earlier run against `32dae942` listed 49 phantom paths that are upstream's own December to February changes; they are gone from this document. Server and desktop bases (2026-02-10) were already right.
 
 ## Ask items for the owner
 
@@ -324,7 +325,6 @@ One message, not blocking later tasks. Each has a proposed default that the buil
 **Settings, removals, build: BCP 47 locale fix, legacy app button, `voso_legacy` (Take upstream)**
 
 - `packages/client/components/i18n/index.tsx`: BCP 47 tag passed to `i18n.activate`
-- `packages/client/src/interface/navigation/channels/ServerSidebar.tsx`: legacy app button removed
 - `packages/client/src/interface/navigation/servers/ServerList.tsx`: 'switch back to legacy app' removed
 
 **Friends and social: Add Friend live preview + `GET /users/lookup` + rate-limit bucket**
@@ -448,56 +448,6 @@ One message, not blocking later tasks. Each has a proposed default that the buil
 
 - `packages/client/components/i18n/catalogs/`: 69 `.po` files, each with the same ~1500-line extraction churn from dablo's strings (admin invites, split view, screen share, friend toasts, developer options, auth errors). They are derived output of `pnpm lingui extract`; after the features are re-implemented the catalogs are re-extracted. Not a dablo change in its own right. (The script excludes `**/locales/**`, which does not match this directory, so they appear in its output.)
 
-### Web: not dablo changes (pin drift)
-
-Reported against `WEB_BASE=32dae942` but identical to upstream at the real snapshot (`git diff e40d30c94 main:web` is empty for them). They are upstream changes between November 2025 and February 2026, not dablo's. Nothing to carry or ask.
-
-- `.mise/config.toml`
-- `.mise/tasks/build/_default`
-- `.mise/tasks/build/check`
-- `.mise/tasks/build/deps/_default`
-- `.mise/tasks/build/deps/lingui`
-- `.mise/tasks/build/deps/livekit`
-- `.mise/tasks/build/deps/stoat-js`
-- `.mise/tasks/build/prod`
-- `.mise/tasks/dev`
-- `.mise/tasks/format/_default`
-- `.mise/tasks/format/fix`
-- `.mise/tasks/install/assets`
-- `.mise/tasks/install/deps`
-- `.mise/tasks/install/frozen`
-- `.mise/tasks/lingui/_default`
-- `.mise/tasks/lingui/check`
-- `.mise/tasks/lingui/compile`
-- `.mise/tasks/lingui/extract`
-- `.mise/tasks/lint/_default`
-- `.mise/tasks/lint/fix`
-- `.mise/tasks/mdbook/_default`
-- `.mise/tasks/mdbook/build`
-- `.mise/tasks/start`
-- `.mise/tasks/test/e2e/_default`
-- `.mise/tasks/test/e2e/install-deps`
-- `.mise/tasks/test/e2e/show-report`
-- `.prettierignore`
-- `.prettierrc`
-- `default.nix`
-- `doc/book.toml`
-- `git-town.toml`
-- `packages/client/components/app/interface/settings/server/Overview.tsx`
-- `packages/client/components/app/interface/settings/server/invites/ListServerInvites.tsx`
-- `packages/client/components/app/interface/settings/user/bots/ViewBot.tsx`
-- `packages/client/components/modal/modals/ReportContent.tsx`
-- `packages/client/components/modal/modals/ResetBotToken.tsx`
-- `packages/client/components/modal/modals/ServerInfo.tsx`
-- `packages/client/components/state/stores/Theme.ts`
-- `packages/client/components/ui/components/design/Avatar.tsx`
-- `packages/client/components/ui/components/design/Dialog.tsx`
-- `packages/client/components/ui/components/features/messaging/elements/Container.tsx`
-- `packages/client/components/ui/components/features/texteditor/codeMirrorAutoCompleteSource.ts`
-- `packages/client/lingui.config.ts`
-- `packages/client/playwright.config.ts`
-- `packages/client/vitest.config.ts`
-
 ## Desktop
 
 ### Desktop: Unlisted
@@ -572,5 +522,11 @@ The script covers only `server/`, `web/` and `desktop/`. These dablo-owned areas
 - **O1** [`ask`] Native iOS app (a Revolt fork, 270 files, commit 35c5da3e8). Outside `server/`, `web/`, `desktop/`; the refresh plan never touches it. Paths: `ios`. Proposed: Propose: leave exactly as is; confirm it should not be updated to upstream.
 - **O2** [`ask`] Native Android app ('Stoat for Android', 688 files, commit b33f46abb). Outside the three components; the refresh plan never touches it. Paths: `android`. Proposed: Propose: leave exactly as is; confirm.
 - **O3** [`config`] dablo-owned glue (spec: 'stays and is updated'). `config/Revolt.toml` has `invite_only = false` under `[api.registration]`: today dablo's server ignores authifier's flag and gates on its own check, but with upstream's native invite handling in `create_account.rs` this key is the switch. If the live `/opt/stacks/dablo/Revolt.toml` also says false, invites would silently switch off after the refresh. Paths: `config`, `docker-compose.yml`, `push-images.sh`, `CLAUDE.md`, `.planning`, `.github (root workflows)`. Proposed: Carries automatically; builder must check the live value and `config/` before the trial. Raised in the ask list as A-CFG.
+  - `config/Revolt.toml`: the Docker Compose server config mounted into every Rust service (database, rabbit, hosts, `[api.registration]`, smtp, livekit node, feature limits, S3 files).
+  - `config/Caddyfile`: Caddy reverse proxy on :80 routing `/api` to delta, `/ws` to bonfire, `/autumn`, `/january`, `/gifbox`, `/livekit` (prefix stripped) to their services and everything else to the web container.
+  - `config/livekit.yml`: LiveKit server config (port 7880, redis, webhook to voice-ingress, auto-created rooms, RTC port range 7882-7892, TURN on 3478, audio RED/loss proxying); holds the API key pair, not repeated here.
+  - `docker-compose.yml`: the full stack (mongo, redis, rabbit, minio, maildev, delta, bonfire, autumn, january, gifbox, crond, pushd, voice-ingress, web, livekit, caddy).
+  - `push-images.sh`: buildx script that builds the server bake targets, web `prod` target and livekit for linux/arm64 and pushes them to the local registry `localhost:5000` as `dablo-*:latest`.
+  - `.env.example`: root compose env template, mostly empty `VITE_*` overrides for the web container (API/WS/media/proxy URLs, hCaptcha key, feature limits, Sentry).
 - **O4** [`config`] No dablo source changes since the initial import (only workflows). No snapshot commit exists, so the script cannot compare it. Paths: `livekit`. Proposed: Nothing to carry beyond the version pin.
-
+  - `web/packages/solid-livekit-components/package.json` differs from upstream `a67176d` only by being older: simpler `lint` scripts (no `concurrently`, no `--max-warnings 0`, no `test` stub), `packageManager` `pnpm@8.6.0` instead of pnpm 11, and older `livekit-client` (`^2.15.13` vs `^2.20.2`) and `@livekit/components-core` (`^0.12.10` vs `^0.12.14`). Not a dablo change; take upstream's.
