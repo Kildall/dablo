@@ -45,6 +45,13 @@ trap 'rm -rf "$PARTIAL"' EXIT
 
 vm() { colima ssh -- "$@"; }
 
+# A truncated stream still leaves a non-empty file: test the gzip layer and read
+# the whole tar listing. Only the listing's exit status is used, never its output.
+check_tarball() {
+  gzip -t "$1" || die "$(basename "$1") is not valid gzip"
+  tar -tzf "$1" >/dev/null 2>&1 || die "$(basename "$1") is not a readable tar archive"
+}
+
 echo "backup-live: collecting collection counts" >&2
 counts_tmp="$(vm docker exec revolt_database mongosh --quiet revolt --eval \
   'JSON.stringify({migration_revision: db.migrations.findOne().revision, collections: Object.fromEntries(db.getCollectionNames().map(function(n){return [n, db.getCollection(n).countDocuments()]}))})')"
@@ -62,17 +69,30 @@ echo "backup-live: archiving /opt/stacks/dablo (without data/db)" >&2
 vm sudo nice tar -C /opt/stacks --exclude=dablo/data/db -czf - dablo > "$PARTIAL/stacks-dablo.tar.gz" \
   || die "stacks tar failed"
 [ -s "$PARTIAL/stacks-dablo.tar.gz" ] || die "stacks archive is empty"
+check_tarball "$PARTIAL/stacks-dablo.tar.gz"
 
 echo "backup-live: archiving /opt/compose/dablo" >&2
 vm sudo nice tar -C /opt/compose -czf - dablo > "$PARTIAL/compose-dablo.tar.gz" \
   || die "compose tar failed"
 [ -s "$PARTIAL/compose-dablo.tar.gz" ] || die "compose archive is empty"
+check_tarball "$PARTIAL/compose-dablo.tar.gz"
 
 echo "backup-live: recording image digests" >&2
-vm sh -c "docker inspect --format '{{.Name}} {{.Config.Image}} {{.Image}}' \$(docker ps --format '{{.Names}}' | grep '^revolt_')" \
-  | sed 's#^/##' | awk 'NF==3 {printf "%s\t%s\t%s\n", $1, $2, $3}' > "$PARTIAL/image-digests.txt" \
+# One line per container: name, image reference, registry digests (RepoDigests,
+# comma-separated) and the local image ID. An image that was loaded with
+# `docker load` and never pulled has no registry digest: the column reads "none".
+vm sh -c "for c in \$(docker ps --format '{{.Names}}' | grep '^revolt_'); do \
+  ref=\$(docker inspect --format '{{.Config.Image}}' \$c) || exit 1; \
+  id=\$(docker inspect --format '{{.Image}}' \$c) || exit 1; \
+  dig=\$(docker image inspect --format '{{join .RepoDigests \",\"}}' \$id) || exit 1; \
+  echo \"\$c \$ref \${dig:-none} \$id\"; \
+done" \
+  | awk 'NF==4 {printf "%s\t%s\t%s\t%s\n", $1, $2, $3, $4}' > "$PARTIAL/image-digests.txt" \
   || die "image digest query failed"
 [ -s "$PARTIAL/image-digests.txt" ] || die "no image digests recorded"
+if grep -q "$(printf '\tnone\t')" "$PARTIAL/image-digests.txt"; then
+  echo "backup-live: warning: some images have no registry digest (loaded, not pulled)" >&2
+fi
 
 trap - EXIT
 mv "$PARTIAL" "$FINAL"

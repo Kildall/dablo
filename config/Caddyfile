@@ -1,30 +1,24 @@
-:80 {
-    handle /api/* {
+# Same routes as teststack/Caddyfile. DABLO_HOST comes from .env through docker-compose.yml.
+# `localhost` gets a certificate from Caddy's own CA; a public name gets one from Let's Encrypt.
+{$DABLO_HOST:localhost} {
+    handle /api* {
+        uri strip_prefix /api
         reverse_proxy api:14702
     }
 
-    handle /api/ {
-        reverse_proxy api:14702
-    }
-
-    handle /ws {
+    handle /ws* {
+        uri strip_prefix /ws
         reverse_proxy events:14703
     }
 
-    handle /autumn/* {
+    handle /autumn* {
+        uri strip_prefix /autumn
         reverse_proxy autumn:14704
     }
 
-    handle /january/* {
+    handle /january* {
+        uri strip_prefix /january
         reverse_proxy january:14705
-    }
-
-    handle /app/* {
-        reverse_proxy web:8080
-    }
-
-    handle /gifbox/* {
-        reverse_proxy gifbox:14706
     }
 
     handle /livekit* {
@@ -33,6 +27,6 @@
     }
 
     handle {
-        reverse_proxy web:8080
+        reverse_proxy web:5000
     }
 }
