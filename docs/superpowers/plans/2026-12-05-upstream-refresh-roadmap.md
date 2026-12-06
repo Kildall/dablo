@@ -61,22 +61,51 @@ What the early cutover already did:
   `/Volumes/Tarismo/backups/dablo-refresh/cutover-20261206T030821Z/`. Old live files are
   kept on the VM as `*.pre-refresh`; old images as `ghcr.io/kildall/dablo-*:pre-refresh`.
 
-What live lacks until the keeper plans land:
+## Plans 2 to 5 rolled out to live (2026-12-06 15:08 UTC)
 
-- Registration is closed in practice: `invite_only = true`, upstream only accepts codes
-  from `account_invites`, and dablo's `registration_invites` (2 documents, untouched) are
-  not honoured until plan 2. There is no admin page or CLI to create invites.
-- The call UI, screen share options, friends features, settings changes and removals are
-  upstream's. Noise suppression loads its worklet from upstream's default CDN.
-- Installed dablo desktop apps (1.1.13) load the new web client inside the old shell.
-  The desktop screen picker contract changed upstream, so screen sharing from the old
-  desktop app may not work until plan 5; the browser is unaffected.
+The four keeper plans were built in parallel on `refresh/pN` branches, each reviewed by an
+independent whole-branch review, fixed, merged into `upstream-refresh`, and run as one
+merged build on the Pi test stack in both invite modes (run record: `teststack/README.md`).
+The owner did not review the draft plans first ("don't stop until done"); decisions taken on
+their behalf are listed below.
 
-Rolling a plan out to live from now on: build on this branch, verify on the Pi test
-stack, then change the pinned tags in `/opt/compose/dablo/compose.yaml`. The VM cannot
-pull large images: pull on the Pi and stream `docker save | colima ssh -- docker load`.
-Still never merge this branch to `main` without deciding what `:latest` should mean.
+Live now runs server and web `sha-28b2239296ed90f82509ad5844621a4e9b7f86c1` (the build the
+test run passed), LiveKit unchanged at `sha-4d2978d…`. No database migration was involved.
 
-Plans 2, 3 and 4 are written and waiting for the owner's review:
-`2026-12-06-refresh-2-server-keepers.md`, `2026-12-06-refresh-3-voice-screenshare.md`,
-`2026-12-06-refresh-4-social-admin-settings.md`.
+- Before: hot backup `/Volumes/Tarismo/backups/dablo-refresh/20261206T150641Z/`, restore
+  verified by `verify-backup.sh`; its `ROLLBACK.md` undoes this rollout. On the VM:
+  `compose.yaml.pre-keepers`, `Caddyfile.pre-keepers`.
+- Changed on live: the nine image tags; `VITE_RNNOISE_WORKLET_CDN_URL=https://dablo.kildall.ar/rnnoise/`
+  on the web container; the Caddy `@autumn_tags` rule removed (the server sends absolute
+  redirects again).
+- Checked on live: `/api/` reports `invite_only: true`; sign-up without or with a wrong
+  invite is refused (`MissingInvite`, `InvalidInvite`); the two existing
+  `registration_invites` are listed; an invite was created and revoked with the CLI;
+  `/admin/invites` and `/users/lookup` answer 401 without a session; an attachment loads
+  through the 308 redirect with the Caddy rule gone; websocket upgrade 101; the RNNoise
+  worklet and wasm are served; the login and sign-up pages render in a headless browser
+  with no page errors, and sign-up shows the invite field.
+- Not checked on live (covered on the test stack only): calls, screen share, friends
+  features, the Instance Admin page as a logged-in admin, the desktop app.
+
+### Left for the owner
+
+- Merge to `main` (moves `:latest` on all images and drafts desktop release 1.6.1), then
+  the Windows, macOS and Wayland hand checklists above before publishing the release.
+  Installed desktop apps (1.1.13) keep loading the new web client in the old shell until then.
+- Brand assets: the web client still says "Stoat" and the call sounds are placeholders.
+- Decisions taken without review, to confirm or overrule: the desktop app grants
+  microphone, camera, clipboard and screen capture to the connected server without a
+  prompt; plan 5's "Decisions for the owner to confirm" list (including `http://` servers
+  and no Intel Mac build); remote share audio is audible by default; no frame-rate control
+  on the settings page (it is in the share dialog); keyboard focus rings kept.
+- A few commits carry a wrong co-author trailer; history was not rewritten.
+- Known and parked: about 1 in 60 first call joins dropped at once (a single retry was
+  added, proven by unit tests only); the LiveKit SDK can sit in "Reconnecting" for minutes
+  when the network silently drops every packet; the admin invites page looks up each
+  creator one by one, slow on long lists.
+- Teardown when the test stack is no longer wanted: `teststack/destroy.sh`, the
+  `dablotest-caddy:local` and `dablotest-e2e-peer:local` images, the AdGuard rewrite on
+  `10.0.10.10` and `10.0.10.11`, the `pre-refresh` git tag and `:pre-refresh` image tags,
+  the `refresh/*` branches and `/Users/pedro/dablo-wt` worktrees.
+- Voice for remote users (TURN) is the separate second project and has not been started.
