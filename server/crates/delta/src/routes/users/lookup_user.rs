@@ -30,7 +30,7 @@ pub async fn lookup_user(
 #[cfg(test)]
 mod tests {
     use crate::{rocket, util::ratelimits::DeltaRatelimits, util::test::TestHarness};
-    use revolt_database::{PartialUser, Session, User, UserStatus};
+    use revolt_database::{Database, PartialUser, RelationshipStatus, Session, User, UserStatus};
     use revolt_models::v0;
     use revolt_ratelimits::ratelimiter::RatelimitResolver;
     use revolt_result::{Error, ErrorType};
@@ -69,7 +69,16 @@ mod tests {
     async fn lookup_finds_user_and_strips_presence() {
         let harness = TestHarness::new().await;
         let (_, target_session, target) = harness.new_user().await;
-        let (_, session, _) = harness.new_user().await;
+        let (_, friend_session, friend) = harness.new_user().await;
+        let (_, stranger_session, _) = harness.new_user().await;
+
+        // A friend may view the target's profile (status included) without
+        // a mutual-connection lookup, which the reference driver lacks.
+        harness
+            .db
+            .set_relationship(&friend.id, &target.id, &RelationshipStatus::Friend)
+            .await
+            .expect("friend relationship");
 
         harness
             .db
@@ -89,20 +98,28 @@ mod tests {
 
         let username = target.username.to_uppercase();
 
-        // Another user, with the username in a different case
-        let res = lookup(
-            &harness,
-            session_auth(&session),
-            &username,
-            &target.discriminator,
-        )
-        .await;
-        assert_lookup_strips_presence(res, &target).await;
+        // Callers who could otherwise see the status (a friend, the target
+        // itself) get none through lookup; the username is in another case.
+        for session in [&friend_session, &target_session] {
+            let res = lookup(
+                &harness,
+                session_auth(session),
+                &username,
+                &target.discriminator,
+            )
+            .await;
+            assert_lookup_strips_presence(res, &target).await;
+        }
 
-        // The target itself can see its own status elsewhere, but not through lookup
+        // A stranger's view needs the mutual-connection lookup, which is
+        // `todo!()` in the reference driver: assert it on MongoDB only.
+        if matches!(harness.db, Database::Reference(_)) {
+            return;
+        }
+
         let res = lookup(
             &harness,
-            session_auth(&target_session),
+            session_auth(&stranger_session),
             &username,
             &target.discriminator,
         )
@@ -155,8 +172,9 @@ mod tests {
     #[rocket::async_test]
     async fn lookup_uses_user_lookup_bucket() {
         let harness = TestHarness::new().await;
-        let (_, session, _) = harness.new_user().await;
-        let (_, _, target) = harness.new_user().await;
+        // Look the caller itself up: a stranger's view would need the
+        // mutual-connection lookup, which is `todo!()` in the reference driver.
+        let (_, session, target) = harness.new_user().await;
 
         let lookup_res = lookup(
             &harness,
