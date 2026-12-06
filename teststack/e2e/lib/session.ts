@@ -137,8 +137,11 @@ export async function newClientPage(browser: Browser, baseURL?: string): Promise
  * /login/auth (FlowCreate.tsx:88-90). There the Onboarding state asks for a
  * username: title "Choose a username", field "username", button "Confirm"
  * (components/auth/src/flows/FlowLogin.tsx:123-152).
+ *
+ * With `opts.invite` the "invite" field (rendered only when the server reports
+ * features.invite_only, FlowCreate.tsx:125-127) is filled with that code.
  */
-export async function registerUser(page: Page, name: string): Promise<Credentials> {
+export async function registerUser(page: Page, name: string, opts: { invite?: string } = {}): Promise<Credentials> {
   const username = uniqueName(name);
   const email = `e2e-${username.toLowerCase()}@example.invalid`;
   const password = `E2e-${uniqueSuffix()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -146,6 +149,7 @@ export async function registerUser(page: Page, name: string): Promise<Credential
   await page.goto("/login/create");
   await field(page, "email").fill(email);
   await field(page, "new-password").fill(password);
+  if (opts.invite !== undefined) await field(page, "invite").fill(opts.invite);
   await page.getByRole("button", { name: "Create account", exact: true }).click();
 
   await expect(page.getByText("Choose a username", { exact: true })).toBeVisible({ timeout: LONG });
