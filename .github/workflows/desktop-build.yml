@@ -77,10 +77,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Node 24 like the build job (Node 26 breaks cross-zip); lint does not need 26.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: 24
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
