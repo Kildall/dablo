@@ -26,6 +26,9 @@ class FakeAudioContext {
   close = vi.fn(async () => {
     this.state = "closed";
   });
+  resume = vi.fn(async () => {
+    this.state = "running";
+  });
 
   /**
    * Construct a context and remember it for the assertions
@@ -189,6 +192,70 @@ describe("BoostAudioContext", () => {
       "speaker-1",
       "speaker-2",
     ]);
+  });
+
+  test("a suspended context is resumed when a track is boosted", () => {
+    const b = new BoostAudioContext();
+    b.add("t1", fakeTrack(), 2);
+    const ctx = FakeAudioContext.instances[0];
+    expect(ctx.resume).not.toHaveBeenCalled();
+
+    // e.g. the browser suspended it after an interruption
+    ctx.state = "suspended";
+    b.add("t2", fakeTrack(), 2);
+
+    expect(ctx.resume).toHaveBeenCalledTimes(1);
+    expect(FakeAudioContext.instances).toHaveLength(1);
+  });
+
+  test("a context created suspended is resumed at once", () => {
+    const created = vi.fn();
+    vi.stubGlobal(
+      "AudioContext",
+      class extends FakeAudioContext {
+        state = "suspended";
+        resume = created;
+      },
+    );
+    created.mockResolvedValue(undefined);
+
+    new BoostAudioContext().add("t1", fakeTrack(), 2);
+
+    expect(created).toHaveBeenCalledTimes(1);
+  });
+
+  test("a rejected resume is logged and does not throw", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const b = new BoostAudioContext();
+    b.add("t1", fakeTrack(), 2);
+    const ctx = FakeAudioContext.instances[0];
+    ctx.state = "suspended";
+    ctx.resume.mockRejectedValueOnce(new Error("not allowed"));
+
+    expect(() => b.add("t2", fakeTrack(), 2)).not.toThrow();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warn).toHaveBeenCalled();
+  });
+
+  test("removing the last boosted track closes the context", async () => {
+    const b = new BoostAudioContext();
+    await b.setSinkId("speaker-2");
+    b.add("t1", fakeTrack(), 2);
+    b.add("t2", fakeTrack(), 2);
+    const ctx = FakeAudioContext.instances[0];
+
+    b.remove("t1");
+    expect(ctx.close).not.toHaveBeenCalled();
+    b.remove("t2");
+    expect(ctx.close).toHaveBeenCalledTimes(1);
+    b.remove("t2");
+    expect(ctx.close).toHaveBeenCalledTimes(1);
+
+    // the next boosted track gets a new context on the stored device
+    b.add("t3", fakeTrack(), 2);
+    expect(FakeAudioContext.instances).toHaveLength(2);
+    expect(FakeAudioContext.instances[1].sinkIds).toEqual(["speaker-2"]);
   });
 
   test("dispose closes the context and a later add creates a new one with the stored sink", async () => {

@@ -8,7 +8,8 @@
  *   MediaStreamTrack -> MediaStreamAudioSourceNode -> GainNode -> destination
  *
  * The context is created lazily, so importing this module never touches the
- * Web Audio API (safe under SSR and in tests).
+ * Web Audio API (safe under SSR and in tests). It is closed when its last
+ * boosted track is removed, so none stays open between calls.
  */
 
 /** `AudioContext#setSinkId` is not part of every browser's or TS lib's typings. */
@@ -55,9 +56,18 @@ class BoostAudioContext {
   }
 
   add(trackSid: string, track: MediaStreamTrack, volume: number): GainNode {
-    this.remove(trackSid)
+    // not remove(): replacing the only track must not close the context
+    this.#disconnect(trackSid)
 
     const context = this.#ensureContext()
+    // A boosted track's element is silent (volume 0), so a context that is not
+    // running means no sound at all: browsers suspend one created without a
+    // user gesture, or after an interruption
+    if (context.state !== 'running') {
+      void context.resume().catch(error => {
+        console.warn('Failed to resume the audio context for boosted tracks', error)
+      })
+    }
     const source = context.createMediaStreamSource(new MediaStream([track]))
     const gain = context.createGain()
     gain.gain.value = volume
@@ -75,12 +85,21 @@ class BoostAudioContext {
     }
   }
 
-  remove(trackSid: string): void {
+  #disconnect(trackSid: string): boolean {
     const node = this.#nodes.get(trackSid)
-    if (node) {
-      node.source.disconnect()
-      node.gain.disconnect()
-      this.#nodes.delete(trackSid)
+    if (!node) {
+      return false
+    }
+    node.source.disconnect()
+    node.gain.disconnect()
+    this.#nodes.delete(trackSid)
+    return true
+  }
+
+  /** Stop boosting a track; the context is closed with its last track. */
+  remove(trackSid: string): void {
+    if (this.#disconnect(trackSid) && this.#nodes.size === 0) {
+      this.dispose()
     }
   }
 
@@ -95,9 +114,11 @@ class BoostAudioContext {
   /** Close the context; the stored output device is kept for the next one. */
   dispose(): void {
     for (const trackSid of [...this.#nodes.keys()]) {
-      this.remove(trackSid)
+      this.#disconnect(trackSid)
     }
-    void this.#context?.close()
+    if (this.#context && this.#context.state !== 'closed') {
+      void this.#context.close().catch(() => {})
+    }
     this.#context = null
   }
 }
