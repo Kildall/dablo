@@ -40,6 +40,32 @@ export type ScreenShareFrameRate = 15 | 30 | 60;
  */
 export const ScreenShareFrameRates: ScreenShareFrameRate[] = [15, 30, 60];
 
+/**
+ * Loudest volume the sliders offer; 1 is unchanged, above it is boosted
+ */
+export const MAX_VOLUME = 3;
+
+/**
+ * Bring a stored volume into the range the sliders offer. Playback throws on
+ * a volume below zero.
+ * @returns the volume, or nothing when the value is not a usable number
+ */
+export function cleanVolume(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.min(MAX_VOLUME, Math.max(0, value));
+}
+
+/**
+ * Entries of a stored per-user volume record, each within the offered range
+ */
+function cleanVolumes(input: unknown): [string, number][] {
+  if (typeof input !== "object" || input === null) return [];
+  return Object.entries(input).flatMap(([userId, value]) => {
+    const volume = cleanVolume(value);
+    return volume === undefined ? [] : [[userId, volume] as [string, number]];
+  });
+}
+
 export interface TypeVoice {
   preferredAudioInputDevice?: string;
   preferredAudioOutputDevice?: string;
@@ -171,13 +197,8 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       data.screenShareAudio = input.screenShareAudio;
     }
 
-    if (typeof input.inputVolume === "number") {
-      data.inputVolume = input.inputVolume;
-    }
-
-    if (typeof input.outputVolume === "number") {
-      data.outputVolume = input.outputVolume;
-    }
+    data.inputVolume = cleanVolume(input.inputVolume) ?? data.inputVolume;
+    data.outputVolume = cleanVolume(input.outputVolume) ?? data.outputVolume;
 
     if (typeof input.deafen === "boolean") {
       data.deafen = input.deafen;
@@ -187,16 +208,11 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       data.micOn = input.micOn;
     }
 
-    if (typeof input.userVolumes === "object") {
-      Object.entries(input.userVolumes)
-        .filter(
-          ([userId, volume]) =>
-            typeof userId === "string" && typeof volume === "number",
-        )
-        .forEach(([k, v]) => (data.userVolumes[k] = v));
-    }
+    cleanVolumes(input.userVolumes).forEach(
+      ([k, v]) => (data.userVolumes[k] = v),
+    );
 
-    if (typeof input.userMutes === "object") {
+    if (typeof input.userMutes === "object" && input.userMutes !== null) {
       Object.entries(input.userMutes)
         .filter(
           ([userId, muted]) => typeof userId === "string" && muted === true,
@@ -204,16 +220,14 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
         .forEach(([k, v]) => (data.userMutes[k] = v));
     }
 
-    if (typeof input.screenShareVolumes === "object") {
-      Object.entries(input.screenShareVolumes)
-        .filter(
-          ([userId, volume]) =>
-            typeof userId === "string" && typeof volume === "number",
-        )
-        .forEach(([k, v]) => (data.screenShareVolumes[k] = v));
-    }
+    cleanVolumes(input.screenShareVolumes).forEach(
+      ([k, v]) => (data.screenShareVolumes[k] = v),
+    );
 
-    if (typeof input.screenShareMutes === "object") {
+    if (
+      typeof input.screenShareMutes === "object" &&
+      input.screenShareMutes !== null
+    ) {
       Object.entries(input.screenShareMutes)
         .filter(
           ([userId, muted]) =>
