@@ -91,6 +91,21 @@ describe("Voice: starting a screen share", () => {
     );
   });
 
+  test('with "don\'t ask again" the sender gets the saved encoding', async () => {
+    const voice = await connectedVoice(dontAsk(true));
+    const pub = fakeScreenSharePublication();
+    const participant = latestRoom().localParticipant;
+    participant.setScreenShareEnabled.mockResolvedValueOnce(pub);
+
+    await voice.toggleScreenshare();
+    await flush();
+
+    expect(pub.videoTrack.sender!.encodings()[1]).toMatchObject({
+      maxBitrate: 12_000_000,
+      maxFramerate: 60,
+    });
+  });
+
   test('with "don\'t ask again" a new share applies the saved audio choice', async () => {
     const voice = await connectedVoice(dontAsk(false));
     const pub = fakeScreenSharePublication();

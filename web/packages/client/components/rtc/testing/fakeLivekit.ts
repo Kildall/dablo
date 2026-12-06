@@ -27,13 +27,62 @@ const DisconnectReason = {
  */
 const publication = (enabled: boolean) => (enabled ? {} : undefined);
 
+type FakeEncoding = {
+  rid?: string;
+  active?: boolean;
+  scaleResolutionDownBy?: number;
+  maxBitrate?: number;
+  maxFramerate?: number;
+};
+
+/**
+ * Stand-in for a screen share's `RTCRtpSender`, by default with livekit's
+ * two simulcast layers as published at 720p 30 fps: "q" at half size, then
+ * the full-size "h". `getParameters()` hands out a copy, like browsers do;
+ * `encodings()` reads what was last set.
+ */
+export const fakeScreenShareSender = (
+  encodings: FakeEncoding[] = [
+    {
+      rid: "q",
+      active: true,
+      scaleResolutionDownBy: 2,
+      maxBitrate: 500_000,
+      maxFramerate: 30,
+    },
+    {
+      rid: "h",
+      active: true,
+      scaleResolutionDownBy: 1,
+      maxBitrate: 2_000_000,
+      maxFramerate: 30,
+    },
+  ],
+) => {
+  let parameters = { transactionId: "1", encodings };
+  return {
+    getParameters: vi.fn(() => structuredClone(parameters)),
+    setParameters: vi.fn(async (next: typeof parameters) => {
+      parameters = structuredClone(next);
+    }),
+    encodings: () => parameters.encodings,
+  };
+};
+
+export type FakeScreenShareSender = ReturnType<typeof fakeScreenShareSender>;
+
 /**
  * Stand-in for the screen-share publication `setScreenShareEnabled(true)`
  * resolves to, with spies for what the voice state calls on it; hand it to
- * `setScreenShareEnabled.mockResolvedValueOnce()`
+ * `setScreenShareEnabled.mockResolvedValueOnce()`. Its video track has the
+ * given sender (none for `null`) and the dimensions it was published at.
  */
-export const fakeScreenSharePublication = () => ({
+export const fakeScreenSharePublication = (
+  sender: FakeScreenShareSender | null = fakeScreenShareSender(),
+) => ({
   videoTrack: {
+    sender: sender ?? undefined,
+    lastEncodedDimensions: { width: 1280, height: 720 },
     applyScreenShareConstraints: vi.fn(
       async (_constraints: unknown, _encoding?: unknown) => undefined,
     ),

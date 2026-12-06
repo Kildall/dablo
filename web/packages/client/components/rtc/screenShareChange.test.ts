@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { FakeRoom, fakeScreenSharePublication } from "./testing/fakeLivekit";
+import {
+  type FakeScreenShareSender,
+  FakeRoom,
+  fakeScreenSharePublication,
+} from "./testing/fakeLivekit";
 import {
   connectedVoice,
   flush,
@@ -51,9 +55,16 @@ vi.mock("./VoiceProcessor", () => ({ VoiceProcessor: class {} }));
 
 /**
  * Voice sharing its screen at 720p 30 fps ("don't ask again") under the given
- * server limit, with the publication the share resolved to
+ * server limit, with the publication the share resolved to; its video track
+ * has the given sender (a fake one by default, none for `null`)
  */
-const sharingVoice = async ({ limit }: { limit: [number, number] }) => {
+const sharingVoice = async ({
+  limit,
+  sender,
+}: {
+  limit: [number, number];
+  sender?: FakeScreenShareSender | null;
+}) => {
   instance.limit = limit;
   const settings = settingsWith({
     screenShareQualityAsk: false,
@@ -64,7 +75,7 @@ const sharingVoice = async ({ limit }: { limit: [number, number] }) => {
 
   const room = latestRoom();
   const participant = room.localParticipant;
-  const pub = fakeScreenSharePublication();
+  const pub = fakeScreenSharePublication(sender);
   participant.setScreenShareEnabled.mockImplementationOnce(async (enabled) => {
     participant.isScreenShareEnabled = enabled;
     return pub;
@@ -129,6 +140,63 @@ describe("Voice: changing the quality of a screen share", () => {
     expect(apply).toHaveBeenCalledTimes(1);
     expect(settings.screenShareFrameRate).toBe(30);
     expect(voice.activeScreenShareQuality()).toBe("low");
+  });
+
+  test("a frame-rate-only change reaches the screen-share sender", async () => {
+    const { voice, pub } = await sharingVoice({ limit: [0, 0] });
+    const track = pub.videoTrack;
+    // what livekit recorded after encoding the start
+    track.lastEncodedDimensions = { width: 1280, height: 720 };
+    let recomputes: { width: number; height: number } | undefined;
+    track.applyScreenShareConstraints.mockImplementationOnce(async () => {
+      recomputes = track.lastEncodedDimensions;
+      return undefined;
+    });
+
+    expect(await voice.changeScreenShareQuality("low", 60)).toBe(true);
+    // livekit is made to recompute the encodings although the size is the same
+    expect(recomputes).toBeUndefined();
+    expect(track.sender!.encodings()).toEqual([
+      {
+        rid: "q",
+        active: true,
+        scaleResolutionDownBy: 2,
+        maxBitrate: 500_000,
+        maxFramerate: 30,
+      },
+      {
+        rid: "h",
+        active: true,
+        scaleResolutionDownBy: 1,
+        maxBitrate: 3_000_000,
+        maxFramerate: 60,
+      },
+    ]);
+  });
+
+  test("a tier change reaches the screen-share sender", async () => {
+    const { voice, pub } = await sharingVoice({ limit: [0, 0] });
+
+    expect(await voice.changeScreenShareQuality("uhd", 60)).toBe(true);
+    expect(pub.videoTrack.sender!.encodings()[1]).toMatchObject({
+      maxBitrate: 20_000_000,
+      maxFramerate: 60,
+    });
+  });
+
+  test("changes the quality of a share that has no sender yet", async () => {
+    const { voice, pub } = await sharingVoice({ limit: [0, 0], sender: null });
+    const apply = pub.videoTrack.applyScreenShareConstraints;
+
+    expect(await voice.changeScreenShareQuality("uhd", 60)).toBe(true);
+    expect(apply).toHaveBeenLastCalledWith(
+      {
+        resolution: { width: 3840, height: 2160, frameRate: 60 },
+        contentHint: "motion",
+      },
+      { maxBitrate: 20_000_000, maxFramerate: 60 },
+    );
+    expect(voice.activeScreenShareQuality()).toBe("uhd");
   });
 
   test("does nothing when not sharing", async () => {

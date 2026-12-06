@@ -43,6 +43,7 @@ import {
   buildScreenShareQualities,
   ScreenShareQuality,
 } from "./screenShareQualities";
+import { applyScreenShareEncoding } from "./senderEncoding";
 import { VoiceProcessor } from "./VoiceProcessor";
 
 type State =
@@ -709,7 +710,11 @@ export class Voice {
     pub: LocalTrackPublication,
     quality: ScreenShareQuality,
   ): Promise<void> {
-    await pub.videoTrack?.applyScreenShareConstraints(
+    const track = pub.videoTrack;
+    // livekit recomputes the sender's encodings only when the capture size
+    // changes: let a frame-rate-only change recompute them too
+    if (track) track.lastEncodedDimensions = undefined;
+    await track?.applyScreenShareConstraints(
       {
         resolution: {
           width: quality.resolution.width,
@@ -720,6 +725,8 @@ export class Voice {
       },
       quality.encoding,
     );
+    // livekit skips paused layers: the full-size one gets the encoding anyway
+    if (track) await applyScreenShareEncoding(track, quality.encoding);
     // the share may have stopped while the constraints were applied
     if (this.screenshare()) this.#setActiveScreenShareQuality(quality.name);
   }
