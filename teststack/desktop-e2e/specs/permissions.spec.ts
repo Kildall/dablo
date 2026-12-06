@@ -32,6 +32,10 @@ test("own page gets its permissions, other ones are denied", async () => {
         return "ok";
       }),
     ).toBe("ok");
+    // the clipboard needs a focused document
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].focus());
+    await chat.bringToFront().catch(() => {});
+    await chat.evaluate(() => window.focus());
     expect(
       await chat.evaluate(async () => {
         await navigator.clipboard.writeText("x");

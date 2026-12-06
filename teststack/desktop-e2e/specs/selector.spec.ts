@@ -19,6 +19,8 @@ type W = { serverSelector?: Record<string, unknown>; native?: Record<string, unk
 
 const windowCount = (app: ElectronApplication) => () => app.windows().filter((p) => !p.isClosed()).length;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const at = (stub: Stub) => new RegExp("^" + stub.origin.replace(/\./g, "\\."));
+const alive = (app: ElectronApplication) => app.process().exitCode === null && app.process().signalCode === null;
 
 /** Runs a test body with stubs and apps that are always cleaned up. */
 async function withStubs(n: number, body: (stubs: Stub[], apps: ElectronApplication[]) => Promise<void>) {
@@ -33,8 +35,8 @@ async function withStubs(n: number, body: (stubs: Stub[], apps: ElectronApplicat
   }
 }
 
-async function launch(apps: ElectronApplication[], userDataDir?: string) {
-  const launched = await launchApp({ userDataDir });
+async function launch(apps: ElectronApplication[], userDataDir?: string, args?: string[]) {
+  const launched = await launchApp({ userDataDir, args });
   apps.push(launched.app);
   return launched;
 }
@@ -135,9 +137,24 @@ test("double click on Connect opens one window", async () => {
       .locator(".btn-connect")
       .dblclick({ noWaitAfter: true })
       .catch(() => {});
-    await windowAt(app, new RegExp("^" + stub.origin.replace(/\./g, "\\.")));
+    const chat = await windowAt(app, at(stub));
     await sleep(2000);
     expect(app.windows().length).toBe(1);
+
+    // the main process ignores a second connect from the page as well
+    const again = await switchServer(app, chat);
+    const id = await serverCard(again, stub.url).getAttribute("data-id");
+    await again
+      .evaluate((serverId) => {
+        const s = (window as any).serverSelector;
+        s.connectToServer(serverId).catch(() => {});
+        s.connectToServer(serverId).catch(() => {});
+      }, id)
+      .catch(() => {});
+    await windowAt(app, at(stub));
+    await sleep(2000);
+    expect(app.windows().length).toBe(1);
+    expect(alive(app)).toBe(true);
   });
 });
 
@@ -152,7 +169,7 @@ test("switching keeps the app alive", async () => {
       await expect.poll(windowCount(app)).toBe(1);
       sel = await switchServer(app, chat);
       await expect.poll(windowCount(app)).toBe(1);
-      expect(app.process().exitCode).toBeNull();
+      expect(alive(app)).toBe(true);
     }
   });
 });
@@ -171,7 +188,8 @@ test("auto-connect", async () => {
 
     // reachable: straight to the server, no selector
     const second = (await launch(apps, first.userDataDir)).app;
-    await windowAt(second, new RegExp("^" + stub.origin.replace(/\./g, "\\.")));
+    await expect(await second.firstWindow()).toHaveURL(at(stub));
+    await windowAt(second, at(stub));
     expect(second.windows().some((p) => /selector\/index\.html/.test(p.url()))).toBe(false);
     await expect.poll(windowCount(second)).toBe(1);
     await quitApp(second, { keepUserData: true });
@@ -236,5 +254,24 @@ test("the chat page cannot reach selector IPC", async () => {
     await addServer(sel, stub.url);
     const chat = await connect(app, sel, stub);
     expect(await chat.evaluate(() => (window as unknown as W).serverSelector === undefined)).toBe(true);
+  });
+});
+
+test("a hidden start does not hide the windows that follow", async () => {
+  await withStubs(1, async ([stub], apps) => {
+    const { app } = await launch(apps, undefined, ["--hidden"]);
+    const sel = await selectorWindow(app);
+    const visible = () =>
+      app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.isVisible()));
+    expect(await visible()).toEqual([false]);
+
+    // the user shows the window from the tray, then connects and switches
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+    await expect.poll(visible).toEqual([true]);
+    await addServer(sel, stub.url);
+    const chat = await connect(app, sel, stub);
+    await expect.poll(visible).toEqual([true]);
+    await switchServer(app, chat);
+    await expect.poll(visible).toEqual([true]);
   });
 });

@@ -45,6 +45,8 @@ window.addEventListener("message", (e) => { window.__frame = e.data; });
 const embed = new URLSearchParams(location.search).get("embed");
 if (embed) {
   const f = document.createElement("iframe");
+  // delegate the features, so a denial comes from the app, not Permissions Policy
+  f.allow = "microphone; camera; display-capture";
   f.src = embed + "/frame";
   document.body.append(f);
 }
