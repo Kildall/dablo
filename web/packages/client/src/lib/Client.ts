@@ -4,6 +4,7 @@ import { batch, createSignal } from "solid-js";
 import { AsyncEventEmitter } from "@vladfrangu/async_event_emitter";
 import type {
   DataLogin,
+  RelationshipStatus,
   RevoltConfig,
   Role,
   Error as StoatError,
@@ -104,7 +105,11 @@ export type Events = {
   serverMemberLeave: [member: HydratedServerMember];
 
   userUpdate: [user: User, previousUser: HydratedUser];
-  // ^ userRelationshipChanged: [user: User, previousRelationship: RelationshipStatus];
+  userRelationshipChanged: [
+    user: User,
+    previous: RelationshipStatus,
+    next: RelationshipStatus,
+  ];
   // ^ userPresenceChanged: [user: User, previousPresence: boolean];
   userSettingsUpdate: [id: string, update: Record<string, [number, string]>];
   entitlementsUpdate: [entitlements: ProtocolV1["types"]["entitlement"][]];

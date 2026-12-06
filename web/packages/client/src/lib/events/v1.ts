@@ -972,6 +972,11 @@ export async function handleEvent(
       break;
     }
     case "UserRelationship": {
+      const previous: RelationshipStatus = client.users.has(event.user._id)
+        ? (client.users.getUnderlyingObject(event.user._id).relationship ??
+          "None")
+        : "None";
+
       // Live UserUpdate events are dropped for unknown users (see UserUpdate
       // below), so make sure this user exists in the cache before delegating.
       client.users.getOrCreate(event.user._id, event.user);
@@ -987,6 +992,15 @@ export async function handleEvent(
         },
         setReady,
       );
+
+      if (previous !== event.user.relationship) {
+        client.emit(
+          "userRelationshipChanged",
+          client.users.get(event.user._id)!,
+          previous,
+          event.user.relationship,
+        );
+      }
       break;
     }
     case "UserPresence": {

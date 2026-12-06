@@ -6,3 +6,5 @@ packages/client/src/lib/collections/UserCollection.ts
 packages/client/src/lib/dablo/request.test.ts
 packages/client/src/lib/dablo/request.ts
 packages/client/src/lib/dablo/types.ts
+packages/client/src/lib/events/userRelationship.test.ts
+packages/client/src/lib/events/v1.ts
