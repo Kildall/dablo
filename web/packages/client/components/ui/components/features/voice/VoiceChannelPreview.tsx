@@ -79,6 +79,16 @@ function ParticipantLive() {
     source: Track.Source.Microphone,
   });
 
+  const isCameraMuted = useIsMuted({
+    participant,
+    source: Track.Source.Camera,
+  });
+
+  const isScreenShareMuted = useIsMuted({
+    participant,
+    source: Track.Source.ScreenShare,
+  });
+
   const isSpeaking = useIsSpeaking(participant);
 
   return (
@@ -87,8 +97,8 @@ function ParticipantLive() {
       speaking={isSpeaking()}
       muted={isMuted()}
       deafened={false}
-      camera={false}
-      screenshare={false}
+      camera={!isCameraMuted()}
+      screenshare={!isScreenShareMuted()}
       isLive
     />
   );
