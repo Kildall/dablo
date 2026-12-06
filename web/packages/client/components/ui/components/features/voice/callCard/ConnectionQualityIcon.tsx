@@ -30,8 +30,8 @@ export function ConnectionQualityIcon(props: { participant: Participant }) {
           },
         }}
       >
-        <Symbol size={16} color="var(--md-sys-color-error)">
-          signal_cellular_alt_1_bar
+        <Symbol size={18} color="var(--md-sys-color-error)">
+          signal_cellular_connected_no_internet_0_bar
         </Symbol>
       </span>
     </Show>
