@@ -29,6 +29,7 @@ import { ModalController, useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
 import {
   NoiseSuppresionState,
+  ScreenShareFrameRate,
   ScreenShareQualityName,
   Voice as VoiceSettings,
 } from "@revolt/state/stores/Voice";
@@ -78,6 +79,9 @@ export class Voice {
 
   screenshare: Accessor<boolean>;
   #setScreenshare: Setter<boolean>;
+
+  activeScreenShareQuality: Accessor<ScreenShareQualityName | undefined>;
+  #setActiveScreenShareQuality: Setter<ScreenShareQualityName | undefined>;
 
   layout: Accessor<VoiceLayout>;
   #setLayout: Setter<VoiceLayout>;
@@ -132,6 +136,11 @@ export class Voice {
     const [screenshare, setScreenshare] = createSignal(false);
     this.screenshare = screenshare;
     this.#setScreenshare = setScreenshare;
+
+    const [activeScreenShareQuality, setActiveScreenShareQuality] =
+      createSignal<ScreenShareQualityName>();
+    this.activeScreenShareQuality = activeScreenShareQuality;
+    this.#setActiveScreenShareQuality = setActiveScreenShareQuality;
 
     const [layout, setLayout] = createSignal<VoiceLayout>();
     this.layout = layout;
@@ -261,6 +270,7 @@ export class Voice {
       this.#setState(opts.reconnect ? "RECONNECTING" : "CONNECTING");
       this.#setVideo(false);
       this.#setScreenshare(false);
+      this.#setActiveScreenShareQuality();
     });
 
     room.addListener("connected", () => {
@@ -425,6 +435,7 @@ export class Voice {
         this.#setRoom();
         this.#setChannel();
         this.#setLayout();
+        this.#setActiveScreenShareQuality();
         this.vidTracks = () => [];
       });
 
@@ -524,6 +535,7 @@ export class Voice {
       await room.localParticipant.setScreenShareEnabled(false);
 
       this.#setScreenshare(room.localParticipant.isScreenShareEnabled);
+      this.#setActiveScreenShareQuality();
 
       this.sound.playSound("streamEnd");
     } else {
@@ -631,6 +643,7 @@ export class Voice {
                   this.#setScreenshare(
                     room.localParticipant.isScreenShareEnabled,
                   );
+                  this.#setActiveScreenShareQuality();
                 },
                 type: "screen_share_settings",
                 trackReference: {
@@ -689,6 +702,43 @@ export class Voice {
       },
       quality.encoding,
     );
+    // the share may have stopped while the constraints were applied
+    if (this.screenshare()) this.#setActiveScreenShareQuality(quality.name);
+  }
+
+  /**
+   * Change the quality of the screen share in progress without restarting it
+   * @param name Quality to switch to
+   * @param frameRate Frame rate of the motion qualities, stored for later
+   * shares; the saved one is used when not given
+   * @returns false when not sharing, when the server's limit does not offer
+   * the quality or when the track refused the constraints
+   */
+  async changeScreenShareQuality(
+    name: ScreenShareQualityName,
+    frameRate?: ScreenShareFrameRate,
+  ): Promise<boolean> {
+    const pub = this.room()?.localParticipant.getTrackPublication(
+      Track.Source.ScreenShare,
+    );
+    if (!this.screenshare() || !pub?.videoTrack) return false;
+
+    const [width, height] = this.limits().video_resolution;
+    const quality = buildScreenShareQualities(
+      [width, height],
+      frameRate ?? this.#settings.screenShareFrameRate,
+    )[name];
+    if (!quality) return false;
+
+    if (frameRate) this.#settings.screenShareFrameRate = frameRate;
+
+    try {
+      await this.#applyQuality(pub, quality);
+    } catch {
+      return false;
+    }
+
+    return true;
   }
 
   resetLayout() {
