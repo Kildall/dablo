@@ -79,6 +79,53 @@ DNS challenge on first start (no `tls internal` needed). Entry point from the Ma
 `/api/` returns `revolt` 0.16.5, `invite_only` false, `ws` `wss://dablo-test.kildall.ar/ws`;
 `/` returns 200; a WebSocket upgrade on `/ws` returns 101.
 
+## Results: voice and screen share (plan 3, 2026-12-06)
+
+Web image `ghcr.io/kildall/dablo-web:sha-7ce3010a2dc8fed9ba825411d4995ec2f6306193`
+(server and LiveKit tag `refresh`), Playwright 1.65.2.
+
+| Run | Spec | Result |
+|---|---|---|
+| `run.sh --project=chromium` (all specs) | smoke | 2 passed |
+| | call | 2 passed |
+| | peer | 1 passed |
+| | reconnect | 3 passed |
+| | screenshare | 6 passed |
+| | callui | 13 passed, 1 skipped (Firefox smoke) |
+| | noise | 1 skipped (needs `E2E_ALLOW_RNNOISE=1`) |
+| | total | 27 passed, 2 skipped, 15.0 min |
+| `E2E_ALLOW_RNNOISE=1 run.sh --project=chromium specs/noise.spec.ts` | noise | 1 passed |
+| `run.sh --project=firefox` smoke, call, callui | | 4 passed, 14 skipped (Chromium only) |
+
+Reconnects and the voice token: `reconnect.spec.ts` passed 3/3 with upstream's 10 s
+token, which stays. The client resumes or rejoins with the token LiveKit refreshes
+after joining (10 minutes); no `join_call` request was made during the cuts.
+
+Deviations from the plan's expectations:
+- `senderEncoding` reads the last (full-size) simulcast layer, not `encodings[0]`: screen
+  shares publish two layers (q at a quarter of the bitrate, then the tier's own).
+- `Source 5FPS` encodes at `maxFramerate` 30 (LiveKit's `ScreenSharePresets.original`);
+  the 5 fps is a capture constraint.
+- After leaving a call, "Join the voice channel" is the call card's preview, not a header
+  button: the header button only shows when the card is hidden, never for a text channel
+  with voice.
+- `voice.preferredAudioOutputDevice` lives in IndexedDB (localforage), not localStorage:
+  the sounds test seeds it on a blank same-origin page while the app is closed.
+- The RNNoise worklet fetch shows neither as a page response nor in resource timing:
+  `noise.spec.ts` records `AudioWorklet.addModule` and fetches the URL's status itself.
+- Added `a frame-rate-only change mid-share reaches the sender` (not in the plan).
+- The first pass found five web bugs (quality not reaching the sender, empty pane after
+  leaving a layout, small focused tile in the pane, slider covering the share mute button,
+  barely visible poor-connection icon); they were fixed before this run.
+
+Known limits:
+- The app-level room rebuild after a dropped call (`join_call` again) was not exercised:
+  LiveKit's own resume covered every cut.
+- The web image's call sounds are placeholders: without the brand assets
+  (`web/packages/client/assets`), 13 of the 14 fallback sounds are the same file.
+- Once in about 60 call joins on the Pi a join failed straight to "Disconnected" (no retry on a first
+  join); a rerun passed.
+
 ## Home DNS entry (added 2026-12-05, owner-approved)
 
 `dablo-test.kildall.ar → 10.0.10.91` exists as a rewrite entry on both AdGuard servers
