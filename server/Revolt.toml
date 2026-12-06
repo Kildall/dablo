@@ -23,13 +23,11 @@ api = "http://local.revolt.chat:14702"
 events = "ws://local.revolt.chat:14703"
 autumn = "http://local.revolt.chat:14704"
 january = "http://local.revolt.chat:14705"
-voso_legacy = ""
-voso_legacy_ws = ""
 
 # Public urls for livekit nodes
 # each entry here should have a corresponding entry under `api.livekit.nodes`
 [hosts.livekit]
-worldwide = "ws://local.revolt.chat:14706"
+worldwide = "ws://local.revolt.chat:7880"
 
 [api]
 

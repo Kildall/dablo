@@ -26,6 +26,7 @@ pub mod exif;
 pub mod metadata;
 pub mod mime_type;
 mod ratelimits;
+mod redirect;
 mod utils;
 
 #[derive(FromRef, Clone)]
