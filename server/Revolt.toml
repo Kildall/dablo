@@ -27,7 +27,7 @@ january = "http://local.revolt.chat:14705"
 # Public urls for livekit nodes
 # each entry here should have a corresponding entry under `api.livekit.nodes`
 [hosts.livekit]
-worldwide = "ws://local.revolt.chat:14706"
+worldwide = "ws://local.revolt.chat:7880"
 
 [api]
 
