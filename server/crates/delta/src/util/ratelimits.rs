@@ -23,6 +23,10 @@ impl<'a> RatelimitResolver<Request<'a>> for DeltaRatelimits {
                         return ("default_avatar", None);
                     }
 
+                    if let Some("lookup") = resource {
+                        return ("user_lookup", None);
+                    }
+
                     ("users", None)
                 }
                 ("bots", _, _) => ("bots", None),
@@ -64,6 +68,7 @@ impl<'a> RatelimitResolver<Request<'a>> for DeltaRatelimits {
             "auth" => 15,
             "auth_delete" => 255,
             "default_avatar" => 255,
+            "user_lookup" => 10,
             "swagger" => 100,
             "safety" => 15,
             "safety_report" => 3,

@@ -43,6 +43,16 @@ function uniqueName(prefix: string): string {
   return `${clean}-${suffix}`;
 }
 
+/** A fresh sign-up address on the reserved example.invalid domain, `e2e-<label>@example.invalid`. */
+export function uniqueEmail(label: string = uniqueName("signup")): string {
+  return `e2e-${label.toLowerCase()}@example.invalid`;
+}
+
+/** A fresh password that passes the server's length and compromised-password checks. */
+export function strongPassword(): string {
+  return `E2e-${uniqueSuffix()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 /**
  * The input inside an mdui-text-field. The field is a web component whose real
  * <input> lives in an open shadow root; Playwright CSS pierces it. Fields are
@@ -125,8 +135,59 @@ export async function newClientPage(browser: Browser, baseURL?: string): Promise
   return page;
 }
 
+export type SignupInput = { email: string; password: string; invite?: string };
+export type SignupResult = { status: number; type?: string };
+
+/** The sign-up call: POST /auth/account/create (FlowCreate.tsx:81-86, server routes/account/create_account.rs). */
+export function isSignupRequest(request: { method(): string; url(): string }): boolean {
+  return request.method() === "POST" && new URL(request.url()).pathname.endsWith("/auth/account/create");
+}
+
+/**
+ * Open /login/create and fill the sign-up form without submitting it: fields
+ * "email" and "new-password" (FlowCreate.tsx:105-110) and, only when `invite` is
+ * given, "invite". The invite field is rendered only while the server reports
+ * features.invite_only (FlowCreate.tsx:112-114) and is required like every field
+ * (Form.tsx:221-230).
+ */
+export async function fillSignupForm(page: Page, input: SignupInput): Promise<void> {
+  await page.goto("/login/create");
+  await field(page, "email").fill(input.email);
+  await field(page, "new-password").fill(input.password);
+  if (input.invite !== undefined) await field(page, "invite").fill(input.invite);
+}
+
+/**
+ * Fill the sign-up form, click "Create account" (FlowCreate.tsx:115-117) and return
+ * the POST /auth/account/create response: its status, and the error `type` of a
+ * JSON error body ({ type, location }). A success is 204 with no body.
+ *
+ * On an error the client stays on the form and shows the error under it
+ * (Form.tsx:302-307,316-326); on success it logs in and goes to onboarding
+ * (FlowCreate.tsx:88-90, see registerUser).
+ *
+ * The form checks its fields before sending (Form.tsx:279-289), so with
+ * features.invite_only and no invite nothing is sent; this throws then.
+ */
+export async function submitSignup(page: Page, input: SignupInput): Promise<SignupResult> {
+  await fillSignupForm(page, input);
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => isSignupRequest(r.request()), { timeout: LONG }).catch((error: Error) => {
+      throw new Error(
+        `submitSignup: the form sent no POST /auth/account/create (an empty required field, e.g. the invite under features.invite_only?): ${error.message}`,
+        { cause: error },
+      );
+    }),
+    page.getByRole("button", { name: "Create account", exact: true }).click(),
+  ]);
+  const status = response.status();
+  const body = (await response.json().catch(() => null)) as { type?: unknown } | null;
+  return typeof body?.type === "string" ? { status, type: body.type } : { status };
+}
+
 /**
  * Register a new account through the UI and finish onboarding.
+ * `opts.invite` fills the invite field (needed when features.invite_only).
  *
  * Flow (components/auth/src/flows/FlowCreate.tsx): /login/create
  * (src/index.tsx:160) has fields "email" and "new-password" (FlowCreate.tsx:105-111)
@@ -137,20 +198,16 @@ export async function newClientPage(browser: Browser, baseURL?: string): Promise
  * /login/auth (FlowCreate.tsx:88-90). There the Onboarding state asks for a
  * username: title "Choose a username", field "username", button "Confirm"
  * (components/auth/src/flows/FlowLogin.tsx:123-152).
- *
- * With `opts.invite` the "invite" field (rendered only when the server reports
- * features.invite_only, FlowCreate.tsx:125-127) is filled with that code.
  */
 export async function registerUser(page: Page, name: string, opts: { invite?: string } = {}): Promise<Credentials> {
   const username = uniqueName(name);
-  const email = `e2e-${username.toLowerCase()}@example.invalid`;
-  const password = `E2e-${uniqueSuffix()}-${Math.random().toString(36).slice(2, 10)}`;
+  const email = uniqueEmail(username);
+  const password = strongPassword();
 
-  await page.goto("/login/create");
-  await field(page, "email").fill(email);
-  await field(page, "new-password").fill(password);
-  if (opts.invite !== undefined) await field(page, "invite").fill(opts.invite);
-  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  const signup = await submitSignup(page, { email, password, invite: opts.invite });
+  if (signup.status < 200 || signup.status >= 300) {
+    throw new Error(`registerUser: sign-up failed with ${signup.status} ${signup.type ?? ""}`.trimEnd());
+  }
 
   await expect(page.getByText("Choose a username", { exact: true })).toBeVisible({ timeout: LONG });
   await field(page, "username").fill(username);
