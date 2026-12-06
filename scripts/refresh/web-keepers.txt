@@ -1,6 +1,9 @@
 # Paths under web/ (relative to web/) that dablo deliberately differs from upstream on.
 # One exact path per line, no globs, kept sorted. Every dablo commit inside web/
 # appends its created/edited/deleted paths here; tests/refresh/tree.bats enforces it.
+packages/client/components/ui/components/design/Snackbar.tsx
+packages/client/components/ui/components/design/snackbarActions.test.ts
+packages/client/components/ui/components/design/snackbarActions.ts
 packages/client/src/lib/Client.ts
 packages/client/src/lib/collections/UserCollection.ts
 packages/client/src/lib/dablo/request.test.ts
