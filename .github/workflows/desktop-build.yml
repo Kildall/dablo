@@ -51,16 +51,31 @@ jobs:
             make-args: "--targets @electron-forge/maker-zip"
             artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
             artifact-name: desktop-linux
+            exe: desktop/out/Stoat-linux-x64/stoat-desktop
+            fuse-app: desktop/out/Stoat-linux-x64/stoat-desktop
+            extra-args: --no-sandbox
+          # e2e only: the Pi runs this build in Task 8. Not a release asset
+          # (the release job downloads desktop-* only).
+          - os: ubuntu-24.04-arm
+            e2e_only: true
+            exe: desktop/out/Stoat-linux-arm64/stoat-desktop
+            extra-args: --no-sandbox
           - os: macos-latest
             make-args: "--targets @electron-forge/maker-zip"
             artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
             artifact-name: desktop-macos
+            exe: desktop/out/Stoat-darwin-arm64/Stoat.app/Contents/MacOS/stoat-desktop
+            fuse-app: desktop/out/Stoat-darwin-arm64/Stoat.app
+            extra-args: ""
           - os: windows-latest
             make-args: ""
             artifact-pattern: |
               desktop/out/make/squirrel.windows/**/*
               desktop/out/make/zip/win32/**/*.zip
             artifact-name: desktop-windows
+            exe: desktop/out/Stoat-win32-x64/stoat-desktop.exe
+            fuse-app: desktop/out/Stoat-win32-x64/stoat-desktop.exe
+            extra-args: ""
 
     runs-on: ${{ matrix.os }}
 
@@ -91,6 +106,62 @@ jobs:
           echo "DABLO_VERSION=$v" >> "$GITHUB_ENV"
           cd desktop && npm pkg set version="$v"
 
+      # Playwright attaches to Electron's main process through the Node
+      # inspector, which upstream's fuses disable. This packaging turns that
+      # one fuse on; "Make" below repackages without it (the shipped build).
+      - name: Package for e2e
+        working-directory: desktop
+        run: pnpm run package
+        env:
+          DABLO_E2E: "1"
+
+      - name: Packaged output
+        shell: bash
+        run: ls -la desktop/out desktop/out/Stoat-*
+
+      - name: Set up xvfb
+        if: runner.os == 'Linux'
+        run: command -v xvfb-run || sudo apt-get install -y xvfb
+
+      - name: E2E
+        shell: bash
+        working-directory: teststack/desktop-e2e
+        env:
+          DESKTOP_APP: ${{ github.workspace }}/${{ matrix.exe }}
+          DESKTOP_EXTRA_ARGS: ${{ matrix.extra-args }}
+          DESKTOP_EXPECT_VERSION: ${{ env.DABLO_VERSION }}
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a npx playwright test
+          else
+            npx playwright test
+          fi
+
+      - name: Upload e2e report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ matrix.os }}
+          path: |
+            teststack/desktop-e2e/playwright-report
+            teststack/desktop-e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Pack arm64 e2e build
+        if: matrix.e2e_only
+        run: tar -czf e2e-linux-arm64.tgz -C desktop/out Stoat-linux-arm64
+
+      - name: Upload arm64 e2e build
+        if: matrix.e2e_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-linux-arm64
+          path: e2e-linux-arm64.tgz
+          retention-days: 7
+          if-no-files-found: error
+
       # Flatpak is deliberately not built: it needs flatpak-builder and Linux
       # users install the zip, as with 1.1.13, so Linux and macOS pass
       # --targets (the zip maker has no config). Windows must not: with
@@ -98,10 +169,39 @@ jobs:
       # loses their config (Squirrel name, setupExe, description). Without
       # --targets the macOS make hung for 13 minutes.
       - name: Make
+        if: ${{ !matrix.e2e_only }}
         working-directory: desktop
         run: pnpm run make ${{ matrix.make-args }}
 
+      # Make repackaged without DABLO_E2E: the shipped build must keep the
+      # inspector fuse off.
+      - name: Fuse check
+        if: ${{ !matrix.e2e_only }}
+        shell: bash
+        working-directory: desktop
+        run: |
+          out=$(npx --yes @electron/fuses read --app "$GITHUB_WORKSPACE/${{ matrix.fuse-app }}")
+          echo "$out"
+          echo "$out" | grep -Ei 'EnableNodeCliInspectArguments.*Disabled'
+
+      - name: Smoke
+        if: ${{ !matrix.e2e_only }}
+        shell: bash
+        run: |
+          port=$((30000 + RANDOM % 10000))
+          srv=$(mktemp -d)
+          echo '<title>smoke</title>' > "$srv/index.html"
+          py=$(command -v python3 || command -v python)
+          (cd "$srv" && exec "$py" -m http.server "$port" --bind 127.0.0.1) >/dev/null 2>&1 &
+          srvpid=$!
+          trap 'kill $srvpid 2>/dev/null || true' EXIT
+          sleep 2
+          run=""
+          if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a"; fi
+          $run scripts/desktop/smoke.sh "$GITHUB_WORKSPACE/${{ matrix.exe }}" "^http://127\\.0\\.0\\.1:$port/" "--force-server=http://127.0.0.1:$port/" ${{ matrix.extra-args }}
+
       - name: Upload artifacts
+        if: ${{ !matrix.e2e_only }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact-name }}
