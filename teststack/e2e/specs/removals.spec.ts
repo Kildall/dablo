@@ -1,27 +1,43 @@
 import { createServerWithVoiceChannel, expect, test } from "../lib/session";
-import { apiAs, clickCheckbox, closeAll, railTab, closeSettings, makeFriends, newUser, openSettings, shot } from "../lib/social";
+import { apiAs, clickCheckbox, waitForSettingPersisted, closeAll, railTab, closeSettings, makeFriends, newUser, openSettings, shot } from "../lib/social";
 
 // Tasks 12 (no Admin Panel entries), 13 (no Stripe), 14 (brand wordmark), and the
 // removed Donate links.
 
 test("built bundle has no admin panel, Stripe or Donate links", async ({ request, baseURL }) => {
   const html = await (await request.get("/")).text();
-  const assets = new Set<string>();
-  for (const match of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) assets.add(match[1]);
+  const entry = new Set<string>();
+  for (const match of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) entry.add(match[1]);
   for (const tag of html.matchAll(/<link[^>]*>/g)) {
     if (/rel="modulepreload"/.test(tag[0])) {
       const href = tag[0].match(/\shref="([^"]+)"/);
-      if (href) assets.add(href[1]);
+      if (href) entry.add(href[1]);
     }
   }
-  expect(assets.size, "no assets found in /").toBeGreaterThan(0);
+  expect(entry.size, "no assets found in /").toBeGreaterThan(0);
 
-  const forbidden = ["admin.stoatinternal.com", "ko-fi.com/stoatchat", "js.stripe.com"];
-  for (const asset of assets) {
-    const url = new URL(asset, baseURL).toString();
+  // Route-split pages (settings, admin) are dynamic imports that Vite does not
+  // modulepreload, so follow every `./x.js` / `assets/x.js` reference recursively.
+  const bodies = new Map<string, string>();
+  const queue = [...entry].map((asset) => new URL(asset, baseURL).toString());
+  const assetDir = queue[0].slice(0, queue[0].lastIndexOf("/") + 1);
+  while (queue.length > 0 && bodies.size < 600) {
+    const url = queue.shift()!;
+    if (bodies.has(url)) continue;
     const response = await request.get(url);
-    expect(response.ok(), `${url}: ${response.status()}`).toBe(true);
+    if (!response.ok() || !(response.headers()["content-type"] ?? "").includes("javascript")) continue; // not a real chunk (or SPA fallback)
     const body = await response.text();
+    bodies.set(url, body);
+    for (const ref of body.matchAll(/(?:\.\/|\/?assets\/)([A-Za-z0-9_.-]+\.js)\b/g)) {
+      const next = assetDir + ref[1];
+      if (!bodies.has(next)) queue.push(next);
+    }
+  }
+
+  expect(bodies.size, "bundle crawl found suspiciously few chunks").toBeGreaterThanOrEqual(10);
+  const forbidden = ["admin.stoatinternal.com", "ko-fi.com/stoatchat", "js.stripe.com"];
+  for (const [url, body] of bodies) {
+    expect(body.length, `${url} is empty`).toBeGreaterThan(0);
     for (const needle of forbidden) expect(body, `${url} contains ${needle}`).not.toContain(needle);
   }
 });
@@ -55,8 +71,10 @@ test("no Admin Panel entry in any context menu", async ({ browser, baseURL }, te
     await page.getByText("Advanced", { exact: true }).first().click();
     await clickCheckbox(page, "Show 'copy ID' in context menus");
     await expect(page.getByRole("checkbox", { name: "Show 'copy ID' in context menus" })).toBeChecked();
+    // The client writes settings to IndexedDB after a 1200 ms debounce; the steps below
+    // reload the page, so wait for the persisted value instead of sleeping.
+    await waitForSettingPersisted(page, a.id, "advanced:copy_id", true);
     await closeSettings(page);
-    await page.waitForTimeout(2000); // settings are written out asynchronously; the next steps reload the page
 
     const menuFor = async (label: string, open: () => Promise<void>) => {
       await open();
@@ -80,6 +98,23 @@ test("no Admin Panel entry in any context menu", async ({ browser, baseURL }, te
 
     await page.goto(`/server/${server.serverId}/channel/${channel._id}`);
     await expect(page.getByText(text)).toBeVisible({ timeout: 30_000 });
+
+    // member: the user's entry in the member list (right-hand column; the same name
+    // also labels their message, so take the match furthest to the right)
+    await menuFor("member", async () => {
+      const matches = page.getByText(a.creds.username, { exact: true });
+      await expect(matches.first()).toBeVisible();
+      let best = matches.first();
+      let bestX = -1;
+      for (const candidate of await matches.all()) {
+        const box = await candidate.boundingBox();
+        if (box && box.x > bestX) {
+          bestX = box.x;
+          best = candidate;
+        }
+      }
+      await best.click({ button: "right" });
+    });
 
     // server: its entry in the rail (tooltip aria-label is the server name)
     await menuFor("server", async () => {

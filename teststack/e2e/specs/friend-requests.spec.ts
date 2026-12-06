@@ -51,6 +51,10 @@ test("Reject declines the request", async ({ browser, baseURL }) => {
     await expect
       .poll(() => relationshipTo(b.page, c.id), { timeout: 15_000 })
       .toBe("None");
+    // ... and the sender no longer has an outgoing request to B.
+    await expect
+      .poll(() => relationshipTo(c.page, b.id), { timeout: 15_000 })
+      .not.toBe("Outgoing");
 
     await railTab(b.page, "pending").click();
     await expect(b.page.getByText("Incoming – 0")).toBeVisible();
@@ -92,9 +96,11 @@ test("badge counts the request and drops after accepting; frame flashes and stop
       )
       .toBe(true);
 
+    // A NEW flashFrame(false) must follow the focus event (not one from earlier).
+    const before = (await calls()).length;
     await b.page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect
-      .poll(async () => (await calls()).some((c) => c.fn === "flashFrame" && c.args[0] === false))
+      .poll(async () => (await calls()).slice(before).some((c) => c.fn === "flashFrame" && c.args[0] === false))
       .toBe(true);
   } finally {
     await closeAll([a.page, b.page]);

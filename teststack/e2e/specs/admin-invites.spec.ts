@@ -1,24 +1,26 @@
 import type { APIRequestContext } from "@playwright/test";
 
 import { type Credentials, expect, login, newClientPage, registerUser, test, uniqueSuffix } from "../lib/session";
-import { apiAs, closeAll, dialog, inviteOnly, newUser, openSettings, shot } from "../lib/social";
+import { adminSession, apiAs, closeAll, dialog, inviteOnly, newUser, openSettings, shot } from "../lib/social";
 
 // Tasks 10 and 11: the Instance Admin page and registration invites.
 // Needs plan 2's server (invite_only=true, /admin/invites) and an admin account:
 //   eval "$(teststack/e2e/make-admin.sh)"
 
-function adminCreds(): Credentials | undefined {
-  const email = process.env.E2E_ADMIN_EMAIL;
-  const password = process.env.E2E_ADMIN_PASSWORD;
-  // make-admin.sh gives the account the username equal to the email's local part.
-  return email && password ? { email, password, username: email.split("@")[0] } : undefined;
-}
-
+/**
+ * Skips only when the stack cannot run these scenarios (not invite_only, or no
+ * /admin/invites route). On an invite_only stack with the admin variables missing
+ * it FAILS with a clear message, so a run that forgot make-admin.sh is not green.
+ */
 async function requireStack(request: APIRequestContext): Promise<Credentials> {
   test.skip(!(await inviteOnly(request)), "stack is not invite_only (plan 2 / TEST_INVITE_ONLY=true)");
-  const admin = adminCreds();
-  test.skip(!admin, "E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set (eval \"$(teststack/e2e/make-admin.sh)\")");
-  return admin!;
+  const token = await adminSession(request); // throws a clear error when E2E_ADMIN_* is unset
+  const probe = await request.get("/api/admin/invites", { headers: { "x-session-token": token } });
+  test.skip(probe.status() === 404, "/admin/invites is not deployed (plan 2 server image missing)");
+  expect(probe.status(), "GET /admin/invites as the admin account").toBe(200);
+  // make-admin.sh gives the account the username equal to the email's local part.
+  const email = process.env.E2E_ADMIN_EMAIL!;
+  return { email, password: process.env.E2E_ADMIN_PASSWORD!, username: email.split("@")[0] };
 }
 
 test("a normal user has no Instance Admin and gets NotPrivileged", async ({ browser, baseURL, request }) => {

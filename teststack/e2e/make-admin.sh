@@ -7,7 +7,6 @@
 # (deleted with the stack by destroy.sh). Refuses to run unless GET /api/ reports
 # features.invite_only = true. Nothing secret goes to stderr; the password only
 # appears in the exports on stdout.
-# shellcheck disable=SC2029  # client-side expansion of the remote command is intentional
 set -euo pipefail
 
 PI=dietpi@10.0.10.4
@@ -17,9 +16,16 @@ API_CONTAINER=dablotest_api
 
 die() { echo "make-admin: $*" >&2; exit 1; }
 
+# The session token goes to curl through a 0600 header file, never through argv.
+hdr="$(mktemp)"
+trap 'rm -f "$hdr"' EXIT
+
 api() { # api METHOD PATH [TOKEN] ; JSON body on stdin (optional); response body on stdout
   local method="$1" path="$2" token="${3:-}" args=()
-  [ -n "$token" ] && args+=(-H "x-session-token: $token")
+  if [ -n "$token" ]; then
+    printf 'x-session-token: %s\n' "$token" >"$hdr"
+    args+=(-H "@$hdr")
+  fi
   curl -sS -f --resolve "$HOST:443:$CADDY_IP" -X "$method" \
     -H 'content-type: application/json' ${args[@]+"${args[@]}"} --data-binary @- \
     "https://$HOST/api$path"
@@ -35,6 +41,8 @@ username="e2e-admin-$suffix"
 email="$username@example.invalid"
 password="E2e-$(openssl rand -hex 12)"
 
+# $code is built from random hex above; remote expansion is intended.
+# shellcheck disable=SC2029
 ssh "$PI" "docker exec $API_CONTAINER ./revolt-delta admin invite create --code $code --max-uses 1" >/dev/null \
   || die "admin invite create failed (is plan 2's server image deployed?)"
 
@@ -51,9 +59,12 @@ jq -n --arg username "$username" '{username: $username}' | api POST /onboard/com
   || die "onboarding failed"
 
 id="$(printf '' | api GET /users/@me "$token" | jq -r '._id')" || die "could not read the new user"
-[ -n "$id" ] && [ "$id" != null ] || die "no user id"
+[[ $id =~ ^[0-9A-Za-z]{26}$ ]] || die "the server returned an unexpected user id"
 
-ssh "$PI" "docker exec $API_CONTAINER ./revolt-delta admin user promote $id" >/dev/null \
+# $id is validated above (26 alphanumerics) and $API_CONTAINER is a constant, so the
+# client-side expansion into the remote command line is safe.
+# shellcheck disable=SC2029
+ssh "$PI" "docker exec $API_CONTAINER ./revolt-delta admin user promote $(printf %q "$id")" >/dev/null \
   || die "admin user promote failed"
 
 printf 'export E2E_ADMIN_EMAIL=%q E2E_ADMIN_PASSWORD=%q\n' "$email" "$password"

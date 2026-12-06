@@ -1,4 +1,4 @@
-import type { APIRequestContext, Browser, Locator, Page, TestInfo } from "@playwright/test";
+import { type APIRequestContext, type Browser, type Locator, type Page, type TestInfo, expect } from "@playwright/test";
 
 import { installFakeNative } from "./fakeNative";
 import {
@@ -86,20 +86,33 @@ export async function loginToken(request: APIRequestContext, email: string, pass
   return body.token;
 }
 
+let adminToken: Promise<string> | undefined;
+
+/** Session token of the admin account, logged in once per worker. */
+export function adminSession(request: APIRequestContext): Promise<string> {
+  const email = process.env.E2E_ADMIN_EMAIL;
+  const password = process.env.E2E_ADMIN_PASSWORD;
+  if (!email || !password) {
+    return Promise.reject(
+      new Error(
+        "E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD are not set but this stack is invite_only: " +
+          'run `eval "$(teststack/e2e/make-admin.sh)"` first',
+      ),
+    );
+  }
+  adminToken ??= loginToken(request, email, password).catch((error) => {
+    adminToken = undefined;
+    throw error;
+  });
+  return adminToken;
+}
+
 /**
  * A one-use registration invite code, minted as the admin from E2E_ADMIN_EMAIL /
  * E2E_ADMIN_PASSWORD (`eval "$(teststack/e2e/make-admin.sh)"`).
  */
 export async function mintInvite(request: APIRequestContext, maxUses = 1): Promise<string> {
-  const email = process.env.E2E_ADMIN_EMAIL;
-  const password = process.env.E2E_ADMIN_PASSWORD;
-  if (!email || !password) {
-    throw new Error(
-      "this stack is invite_only: set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD " +
-        '(run `eval "$(teststack/e2e/make-admin.sh)"`) so the specs can mint invites',
-    );
-  }
-  const token = await loginToken(request, email, password);
+  const token = await adminSession(request);
   const response = await request.post("/api/admin/invites", {
     headers: { "x-session-token": token },
     data: { max_uses: maxUses },
@@ -147,7 +160,11 @@ export async function lookupDeployed(page: Page): Promise<boolean> {
   return body?._id === me.id;
 }
 
-/** `relationship` of `otherId` as seen by `viewer` (`GET /users/:id`). */
+/**
+ * `relationship` of `otherId` as seen by `viewer` (`GET /users/:id`). A stranger
+ * is not fetchable at all, so 403 MissingPermission maps to "None"; callers that
+ * need to tell "None" from another failure check the status themselves.
+ */
 export async function relationshipTo(viewer: Page, otherId: string): Promise<string> {
   const token = await sessionToken(viewer);
   const response = await viewer.request.get(`/api/users/${otherId}`, { headers: { "x-session-token": token } });
@@ -235,4 +252,50 @@ export async function closeSettings(page: Page): Promise<void> {
 /** Escape a string for use inside a RegExp. */
 export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Wait until a user setting has reached disk. The client debounces writes by
+ * 1200 ms (components/state/index.tsx:49,188-194, DISK_WRITE_WAIT_MS) into
+ * IndexedDB: database "localforage", object store "@<userId>", key "settings"
+ * (Settings store key, stores/Settings.ts:130). A reload before that loses the change.
+ */
+export async function waitForSettingPersisted(
+  page: Page,
+  userId: string,
+  key: string,
+  value: unknown,
+): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ userId, key }) =>
+            new Promise<unknown>((resolve) => {
+              const open = indexedDB.open("localforage");
+              open.onerror = () => resolve(undefined);
+              open.onsuccess = () => {
+                const db = open.result;
+                const store = `@${userId}`;
+                if (!db.objectStoreNames.contains(store)) {
+                  db.close();
+                  resolve(undefined);
+                  return;
+                }
+                const get = db.transaction(store).objectStore(store).get("settings");
+                get.onsuccess = () => {
+                  db.close();
+                  resolve((get.result as Record<string, unknown> | undefined)?.[key]);
+                };
+                get.onerror = () => {
+                  db.close();
+                  resolve(undefined);
+                };
+              };
+            }),
+          { userId, key },
+        ),
+      { message: `setting ${key} never reached IndexedDB`, timeout: 10_000 },
+    )
+    .toBe(value);
 }

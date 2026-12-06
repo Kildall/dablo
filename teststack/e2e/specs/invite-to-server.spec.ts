@@ -22,11 +22,10 @@ test("invite a friend to a server from their context menu", async ({ browser, ba
     await expect(target).toBeVisible();
     await shot(a.page, testInfo, "invite-to-server-submenu");
     await target.click();
-    // The brief expects the check icon next to the server. On the 26eaaa9d9 build the
-    // menu is dismissed by the click, so the icon cannot be observed (product finding in
-    // task-15-report.md); record it instead of failing, the DM below is the real proof.
-    const checkShown = await target.getByText("check", { exact: true }).isVisible().catch(() => false);
-    testInfo.annotations.push({ type: "check-icon-visible", description: String(checkShown) });
+    // The submenu stays open after sending (fix(web): keep the Invite to Server
+    // submenu open after sending) and the clicked server row shows the check icon.
+    await expect(target).toBeVisible();
+    await expect(target.getByText("check", { exact: true })).toBeVisible({ timeout: 15_000 });
     await shot(a.page, testInfo, "invite-to-server-sent");
 
     // B's DM with A: the last message is the invite link.

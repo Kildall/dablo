@@ -50,6 +50,8 @@ test("the rail Home button opens /friends", async ({ page }, testInfo) => {
 // so the loading screen stays up long enough to photograph; no assertion on the
 // layout, the screenshot is reviewed by eye.
 test("initial loading screen (screenshot for review)", async ({ browser, baseURL }, testInfo) => {
+  // Non-gating capture: it asserts only that the app boots, the picture is for a human.
+  testInfo.annotations.push({ type: "non-gating", description: "W7 loading screen screenshot for manual review" });
   const page = await newClientPage(browser, baseURL);
   try {
     await page.route("**/assets/*.js", async (route) => {
