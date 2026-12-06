@@ -1,0 +1,94 @@
+/**
+ * Shared AudioContext for volume boosting (volume > 1.0).
+ *
+ * All boosted tracks share one context with a GainNode each, which stays well
+ * within the browser's limit on AudioContexts.
+ *
+ * Audio pipeline per boosted track:
+ *   MediaStreamTrack -> MediaStreamAudioSourceNode -> GainNode -> destination
+ *
+ * The context is created lazily, so importing this module never touches the
+ * Web Audio API (safe under SSR and in tests).
+ */
+
+/** `AudioContext#setSinkId` is not part of every browser's or TS lib's typings. */
+type SinkAudioContext = AudioContext & {
+  setSinkId?: (sinkId: string) => Promise<void>
+}
+
+class BoostAudioContext {
+  #context: AudioContext | null = null
+  #sinkId: string | undefined
+  #nodes = new Map<string, { gain: GainNode; source: MediaStreamAudioSourceNode }>()
+
+  /** Route a context to the stored output device; the default device needs no routing. */
+  #applySink(context: AudioContext): Promise<void> {
+    const sinkContext = context as SinkAudioContext
+    const sinkId = this.#sinkId
+    if (!sinkId || sinkId === 'default' || typeof sinkContext.setSinkId !== 'function') {
+      return Promise.resolve()
+    }
+
+    return sinkContext.setSinkId(sinkId).catch(() => {})
+  }
+
+  #ensureContext(): AudioContext {
+    if (!this.#context || this.#context.state === 'closed') {
+      this.#context = new AudioContext()
+      // issued before any source connects to it
+      void this.#applySink(this.#context)
+    }
+    return this.#context
+  }
+
+  add(trackSid: string, track: MediaStreamTrack, volume: number): GainNode {
+    this.remove(trackSid)
+
+    const context = this.#ensureContext()
+    const source = context.createMediaStreamSource(new MediaStream([track]))
+    const gain = context.createGain()
+    gain.gain.value = volume
+    source.connect(gain)
+    gain.connect(context.destination)
+
+    this.#nodes.set(trackSid, { gain, source })
+    return gain
+  }
+
+  setVolume(trackSid: string, volume: number): void {
+    const node = this.#nodes.get(trackSid)
+    if (node) {
+      node.gain.gain.value = volume
+    }
+  }
+
+  remove(trackSid: string): void {
+    const node = this.#nodes.get(trackSid)
+    if (node) {
+      node.source.disconnect()
+      node.gain.disconnect()
+      this.#nodes.delete(trackSid)
+    }
+  }
+
+  /** Remember the output device, and re-route the live context if there is one. */
+  async setSinkId(deviceId: string): Promise<void> {
+    this.#sinkId = deviceId
+    if (this.#context && this.#context.state !== 'closed') {
+      await this.#applySink(this.#context)
+    }
+  }
+
+  /** Close the context; the stored output device is kept for the next one. */
+  dispose(): void {
+    for (const trackSid of [...this.#nodes.keys()]) {
+      this.remove(trackSid)
+    }
+    void this.#context?.close()
+    this.#context = null
+  }
+}
+
+export { BoostAudioContext }
+
+export const boostAudioContext = new BoostAudioContext()
