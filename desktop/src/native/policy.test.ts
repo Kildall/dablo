@@ -107,10 +107,7 @@ test("navigation stays on the active origin", () => {
   ]) {
     assert.equal(allowNavigation(u, A), false);
   }
-  assert.equal(
-    allowNavigation("file:///app/selector/index.html", null),
-    false,
-  );
+  assert.equal(allowNavigation("file:///app/selector/index.html", null), false);
 });
 
 test("trusted sender is the main frame on the active origin", () => {
