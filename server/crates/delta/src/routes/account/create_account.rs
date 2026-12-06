@@ -7,11 +7,11 @@ use revolt_config::config;
 use revolt_database::{
     util::{
         captcha::check_captcha,
-        email::validate_email,
+        email::{normalise_email, validate_email},
         password::assert_safe,
         shield::{validate_shield, ShieldValidationInput},
     },
-    Account, Database,
+    Account, Database, RegistrationInvite,
 };
 use revolt_models::v0;
 use revolt_result::{create_error, Result};
@@ -47,28 +47,46 @@ pub async fn create_account(
     // Ensure password is safe to use
     assert_safe(&data.password).await?;
 
-    // If required, fetch valid invite
-    let invite = if config().await.api.registration.invite_only {
-        if let Some(invite) = data.invite {
-            Some(db.fetch_account_invite(&invite).await?)
-        } else {
+    // If required, reserve one use of a registration invite
+    let reservation = if config().await.api.registration.invite_only {
+        let Some(code) = data
+            .invite
+            .as_deref()
+            .map(str::trim)
+            .filter(|code| !code.is_empty())
+        else {
             return Err(create_error!(MissingInvite));
-        }
+        };
+
+        Some(RegistrationInvite::reserve(db, code).await?)
     } else {
         None
     };
 
-    // Create account
-    let account = Account::new(db, data.email, data.password, true).await?;
+    // Create account (an existing email only gets a reset email, so it is not new)
+    let result = match db
+        .fetch_account_by_normalised_email(&normalise_email(data.email.clone()))
+        .await
+    {
+        Ok(existing) => Account::new(db, data.email, data.password, true)
+            .await
+            .map(|account| (account, existing.is_none())),
+        Err(error) => Err(error),
+    };
 
-    // Use up the invite
-    if let Some(mut invite) = invite {
-        invite.claimed_by = Some(account.id);
-        invite.used = true;
+    // Use up the invite for a new account, otherwise give it back
+    if let Some(reservation) = reservation {
+        let outcome = match &result {
+            Ok((account, true)) => reservation.claim(db, &account.id).await,
+            _ => reservation.release(db).await,
+        };
 
-        db.save_account_invite(&invite).await?;
+        if let Err(error) = outcome {
+            log::error!("Failed to update registration invite after sign-up: {error:?}");
+        }
     }
 
+    result?;
     Ok(EmptyResponse)
 }
 
