@@ -82,23 +82,38 @@ async function waitForApp(page: Page, username: string): Promise<void> {
  * - abort the changelog fetch to changelog.stoat.chat
  *   (components/modal/modals/Changelog.tsx:23, opened on login by
  *   components/client/index.tsx:43-58) so no "What's new" modal covers the UI;
- * - abort the RNNoise worklet download from jsdelivr
- *   (rtc/VoiceProcessor.ts:74-79 -> livekit-rnnoise-processor RNNoiseNode.loadModule).
+ * - abort the RNNoise worklet download from the self-hosted /rnnoise/ path
+ *   (rtc/VoiceProcessor.ts:74-79 -> livekit-rnnoise-processor RNNoiseNode.loadModule)
+ *   and, as a guard, from jsdelivr (the upstream default, which must never be
+ *   contacted: see noisePage).
  *   Fake devices produce synthetic tones that RNNoise removes, after which
  *   LiveKit's default Opus DTX drops to a few packets per second and the
  *   50-packet bar can't be met. With the worklet unreachable, VoiceProcessor.init
  *   rejects and livekit-client's LocalTrack.setProcessor never swaps the sender
  *   track, so the raw (fake) microphone keeps publishing. Set E2E_ALLOW_RNNOISE=1
- *   to leave it alone.
+ *   to lift only the self-hosted block (the jsdelivr block stays).
  */
 export async function prepareContext(context: BrowserContext): Promise<void> {
   await installRtcCapture(context);
   await context.route("https://changelog.stoat.chat/**", (route) => route.abort());
+  await context.route("https://cdn.jsdelivr.net/gh/dadadah/livekit-rnnoise-processor*/**", (route) =>
+    route.abort(),
+  );
   if (!["1", "true"].includes(process.env.E2E_ALLOW_RNNOISE ?? "")) {
-    await context.route("https://cdn.jsdelivr.net/gh/dadadah/livekit-rnnoise-processor*/**", (route) =>
-      route.abort(),
-    );
+    await context.route("**/rnnoise/**", (route) => route.abort());
   }
+}
+
+/**
+ * Record requests the page makes to cdn.jsdelivr.net (the upstream RNNoise
+ * default). Call before navigating; the stack must make none.
+ */
+export function noisePage(page: Page): { cdnRequests: string[] } {
+  const cdnRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname === "cdn.jsdelivr.net") cdnRequests.push(request.url());
+  });
+  return { cdnRequests };
 }
 
 /**

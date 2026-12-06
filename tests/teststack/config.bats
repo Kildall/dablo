@@ -79,3 +79,11 @@ assert not any(c.get("sentry",{}).values())' "$R/Revolt.toml"
   run yq '.services | to_entries | .[] | select(.value.cap_add) | .key + " " + (.value.cap_add | join(","))' "$R/compose.yaml"
   [ "$output" = "e2e-peer NET_ADMIN" ]
 }
+@test "web serves the RNNoise worklet itself" {
+  run yq '.services.web.environment.VITE_RNNOISE_WORKLET_CDN_URL' "$R/compose.yaml"
+  [ "$output" = "https://dablo-test.kildall.ar/rnnoise/" ]
+}
+@test "no external CDN in the rendered stack" {
+  run grep -rn 'jsdelivr' "$R"
+  [ "$status" -ne 0 ]
+}

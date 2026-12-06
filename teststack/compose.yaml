@@ -192,7 +192,8 @@ services:
       VITE_DEV_WS_URL: wss://dablo-test.kildall.ar/ws
       VITE_DEV_MEDIA_URL: https://dablo-test.kildall.ar/autumn
       VITE_DEV_PROXY_URL: https://dablo-test.kildall.ar/january
-      # GIF and RNNoise variables intentionally unset.
+      VITE_RNNOISE_WORKLET_CDN_URL: https://dablo-test.kildall.ar/rnnoise/
+      # GIF variables intentionally unset.
     networks:
       dablotest_net: {}
 
