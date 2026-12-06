@@ -187,7 +187,7 @@ export function createMainWindow(
   });
 
   // a window that has the user's attention stops asking for it
-  mainWindow.on("focus", () => mainWindow.flashFrame(false));
+  win.on("focus", () => win.flashFrame(false));
 
   // update tray menu when window is shown/hidden
   mainWindow.on("show", updateTrayMenu);
