@@ -1,6 +1,6 @@
 import { type ElectronApplication, expect, type Page, test } from "@playwright/test";
 
-import { addServer, closeApp, connect, launchApp, selectorWindow } from "../lib/app";
+import { addServer, closeApp, connect, ensureTwoSources, launchApp, selectorWindow } from "../lib/app";
 import { type Stub, startStub } from "../lib/stub";
 
 test.skip(process.platform === "darwin", "no screen-recording grant on CI; macOS 15 uses the system picker");
@@ -39,41 +39,6 @@ function sourceCount(app: ElectronApplication): Promise<number> {
   return app.evaluate(
     async ({ desktopCapturer }) => (await desktopCapturer.getSources({ types: ["screen", "window"] })).length,
   );
-}
-
-/**
- * The picker needs two sources (one is shared without it), and xvfb without a
- * window manager lists only the screen. Patch desktopCapturer.getSources in the
- * main process (the handler looks it up at call time) so that a single real
- * source gets a renamed copy: same id, thumbnail and icon, so either pick
- * yields a working stream. Fails when the runner has no real source at all.
- */
-async function ensureTwoSources(app: ElectronApplication): Promise<void> {
-  const real = await app.evaluate(async ({ desktopCapturer }) => {
-    type GetSources = typeof desktopCapturer.getSources;
-    const realGet: GetSources = desktopCapturer.getSources.bind(desktopCapturer);
-    const patched: GetSources = async (options) => {
-      const sources = await realGet(options);
-      if (sources.length !== 1) return sources;
-      return [...sources, { ...sources[0], name: `${sources[0].name} (copy)` }];
-    };
-    try {
-      desktopCapturer.getSources = patched;
-    } catch {
-      // a read-only property: try to redefine it below
-    }
-    if (desktopCapturer.getSources !== patched) {
-      try {
-        Object.defineProperty(desktopCapturer, "getSources", { value: patched, writable: true, configurable: true });
-      } catch (err) {
-        throw new Error(`could not patch desktopCapturer.getSources: ${String(err)}`);
-      }
-    }
-    return (await realGet({ types: ["screen", "window"] })).length;
-  });
-  console.log(`real capture sources on this runner: ${real}`);
-  const why = `no real capture source on this runner (count ${real}): the picker cannot be tested here`;
-  expect(real, why).toBeGreaterThan(0);
 }
 
 /** Listeners waiting for a picker answer in the main process. */
