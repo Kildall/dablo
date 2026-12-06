@@ -84,6 +84,11 @@ export async function startStub(
           app: opts.app ?? `http://127.0.0.1:${port}/`,
         }),
       );
+    } else if (req.method === "GET" && path === "/go") {
+      // a redirect from the server's own origin to wherever ?to= says
+      const to = new URL(req.url ?? "/", "http://stub.invalid").searchParams.get("to") ?? "/";
+      res.writeHead(302, { location: to });
+      res.end();
     } else if (req.method === "GET" && path === "/frame") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(FRAME_PAGE);

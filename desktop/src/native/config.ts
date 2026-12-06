@@ -4,7 +4,8 @@ import { ipcMain } from "electron";
 import Store from "electron-store";
 
 import { destroyDiscordRpc, initDiscordRpc } from "./discordRpc";
-import { mainWindow } from "./window";
+import { PAGE_CONFIG_KEYS, pageConfigUpdate } from "./policy";
+import { fromActivePage, mainWindow } from "./window";
 
 const schema = {
   firstLaunch: {
@@ -215,11 +216,16 @@ class Config {
 
 export const config = new Config();
 
-ipcMain.on("config", (_, newConfig: Partial<DesktopConfig>) => {
-  console.info("Received new configuration", newConfig);
-  Object.entries(newConfig).forEach(
-    ([key, value]) => (config[key as keyof DesktopConfig] = value as never),
-  );
+// Only the active server's page may change settings, and only the ones its
+// settings page offers
+ipcMain.on("config", (event, newConfig: unknown) => {
+  if (!fromActivePage(event)) return;
+  const update = pageConfigUpdate(newConfig);
+  console.info("Received new configuration", update);
+  for (const key of PAGE_CONFIG_KEYS) {
+    const value = update[key];
+    if (value !== undefined) config[key] = value;
+  }
 });
 
 ipcMain.on("config:sync", (event) => {

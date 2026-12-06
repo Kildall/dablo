@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { app, ipcMain } from "electron";
 
-import { createMainWindow, mainWindow } from "./window";
+import { createMainWindow, fromActivePage, mainWindow } from "./window";
 
 /**
  * Link scheme (stoat://)
@@ -76,9 +76,12 @@ export function openDeepLink(link: string) {
  * it twice only opens the same page.
  */
 export function initDeepLinks() {
-  ipcMain.handle("takeNavigation", () => pending ?? null);
-  ipcMain.on("navigationDone", (_, id: number) => {
-    if (pending?.id === id) pending = undefined;
+  // only the active server's page gets the link or confirms it
+  ipcMain.handle("takeNavigation", (event) =>
+    fromActivePage(event) ? (pending ?? null) : null,
+  );
+  ipcMain.on("navigationDone", (event, id: number) => {
+    if (fromActivePage(event) && pending?.id === id) pending = undefined;
   });
 }
 

@@ -13,12 +13,7 @@ import {
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
 
 import { config } from "./config";
-import {
-  decidePermission,
-  flashAction,
-  isTrustedSender,
-  originOf,
-} from "./policy";
+import { allowIpc, decidePermission, flashAction, originOf } from "./policy";
 import {
   PickSlot,
   THUMBNAIL_SIZE,
@@ -301,20 +296,37 @@ export function createMainWindow(
   // }, 1000);
 }
 
+/** The sender of an IPC message, sent or invoked */
+type IpcSource = Pick<Electron.IpcMainEvent, "sender" | "senderFrame">;
+
+function allowedSender(event: IpcSource, audience: "chat" | "window") {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  const { webContents } = mainWindow;
+  const frame = event.senderFrame;
+  return allowIpc({
+    audience,
+    inMainWindow: event.sender.id === webContents.id,
+    isMainFrame: frame !== null && frame === webContents.mainFrame,
+    frameUrl: frame?.url,
+    activeOrigin: activeOrigin(),
+    selectorShown: currentView.kind === "selector",
+  });
+}
+
 /**
  * Whether an IPC message comes from the main frame of the active server's
  * page in the main window
  */
-function fromActivePage(event: Electron.IpcMainEvent): boolean {
-  if (!mainWindow || mainWindow.isDestroyed()) return false;
-  const { webContents } = mainWindow;
-  const frame = event.senderFrame;
-  return (
-    event.sender.id === webContents.id &&
-    frame !== null &&
-    frame === webContents.mainFrame &&
-    isTrustedSender(frame.url, frame === event.sender.mainFrame, activeOrigin())
-  );
+export function fromActivePage(event: IpcSource): boolean {
+  return allowedSender(event, "chat");
+}
+
+/**
+ * Whether an IPC message comes from the page the main window shows: the
+ * active server's page or the selector
+ */
+export function fromWindowPage(event: IpcSource): boolean {
+  return allowedSender(event, "window");
 }
 
 /**
@@ -484,11 +496,17 @@ export function showView(view: WindowView, visible?: boolean) {
 //
 // The window can in theory be recreated, and this is done in practice on macOS,
 // so this is registered app-wide
-ipcMain.on("minimise", () => mainWindow?.minimize());
-ipcMain.on("maximise", () =>
-  mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize(),
-);
-ipcMain.on("close", () => mainWindow?.close());
+ipcMain.on("minimise", (event) => {
+  if (fromWindowPage(event)) mainWindow.minimize();
+});
+ipcMain.on("maximise", (event) => {
+  if (!fromWindowPage(event)) return;
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+});
+ipcMain.on("close", (event) => {
+  if (fromWindowPage(event)) mainWindow.close();
+});
 ipcMain.on("flashFrame", (event, flash) => {
   if (!fromActivePage(event)) return;
   switch (flashAction(flash, mainWindow.isFocused())) {

@@ -1,7 +1,7 @@
 import { NativeImage, app, ipcMain, nativeImage } from "electron";
 import path from "node:path";
 
-import { mainWindow } from "./window";
+import { fromActivePage, mainWindow } from "./window";
 
 // internal state
 const nativeIcons: Record<number, NativeImage> = {};
@@ -48,5 +48,9 @@ export async function setBadgeCount(count: number) {
 }
 
 export function initBadges() {
-  ipcMain.on("setBadgeCount", (_event, count: number) => setBadgeCount(count));
+  ipcMain.on("setBadgeCount", (event, count: unknown) => {
+    if (fromActivePage(event) && typeof count === "number") {
+      setBadgeCount(count);
+    }
+  });
 }

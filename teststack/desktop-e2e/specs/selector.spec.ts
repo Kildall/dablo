@@ -362,6 +362,20 @@ test("navigation is locked", async () => {
     await sleep(1000);
     expect(chat.url().startsWith(stub.origin)).toBe(true);
 
+    // nor by a redirect from the server's own origin
+    await chat.evaluate(() => {
+      location.href = "/go?to=" + encodeURIComponent("https://example.invalid/");
+    });
+    await expect.poll(() => stub.requests.some((r) => r.startsWith("GET /go?"))).toBe(true);
+    await sleep(1000);
+    expect(chat.url().startsWith(stub.origin)).toBe(true);
+    expect(chat.url()).not.toContain("/go");
+    // a redirect that stays on the origin is followed
+    await chat.evaluate(() => {
+      location.href = "/go?to=" + encodeURIComponent("/after");
+    });
+    await expect.poll(() => chat.url()).toContain("/after");
+
     sel = await switchServer(app, chat);
     await sel.evaluate(() => {
       location.href = "file:///";

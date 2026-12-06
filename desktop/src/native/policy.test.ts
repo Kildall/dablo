@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  PAGE_CONFIG_KEYS,
+  allowIpc,
   allowNavigation,
+  allowRedirect,
   decidePermission,
   flashAction,
   isTrustedSender,
   originOf,
+  pageConfigUpdate,
   resolveStartTarget,
 } from "./policy.ts";
 
@@ -144,4 +148,106 @@ test("start target order", () => {
     resolveStartTarget({ forced: null, current: null, autoConnect: null }),
     { kind: "selector" },
   );
+});
+
+test("a main-frame redirect is a navigation to its target", () => {
+  // a 302 from the server's own origin to another one
+  assert.equal(allowRedirect("https://evil.example/", true, A), false);
+  assert.equal(allowRedirect("file:///etc/passwd", true, A), false);
+  assert.equal(allowRedirect(`${A}/login`, true, A), true);
+  // http and https are different origins
+  assert.equal(allowRedirect("http://dablo.kildall.ar/", true, A), false);
+  // nothing redirects the selector
+  assert.equal(allowRedirect(`${A}/`, true, null), false);
+  // embeds in the page may redirect
+  assert.equal(allowRedirect("https://cdn.example/x", false, A), true);
+});
+
+const SELECTOR_URL = "file:///opt/Stoat/resources/selector/index.html";
+const fromChat = {
+  inMainWindow: true,
+  isMainFrame: true,
+  frameUrl: `${A}/app`,
+  activeOrigin: A,
+  selectorShown: false,
+};
+const fromSelector = {
+  inMainWindow: true,
+  isMainFrame: true,
+  frameUrl: SELECTOR_URL,
+  activeOrigin: null,
+  selectorShown: true,
+};
+
+test("chat channels answer only the active server's page", () => {
+  const chat = { audience: "chat" as const };
+  assert.equal(allowIpc({ ...chat, ...fromChat }), true);
+  // another window, an embedded frame, a page of another origin
+  assert.equal(allowIpc({ ...chat, ...fromChat, inMainWindow: false }), false);
+  assert.equal(allowIpc({ ...chat, ...fromChat, isMainFrame: false }), false);
+  for (const frameUrl of [
+    "https://evil.example/",
+    "http://dablo.kildall.ar/",
+    SELECTOR_URL,
+    "about:blank",
+    "",
+    null,
+    undefined,
+  ]) {
+    assert.equal(allowIpc({ ...chat, ...fromChat, frameUrl }), false);
+  }
+  // the selector page has no business on them
+  assert.equal(allowIpc({ ...chat, ...fromSelector }), false);
+});
+
+test("window controls also answer the selector page", () => {
+  const win = { audience: "window" as const };
+  assert.equal(allowIpc({ ...win, ...fromChat }), true);
+  assert.equal(allowIpc({ ...win, ...fromSelector }), true);
+  const selector = { ...win, ...fromSelector };
+  assert.equal(allowIpc({ ...selector, inMainWindow: false }), false);
+  assert.equal(allowIpc({ ...selector, isMainFrame: false }), false);
+  // a web page is not the selector, and a local file is not the chat
+  const evil = "https://evil.example/";
+  assert.equal(allowIpc({ ...selector, frameUrl: evil }), false);
+  const chat = { ...win, ...fromChat };
+  assert.equal(allowIpc({ ...chat, frameUrl: evil }), false);
+  assert.equal(allowIpc({ ...chat, frameUrl: SELECTOR_URL }), false);
+});
+
+test("a page may set exactly the settings its settings page offers", () => {
+  const offered = [
+    "customFrame",
+    "discordRpc",
+    "hardwareAcceleration",
+    "minimiseToTray",
+    "spellchecker",
+    "startMinimisedToTray",
+  ];
+  assert.deepEqual([...PAGE_CONFIG_KEYS].sort(), offered);
+  const one = { minimiseToTray: false };
+  assert.deepEqual(pageConfigUpdate(one), one);
+  const all = Object.fromEntries(PAGE_CONFIG_KEYS.map((k) => [k, true]));
+  assert.deepEqual(pageConfigUpdate(all), all);
+});
+
+test("other keys and other value types are dropped", () => {
+  const update = pageConfigUpdate({
+    firstLaunch: true,
+    windowState: { x: 1, y: 1, width: 1, height: 1, isMaximised: true },
+    sync: "x",
+    snapshot: {},
+    constructor: true,
+    spellchecker: "yes",
+    discordRpc: 1,
+    customFrame: null,
+    hardwareAcceleration: false,
+  });
+  assert.deepEqual(update, { hardwareAcceleration: false });
+  // inherited keys do not count
+  const inherited: unknown = Object.create({ spellchecker: false });
+  assert.deepEqual(pageConfigUpdate(inherited), {});
+  for (const junk of [null, undefined, "x", 1, true, [], [{ discordRpc: 1 }]]) {
+    assert.deepEqual(pageConfigUpdate(junk), {});
+  }
 });

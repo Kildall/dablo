@@ -19,7 +19,7 @@ import {
   registerProtocol,
 } from "./native/deepLink";
 import { initDiscordRpc } from "./native/discordRpc";
-import { allowNavigation } from "./native/policy";
+import { allowNavigation, allowRedirect } from "./native/policy";
 import {
   initServers,
   openStartWindow,
@@ -185,6 +185,14 @@ if (acquiredLock) {
     // prevent navigation out of the active server's origin
     contents.on("will-navigate", (event, navigationUrl) => {
       if (!allowNavigation(navigationUrl, activeOrigin())) {
+        event.preventDefault();
+      }
+    });
+
+    // a redirect is a navigation to where it leads: a 302 from the server's
+    // own origin must not take the window elsewhere
+    contents.on("will-redirect", (event) => {
+      if (!allowRedirect(event.url, event.isMainFrame, activeOrigin())) {
         event.preventDefault();
       }
     });
