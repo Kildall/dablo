@@ -76,8 +76,9 @@ export async function openedExternal(app: ElectronApplication): Promise<string[]
 }
 
 /**
- * Terminate the app. Playwright's close() quits it, but the app defers its
- * first will-quit and may hide to the tray, so fall back to killing it.
+ * Terminate the app. Playwright's close() asks it to quit, but in CI that path
+ * never finished (the app's deferred will-quit / tray handling), so exit the
+ * main process directly, and kill the process tree if even that hangs.
  */
 export async function closeApp(app: ElectronApplication): Promise<void> {
   const proc = app.process();
@@ -87,17 +88,24 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
     else proc.once("exit", () => resolve());
   });
   const timeout = (ms: number) => new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms));
+  const treeKill = () => {
+    // Windows: helper processes outlive a killed main process and keep the
+    // test worker from exiting, so kill the tree while the main one is alive.
+    if (process.platform === "win32" && pid) {
+      spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
+    } else {
+      proc.kill("SIGKILL");
+    }
+  };
   const started = Date.now();
-  app.close().catch(() => {});
-  const graceful = (await Promise.race([exited, timeout(15_000)])) !== "timeout";
+  app.evaluate(({ app: electronApp }) => electronApp.exit(0)).catch(() => {});
+  const graceful = (await Promise.race([exited, timeout(10_000)])) !== "timeout";
   if (!graceful) {
-    proc.kill("SIGKILL");
+    app.close().catch(() => {});
+    treeKill();
     await Promise.race([exited, timeout(10_000)]);
+  } else if (process.platform === "win32") {
+    treeKill();
   }
-  // Windows: helper processes can outlive the main one and keep the test
-  // worker from exiting; kill whatever is left of the tree.
-  if (process.platform === "win32" && pid) {
-    spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
-  }
-  console.log(`closeApp: ${graceful ? "graceful" : "killed"} after ${Date.now() - started} ms`);
+  console.log(`closeApp: ${graceful ? "exit(0)" : "killed"} after ${Date.now() - started} ms`);
 }
