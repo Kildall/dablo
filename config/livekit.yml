@@ -1,27 +1,27 @@
+# LiveKit config for the root docker-compose.yml, modelled on teststack/livekit.yml.tmpl.
+# The address clients send media to is set with --node-ip in docker-compose.yml
+# (LIVEKIT_NODE_IP in .env). No TURN: clients must reach that address directly.
 port: 7880
 redis:
   address: redis:6379
   username: ""
   password: ""
 webhook:
-  api_key: worldwide
+  api_key: "worldwide"
   urls:
     - "http://voice-ingress:8500/worldwide"
 room:
   auto_create: true
   empty_timeout: 300
 rtc:
-  port_range_start: 7882
-  port_range_end: 7892
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
   use_external_ip: false
-  node_ip: 127.0.0.1
 turn:
-  enabled: true
-  udp_port: 3478
-audio:
-  active_red_encoding: true
-  enable_loss_proxying: true
+  enabled: false
 logging:
-  level: debug
+  level: info
 keys:
-  worldwide: ZjCofRlfm6GGtjlifmNpCDkcQbEIIVC0
+  # Must match [api.livekit.nodes.worldwide] in config/Revolt.toml.
+  "worldwide": "dev-only-change-me-livekit-secret-0000"

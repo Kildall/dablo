@@ -1,8 +1,15 @@
-services:
-  # --- Infrastructure ---
+# Self-host of this tree, modelled on teststack/compose.yaml (the tested reference).
+# Images are the ones CI publishes: set DABLO_TAG in .env to sha-<full commit sha>.
+# There is deliberately no default tag. Not included: pushd, gifbox, mail.
+# Before exposing it, change the passwords here and the secrets in config/ (see README.md).
 
+services:
   database:
-    image: mongo
+    # Pinned: an untagged `mongo` resolves to a newer major that refuses 8.2 data.
+    image: mongo:8.2.9
+    restart: unless-stopped
+    # The server uses multi-document transactions, which need a replica set.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo-data:/data/db
     ulimits:
@@ -10,258 +17,153 @@ services:
         soft: 65536
         hard: 65536
     healthcheck:
-      test: mongosh --eval "db.adminCommand('ping')" --quiet
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - stoat
+      # Initiates the single-node replica set on first start.
+      test: ["CMD-SHELL", "echo \"try { rs.status().ok } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'database:27017'}]}).ok }\" | mongosh --quiet | grep -q 1"]
+      interval: 5s
+      timeout: 30s
+      retries: 30
 
   redis:
-    image: eqalpha/keydb
+    image: redis:7-alpine
+    restart: unless-stopped
     healthcheck:
-      test: keydb-cli ping
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - stoat
 
   rabbit:
-    image: rabbitmq:4-management
+    image: rabbitmq:4
+    restart: unless-stopped
     environment:
+      # Must match [rabbit] in config/Revolt.toml.
       RABBITMQ_DEFAULT_USER: rabbituser
       RABBITMQ_DEFAULT_PASS: rabbitpass
     volumes:
       - rabbit-data:/var/lib/rabbitmq
-    ports:
-      - "15672:15672"
     healthcheck:
-      test: rabbitmq-diagnostics -q ping
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - stoat
 
   minio:
-    image: minio/minio
-    command: server /data
+    image: pgsty/silo
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
     environment:
+      # Must match [files.s3] in config/Revolt.toml.
       MINIO_ROOT_USER: minioautumn
       MINIO_ROOT_PASSWORD: minioautumn
+      MINIO_REGION: minio
     volumes:
       - minio-data:/data
-    ports:
-      - "14009:9000"
-      - "14010:9001"
-    restart: always
     networks:
-      - stoat
+      default:
+        aliases:
+          # autumn addresses the bucket as a virtual host (path_style_buckets = false).
+          - revolt-uploads.minio
 
   createbuckets:
-    image: minio/mc
+    image: pgsty/mc
+    restart: "no"
     depends_on:
       - minio
     entrypoint: >
-      /bin/sh -c "while ! /usr/bin/mc ready minio; do
-        /usr/bin/mc alias set minio http://minio:9000 minioautumn minioautumn;
+      /bin/sh -c "until /usr/bin/mc alias set minio http://minio:9000 minioautumn minioautumn; do
         echo 'Waiting minio...' && sleep 1;
-      done; /usr/bin/mc mb minio/revolt-uploads; exit 0;"
-    networks:
-      - stoat
-
-  maildev:
-    image: maildev/maildev
-    ports:
-      - "14025:25"
-      - "14080:8080"
-    environment:
-      MAILDEV_SMTP_PORT: 25
-      MAILDEV_WEB_PORT: 8080
-      MAILDEV_INCOMING_USER: smtp
-      MAILDEV_INCOMING_PASS: smtp
-    networks:
-      - stoat
-
-  # --- Backend ---
+      done; /usr/bin/mc mb --ignore-existing minio/revolt-uploads; exit 0;"
 
   api:
-    build:
-      context: ./server
-      target: api
-    ports:
-      - "14702:14702"
+    image: ghcr.io/kildall/dablo-api:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
     volumes:
       - ./config/Revolt.toml:/Revolt.toml:ro
     depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbit:
-        condition: service_healthy
-    networks:
-      - stoat
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
 
   events:
-    build:
-      context: ./server
-      target: events
-    ports:
-      - "14703:14703"
+    image: ghcr.io/kildall/dablo-events:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
     volumes:
       - ./config/Revolt.toml:/Revolt.toml:ro
     depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbit:
-        condition: service_healthy
-    networks:
-      - stoat
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
 
   autumn:
-    build:
-      context: ./server
-      target: autumn
-    ports:
-      - "14704:14704"
+    image: ghcr.io/kildall/dablo-autumn:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
     volumes:
       - ./config/Revolt.toml:/Revolt.toml:ro
     depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      createbuckets:
-        condition: service_completed_successfully
-    networks:
-      - stoat
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      createbuckets: {condition: service_completed_successfully}
 
   january:
-    build:
-      context: ./server
-      target: january
-    ports:
-      - "14705:14705"
+    image: ghcr.io/kildall/dablo-january:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
     volumes:
       - ./config/Revolt.toml:/Revolt.toml:ro
     depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    networks:
-      - stoat
-
-  gifbox:
-    build:
-      context: ./server
-      target: gifbox
-    ports:
-      - "14706:14706"
-    volumes:
-      - ./config/Revolt.toml:/Revolt.toml:ro
-    networks:
-      - stoat
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
 
   crond:
-    build:
-      context: ./server
-      target: crond
+    image: ghcr.io/kildall/dablo-crond:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
     volumes:
       - ./config/Revolt.toml:/Revolt.toml:ro
     depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    networks:
-      - stoat
-
-  pushd:
-    build:
-      context: ./server
-      target: pushd
-    volumes:
-      - ./config/Revolt.toml:/Revolt.toml:ro
-    depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbit:
-        condition: service_healthy
-    networks:
-      - stoat
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
 
   voice-ingress:
-    build:
-      context: ./server
-      target: voice-ingress
+    image: ghcr.io/kildall/dablo-voice-ingress:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
     volumes:
       - ./config/Revolt.toml:/Revolt.toml:ro
     depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbit:
-        condition: service_healthy
-    networks:
-      - stoat
-
-  # --- Frontend ---
-
-  web:
-    build:
-      context: ./web
-      target: prod
-    ports:
-      - "14701:8080"
-    volumes:
-      - ./config/Revolt.toml:/Revolt.toml:ro
-    environment:
-      # Required: API URL (not in Revolt.toml, must be set explicitly)
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:14702}
-      # Optional overrides: set in .env to override Revolt.toml values
-      VITE_WS_URL: ${VITE_WS_URL:-}
-      VITE_MEDIA_URL: ${VITE_MEDIA_URL:-}
-      VITE_PROXY_URL: ${VITE_PROXY_URL:-}
-      VITE_HCAPTCHA_SITEKEY: ${VITE_HCAPTCHA_SITEKEY:-}
-      VITE_CFG_MAX_REPLIES: ${VITE_CFG_MAX_REPLIES:-}
-      VITE_CFG_MAX_ATTACHMENTS: ${VITE_CFG_MAX_ATTACHMENTS:-}
-      VITE_CFG_MAX_EMOJI: ${VITE_CFG_MAX_EMOJI:-}
-      VITE_CFG_MAX_FILE_SIZE: ${VITE_CFG_MAX_FILE_SIZE:-}
-      VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
-      VITE_SENTRY_TUNNEL: ${VITE_SENTRY_TUNNEL:-}
-    networks:
-      - stoat
-
-  # --- Voice ---
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
 
   livekit:
-    build:
-      context: ./livekit
-    command: --config /etc/livekit.yml
+    # CI builds LiveKit only on upstream-refresh and main, so its tag is set separately.
+    image: ghcr.io/kildall/dablo-livekit:${DABLO_LIVEKIT_TAG:?set DABLO_LIVEKIT_TAG in .env}
+    restart: unless-stopped
+    # --node-ip is the address clients send media to.
+    command: --config /etc/livekit.yml --node-ip ${LIVEKIT_NODE_IP:-127.0.0.1}
     volumes:
       - ./config/livekit.yml:/etc/livekit.yml:ro
     ports:
-      - "7880:7880"
-      - "7882-7892:7882-7892/udp"
-      - "3478:3478/udp"
+      - "7881:7881/tcp"
+      - "50000-50100:50000-50100/udp"
     depends_on:
-      redis:
-        condition: service_healthy
-    networks:
-      - stoat
+      redis: {condition: service_healthy}
 
-  # --- Proxy ---
+  web:
+    # Upstream's web container: serves on 5000 and is configured only by VITE_* at start.
+    image: ghcr.io/kildall/dablo-web:${DABLO_TAG:?set DABLO_TAG in .env}
+    restart: unless-stopped
+    environment:
+      VITE_HOST: ${DABLO_HOST:-localhost}
+      VITE_API_URL: https://${DABLO_HOST:-localhost}/api
+      VITE_DEV_WS_URL: wss://${DABLO_HOST:-localhost}/ws
+      VITE_DEV_MEDIA_URL: https://${DABLO_HOST:-localhost}/autumn
+      VITE_DEV_PROXY_URL: https://${DABLO_HOST:-localhost}/january
+      # The noise-suppression worklet shipped in the web image; keep the trailing slash.
+      VITE_RNNOISE_WORKLET_CDN_URL: https://${DABLO_HOST:-localhost}/rnnoise/
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DABLO_HOST: ${DABLO_HOST:-localhost}
     ports:
       - "80:80"
       - "443:443"
@@ -272,9 +174,10 @@ services:
     depends_on:
       - api
       - events
+      - autumn
+      - january
+      - livekit
       - web
-    networks:
-      - stoat
 
 volumes:
   mongo-data:
@@ -282,7 +185,3 @@ volumes:
   minio-data:
   caddy-data:
   caddy-config:
-
-networks:
-  stoat:
-    driver: bridge

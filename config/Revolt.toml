@@ -1,46 +1,43 @@
-# Stoatchat configuration for Docker Compose networking
-# Override values via Revolt.overrides.toml or environment variables
+# Server config for the root docker-compose.yml, mounted at /Revolt.toml in every server
+# container. It only overrides the compiled-in defaults
+# (server/crates/core/config/Revolt.toml); teststack/Revolt.toml.tmpl is the full file.
+#
+# Before exposing this to anyone: replace `localhost` with your host name (the same value
+# as DABLO_HOST in .env), change the LiveKit secret here and in config/livekit.yml, set
+# files.encryption_key (openssl rand -base64 32; never change it once files are stored),
+# and change the RabbitMQ and MinIO passwords here and in docker-compose.yml.
 
 [database]
-mongodb = "mongodb://database:27017"
-redis = "redis://redis:6379/"
+# Single-node replica set rs0: the server uses transactions.
+mongodb = "mongodb://database/?replicaSet=rs0"
+redis = "redis://redis/"
+
+[hosts]
+app = "https://localhost"
+api = "https://localhost/api"
+events = "wss://localhost/ws"
+autumn = "https://localhost/autumn"
+january = "https://localhost/january"
+
+[hosts.livekit]
+worldwide = "wss://localhost/livekit"
 
 [rabbit]
 host = "rabbit"
-
-[hosts]
-app = "http://localhost:14701"
-api = "http://localhost:14702"
-events = "ws://localhost:14703"
-autumn = "http://localhost:14704"
-january = "http://localhost:14705"
-
-[hosts.livekit]
-worldwide = "ws://localhost/livekit"
-
-[api]
+username = "rabbituser"
+password = "rabbitpass"
 
 [api.registration]
+# Create invites with: docker compose exec api ./revolt-delta admin invite create
 invite_only = true
-
-[api.smtp]
-host = ""
-username = "smtp"
-password = "smtp"
-from_address = "development@revolt.chat"
-reply_to = "support@revolt.chat"
-port = 25
-use_tls = false
-use_starttls = false
-
-[api.livekit]
 
 [api.livekit.nodes.worldwide]
 url = "http://livekit:7880"
 lat = 0.0
 lon = 0.0
+# Must match `keys` and `webhook.api_key` in config/livekit.yml.
 key = "worldwide"
-secret = "ZjCofRlfm6GGtjlifmNpCDkcQbEIIVC0"
+secret = "dev-only-change-me-livekit-secret-0000"
 
 [features.limits.new_user]
 video_resolution = [3840, 2160]
@@ -52,6 +49,7 @@ video_aspect_ratio = [0.0, 0.0]
 
 [files.s3]
 endpoint = "http://minio:9000"
+path_style_buckets = false
 region = "minio"
 access_key_id = "minioautumn"
 secret_access_key = "minioautumn"
