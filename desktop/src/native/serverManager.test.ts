@@ -296,8 +296,8 @@ test("a server added by its API root is probed where it validated", async () => 
   };
   const { manager, calls } = setup(replies);
   const added = await manager.addServer(A);
-  assert.deepEqual(calls, configUrls(A));
-  calls.length = 0;
+  assert.deepEqual([...calls], configUrls(A));
+  calls.splice(0);
   assert.equal(await manager.isReachable(added), true);
   assert.deepEqual(calls, configUrls(A));
 
@@ -326,7 +326,10 @@ test("isReachable wants the server's configuration, not any answer", async () =>
 
 test("the retry schedule is 1, 2, 4, 8, 15 s: 30 s in all", () => {
   assert.deepEqual([...RETRY_DELAYS_MS], [1000, 2000, 4000, 8000, 15_000]);
-  assert.equal(RETRY_DELAYS_MS.reduce((a, b) => a + b, 0), RETRY_BUDGET_MS);
+  assert.equal(
+    RETRY_DELAYS_MS.reduce((a, b) => a + b, 0),
+    RETRY_BUDGET_MS,
+  );
 });
 
 /** Let pending promise callbacks run (setImmediate is not mocked). */
