@@ -51,7 +51,11 @@ jobs:
         run: |
           v=$(scripts/desktop/version.sh)
           echo "DABLO_VERSION=$v" >> "$GITHUB_ENV"
-          cd desktop && npm pkg set version="$v"
+          cd desktop
+          npm pkg set version="$v"
+          # electron-winstaller fails with "Description is required" on
+          # Windows when package.json has none (upstream's does not).
+          npm pkg set description="Open source user-first chat platform."
 
       # Flatpak is deliberately not a target: it needs flatpak-builder and
       # Linux users install the zip, as with 1.1.13.
