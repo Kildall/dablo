@@ -27,3 +27,97 @@ export function computeBadgeCount(input: {
     input.incomingRequests + input.unreadConversations + input.serverMentions,
   );
 }
+
+export type FriendToastKind = "incoming" | "accepted";
+
+/** The part of a user the toast bookkeeping reads */
+export type FriendToastUser = {
+  id: string;
+  relationship?: RelationshipStatus | null;
+};
+
+/**
+ * Relationship a toast of each kind is about; once the user leaves it the
+ * toast is stale
+ */
+const TOAST_RELATIONSHIP: Record<FriendToastKind, RelationshipStatus> = {
+  incoming: "Incoming",
+  accepted: "Friend",
+};
+
+/** How long a friend toast stays up; the pending badge remains afterwards */
+export const FRIEND_TOAST_DELAY_MS = 15_000;
+
+/**
+ * Bookkeeping for friend toasts: at most one per user, closed as soon as the
+ * relationship it is about has moved on, and all closed on dispose.
+ *
+ * `open` shows a toast and returns its id, `close` dismisses one by id.
+ */
+export function createFriendToasts<U extends FriendToastUser>(deps: {
+  open: (kind: FriendToastKind, user: U) => string;
+  close: (id: string) => void;
+}) {
+  const active = new Map<string, { id: string; kind: FriendToastKind }>();
+
+  /**
+   * Close and forget the toast of a user, if any
+   */
+  function dismiss(userId: string) {
+    const toast = active.get(userId);
+    if (!toast) return;
+    active.delete(userId);
+    deps.close(toast.id);
+  }
+
+  return {
+    /**
+     * Apply a relationship change: closes the user's toast when it no longer
+     * matches, opens a new one when the change deserves it.
+     * @returns The kind of toast opened, if any
+     */
+    change(
+      user: U,
+      previous: RelationshipStatus,
+      next: RelationshipStatus,
+    ): FriendToastKind | undefined {
+      const kind = classifyRelationshipChange(previous, next);
+      const current = active.get(user.id);
+      if (current && (kind || TOAST_RELATIONSHIP[current.kind] !== next)) {
+        dismiss(user.id);
+      }
+
+      if (kind) active.set(user.id, { id: deps.open(kind, user), kind });
+      return kind;
+    },
+
+    /**
+     * Wrap a toast button: runs `action` only while the user's relationship
+     * is still the one the toast is about. A stale toast does nothing and is
+     * closed.
+     */
+    guard(kind: FriendToastKind, user: U, action: () => void): () => void {
+      return () => {
+        if (user.relationship === TOAST_RELATIONSHIP[kind]) {
+          action();
+        } else {
+          dismiss(user.id);
+        }
+      };
+    },
+
+    /**
+     * The toast closed by itself (timeout, close button, action): forget it
+     */
+    closed(userId: string, id: string) {
+      if (active.get(userId)?.id === id) active.delete(userId);
+    },
+
+    /**
+     * Close every toast still open (client change, logout, unmount)
+     */
+    dispose() {
+      for (const userId of [...active.keys()]) dismiss(userId);
+    },
+  };
+}

@@ -10,8 +10,9 @@ import { useSnackbar } from "@revolt/ui";
 
 import { useClient } from ".";
 import {
-  classifyRelationshipChange,
+  FRIEND_TOAST_DELAY_MS,
   computeBadgeCount,
+  createFriendToasts,
 } from "./friendNotifications";
 import { flashDesktopFrame, setDesktopBadge } from "./nativeBridge";
 
@@ -49,57 +50,81 @@ export function FriendNotificationsWorker() {
     });
   }
 
-  function onRelationshipChanged(
-    user: User,
-    previous: RelationshipStatus,
-    next: RelationshipStatus,
-  ) {
-    const name = user.displayName;
-
-    switch (classifyRelationshipChange(previous, next)) {
-      case "incoming": {
-        const message = t`${name} sent you a friend request`;
-        snackbar.show({
-          message,
-          action: t`Accept`,
-          onAction: () => user.addFriend().catch(snackbar.showError),
-          secondaryAction: t`Reject`,
-          onSecondaryAction: () =>
-            user.removeFriend().catch(snackbar.showError),
-          closeOnAction: true,
-          closeable: true,
-        });
-        osNotify(t`Friend request`, user, message, "/friends");
-        if (!document.hasFocus()) flashDesktopFrame(true);
-        break;
-      }
-      case "accepted": {
-        const message = t`${name} accepted your friend request`;
-        snackbar.show({
-          message,
-          action: t`Message`,
-          onAction: async () => {
-            try {
-              navigate((await user.openDM()).path);
-            } catch (e) {
-              snackbar.showError(e);
-            }
-          },
-          closeOnAction: true,
-          closeable: true,
-        });
-        osNotify(t`Friend request`, user, message, "/friends");
-        break;
-      }
-    }
-  }
-
   createEffect(() => {
     const c = client();
+
+    // one toast per user, closed once the relationship it is about has moved
+    // on (see createFriendToasts); bound to this client, closed with it
+    const toasts = createFriendToasts<User>({
+      open(kind, user) {
+        const name = user.displayName;
+        const id: string = snackbar.show({
+          ...(kind === "incoming"
+            ? {
+                message: t`${name} sent you a friend request`,
+                action: t`Accept`,
+                onAction: toasts.guard("incoming", user, () =>
+                  user.addFriend().catch(snackbar.showError),
+                ),
+                secondaryAction: t`Reject`,
+                onSecondaryAction: toasts.guard("incoming", user, () =>
+                  user.removeFriend().catch(snackbar.showError),
+                ),
+              }
+            : {
+                message: t`${name} accepted your friend request`,
+                action: t`Message`,
+                onAction: toasts.guard("accepted", user, async () => {
+                  try {
+                    navigate((await user.openDM()).path);
+                  } catch (e) {
+                    snackbar.showError(e);
+                  }
+                }),
+              }),
+          closeOnAction: true,
+          closeable: true,
+          autoCloseDelay: FRIEND_TOAST_DELAY_MS,
+          onClose: () => toasts.closed(user.id, id),
+        });
+        return id;
+      },
+      close: snackbar.dismiss,
+    });
+
+    function onRelationshipChanged(
+      user: User,
+      previous: RelationshipStatus,
+      next: RelationshipStatus,
+    ) {
+      const name = user.displayName;
+
+      switch (toasts.change(user, previous, next)) {
+        case "incoming":
+          osNotify(
+            t`Friend request`,
+            user,
+            t`${name} sent you a friend request`,
+            "/friends",
+          );
+          if (!document.hasFocus()) flashDesktopFrame(true);
+          break;
+        case "accepted":
+          osNotify(
+            t`Friend request`,
+            user,
+            t`${name} accepted your friend request`,
+            "/friends",
+          );
+          break;
+      }
+    }
+
     c.addListener("userRelationshipChanged", onRelationshipChanged);
-    onCleanup(() =>
-      c.removeListener("userRelationshipChanged", onRelationshipChanged),
-    );
+    onCleanup(() => {
+      c.removeListener("userRelationshipChanged", onRelationshipChanged);
+      toasts.dispose();
+    });
   });
 
   const onFocus = () => flashDesktopFrame(false);
