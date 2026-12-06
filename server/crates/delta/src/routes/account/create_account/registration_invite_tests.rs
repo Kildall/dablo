@@ -215,6 +215,38 @@ async fn existing_email_does_not_consume_invite() {
 }
 
 #[rocket::async_test]
+async fn failed_account_creation_releases_invite() {
+    // Point SMTP at a closed port so sending the verification email, and so
+    // `Account::new`, fails after the invite was reserved.
+    overwrite_config(|config| {
+        config.api.registration.invite_only = true;
+        config.api.smtp.port = Some(1);
+    })
+    .await;
+    let harness = TestHarness::new().await;
+    invite(&harness, "good", Some(1), None).await;
+
+    let email = "failed_account_creation_releases_invite@validemail.com";
+    let res = signup(&harness, email, Some("good")).await;
+    assert_eq!(res.status(), Status::InternalServerError);
+    assert!(matches!(
+        res.into_json::<Error>().await.unwrap().error_type,
+        ErrorType::EmailFailed,
+    ));
+
+    assert!(harness
+        .db
+        .fetch_account_by_normalised_email(&normalise_email(email.to_string()))
+        .await
+        .unwrap()
+        .is_none());
+
+    let inv = fetch_invite(&harness, "good").await;
+    assert_eq!(inv.times_used, 0);
+    assert!(inv.claims.is_empty());
+}
+
+#[rocket::async_test]
 async fn invalid_password_does_not_consume_invite() {
     overwrite_config(|config| config.api.registration.invite_only = true).await;
     let harness = TestHarness::new().await;
