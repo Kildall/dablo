@@ -10,6 +10,22 @@ import type { Stub } from "./stub";
 /** User-data dirs launchApp created (never the ones a caller passed in). */
 const createdDirs = new Set<string>();
 const dirOf = new WeakMap<ElectronApplication, string>();
+/**
+ * Apps closeApp or quitApp has ended. Playwright disposes an app's handle
+ * once it has closed, and app.process() then throws, so ask isRunning.
+ */
+const ended = new WeakSet<ElectronApplication>();
+
+/** Whether the app is still running (false once closeApp/quitApp ended it). */
+export function isRunning(app: ElectronApplication): boolean {
+  if (ended.has(app)) return false;
+  try {
+    const proc = app.process();
+    return proc.exitCode === null && proc.signalCode === null;
+  } catch {
+    return false;
+  }
+}
 
 function removeDir(dir: string): void {
   try {
@@ -154,6 +170,7 @@ function exitedPromise(app: ElectronApplication): Promise<void> {
 }
 
 function afterExit(app: ElectronApplication, keepUserData: boolean): void {
+  ended.add(app);
   const dir = dirOf.get(app);
   if (dir && !keepUserData && createdDirs.has(dir)) removeDir(dir);
 }
@@ -168,10 +185,18 @@ function afterExit(app: ElectronApplication, keepUserData: boolean): void {
  * lazily (DOM storage) may not be on disk. Before relaunching with the same
  * user-data dir use quitApp (and flushStorage).
  *
+ * To relaunch later with a user-data dir launchApp created, pass
+ * `keepUserData: true` here (or to quitApp): otherwise the dir is removed.
+ * An app that has already been closed or quit is left alone.
+ *
  * Windows: the helper processes outlive a dead main process and keep the
  * worker from exiting, so the tree is killed while the main process is alive.
  */
 export async function closeApp(app: ElectronApplication, opts: { keepUserData?: boolean } = {}): Promise<void> {
+  if (!isRunning(app)) {
+    afterExit(app, opts.keepUserData === true);
+    return;
+  }
   const proc = app.process();
   const pid = proc.pid;
   const exited = exitedPromise(app);
@@ -203,15 +228,32 @@ export async function quitApp(
   app: ElectronApplication,
   opts: { keepUserData?: boolean; quitTimeoutMs?: number } = {},
 ): Promise<void> {
+  if (!isRunning(app)) {
+    afterExit(app, opts.keepUserData === true);
+    return;
+  }
   const exited = exitedPromise(app);
   const started = Date.now();
+  // what the app prints while quitting, shown if the quit stalls
+  let output = "";
+  const record = (chunk: Buffer | string) => {
+    output = (output + chunk.toString()).slice(-2000);
+  };
+  const proc = app.process();
+  proc.stdout?.on("data", record);
+  proc.stderr?.on("data", record);
   app.evaluate(({ app: electronApp }) => electronApp.quit()).catch(() => {});
-  if ((await Promise.race([exited, timeout(opts.quitTimeoutMs ?? 10_000)])) !== "timeout") {
+  const result = await Promise.race([exited, timeout(opts.quitTimeoutMs ?? 10_000)]);
+  proc.stdout?.off("data", record);
+  proc.stderr?.off("data", record);
+  if (result !== "timeout") {
     console.log(`quitApp: app.quit() exited after ${Date.now() - started} ms`);
     afterExit(app, opts.keepUserData === true);
     return;
   }
-  console.log(`quitApp: app.quit() did not exit within ${Date.now() - started} ms; falling back to closeApp`);
+  console.log(
+    `quitApp: app.quit() did not exit within ${Date.now() - started} ms; falling back to closeApp. App output meanwhile: ${JSON.stringify(output)}`,
+  );
   await closeApp(app, opts);
 }
 

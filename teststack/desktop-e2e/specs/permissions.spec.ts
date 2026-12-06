@@ -3,7 +3,10 @@ import { type ElectronApplication, expect, test } from "@playwright/test";
 import { addServer, closeApp, connect, launchApp, selectorWindow } from "../lib/app";
 import { type Stub, startStub } from "../lib/stub";
 
-const MEDIA_ARGS = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
+// A fake microphone, so getUserMedia has a device. Not
+// --use-fake-ui-for-media-stream: it answers media requests itself, without
+// asking the app's permission handler (an embedded frame got the microphone).
+const MEDIA_ARGS = ["--use-fake-device-for-media-stream"];
 
 /** Runs a body with stubs and an app that are always cleaned up. */
 async function withApp(n: number, body: (stubs: Stub[], app: ElectronApplication) => Promise<void>) {

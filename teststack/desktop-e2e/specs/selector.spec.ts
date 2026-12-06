@@ -5,6 +5,7 @@ import {
   closeApp,
   connect,
   flushStorage,
+  isRunning,
   launchApp,
   quitApp,
   selectorWindow,
@@ -20,7 +21,6 @@ type W = { serverSelector?: Record<string, unknown>; native?: Record<string, unk
 const windowCount = (app: ElectronApplication) => () => app.windows().filter((p) => !p.isClosed()).length;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const at = (stub: Stub) => new RegExp("^" + stub.origin.replace(/\./g, "\\."));
-const alive = (app: ElectronApplication) => app.process().exitCode === null && app.process().signalCode === null;
 
 /** Runs a test body with stubs and apps that are always cleaned up. */
 async function withStubs(n: number, body: (stubs: Stub[], apps: ElectronApplication[]) => Promise<void>) {
@@ -30,7 +30,8 @@ async function withStubs(n: number, body: (stubs: Stub[], apps: ElectronApplicat
     for (let i = 0; i < n; i++) stubs.push(await startStub());
     await body(stubs, apps);
   } finally {
-    for (const a of apps) if (a.process().exitCode === null && a.process().signalCode === null) await closeApp(a);
+    // closeApp leaves an app that has already quit alone
+    for (const a of apps) await closeApp(a);
     for (const s of stubs) await s.close().catch(() => {});
   }
 }
@@ -154,7 +155,7 @@ test("double click on Connect opens one window", async () => {
     await windowAt(app, at(stub));
     await sleep(2000);
     expect(app.windows().length).toBe(1);
-    expect(alive(app)).toBe(true);
+    expect(isRunning(app)).toBe(true);
   });
 });
 
@@ -169,7 +170,7 @@ test("switching keeps the app alive", async () => {
       await expect.poll(windowCount(app)).toBe(1);
       sel = await switchServer(app, chat);
       await expect.poll(windowCount(app)).toBe(1);
-      expect(alive(app)).toBe(true);
+      expect(isRunning(app)).toBe(true);
     }
   });
 });
@@ -207,9 +208,22 @@ test("keyboard shortcut switches", async () => {
     const { app } = await launch(apps);
     const sel = await selectorWindow(app);
     await addServer(sel, stub.url);
-    const chat = await connect(app, sel, stub);
-    // the window goes away on key down, so key up may find it closed
-    await chat.keyboard.press(process.platform === "darwin" ? "Meta+Shift+S" : "Control+Shift+S").catch(() => {});
+    await connect(app, sel, stub);
+    // Keys injected in the browser process take the OS keys' path through
+    // before-input-event. Playwright's keyboard (DevTools key events) never
+    // reaches before-input-event: seen on all four CI targets.
+    const modifier = process.platform === "darwin" ? "meta" : "control";
+    await app.evaluate(({ BrowserWindow }, mod) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      const contents = win.webContents;
+      // a key press goes to the focused window
+      win.focus();
+      contents.focus();
+      const modifiers: ("meta" | "control" | "shift")[] = [mod, "shift"];
+      contents.sendInputEvent({ type: "keyDown", keyCode: "S", modifiers });
+      // the window goes away on key down
+      if (!contents.isDestroyed()) contents.sendInputEvent({ type: "keyUp", keyCode: "S", modifiers });
+    }, modifier);
     await selectorWindow(app);
     await expect.poll(windowCount(app)).toBe(1);
   });

@@ -89,12 +89,11 @@ test("badge counts raise no error and show up where the platform reports them", 
       await expect
         .poll(() =>
           app.evaluate(({ app: a }) => {
-            const get = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
-            const fs = get?.("node:fs") as { existsSync(p: string): boolean } | undefined;
-            return fs ? fs.existsSync(`${a.getAppPath()}/.vite/build/badges/3.ico`) : "no fs";
+            const fs = process.getBuiltinModule("node:fs");
+            return fs.existsSync(`${a.getAppPath()}/.vite/build/badges/3.ico`);
           }),
         )
-        .not.toBe(false);
+        .toBe(true);
     }
     await call(chat, (n) => n.setBadgeCount(0));
     if (process.platform === "darwin") {
