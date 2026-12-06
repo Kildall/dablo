@@ -120,11 +120,16 @@ test("sessions are separate per server and survive a restart", async () => {
     expect(await getKey(chat)).toEqual({ local: "A", cookie: true });
 
     await flushStorage(app);
-    await quitApp(app, { keepUserData: true });
+    // the user quits (tray Quit, Cmd+Q): the app must exit by itself
+    expect(await quitApp(app, { keepUserData: true })).toBe("quit");
 
     const again = (await launch(apps, userDataDir)).app;
     sel = await selectorWindow(again);
     chat = await connect(again, sel, a);
+    const cookies = await again.evaluate(async ({ BrowserWindow }) =>
+      (await BrowserWindow.getAllWindows()[0].webContents.session.cookies.get({})).map((c) => `${c.name}@${c.domain}`),
+    );
+    console.log(`cookies after the restart: ${JSON.stringify(cookies)}`);
     expect(await getKey(chat)).toEqual({ local: "A", cookie: true });
   });
 });
@@ -185,7 +190,7 @@ test("auto-connect", async () => {
     await expect(serverCard(sel, stub.url).locator(".autoconnect-checkbox")).toBeChecked();
     // stored in the main process before quitting
     await expect.poll(() => sel.evaluate(() => (window as any).serverSelector.getAutoConnectServerId())).not.toBeNull();
-    await quitApp(first.app, { keepUserData: true });
+    expect(await quitApp(first.app, { keepUserData: true })).toBe("quit");
 
     // reachable: straight to the server, no selector
     const second = (await launch(apps, first.userDataDir)).app;
@@ -193,7 +198,7 @@ test("auto-connect", async () => {
     await windowAt(second, at(stub));
     expect(second.windows().some((p) => /selector\/index\.html/.test(p.url()))).toBe(false);
     await expect.poll(windowCount(second)).toBe(1);
-    await quitApp(second, { keepUserData: true });
+    expect(await quitApp(second, { keepUserData: true })).toBe("quit");
 
     // unreachable: the selector, saying so
     await stub.close();

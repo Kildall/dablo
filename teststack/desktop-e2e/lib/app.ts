@@ -222,15 +222,16 @@ export async function closeApp(app: ElectronApplication, opts: { keepUserData?: 
 /**
  * Real quit: app.quit() in the main process, so before-quit / will-quit and
  * the session teardown run as for a user. Falls back to closeApp's hard exit
- * after quitTimeoutMs. Logs which path ran.
+ * after quitTimeoutMs. Logs and returns which path ran: "quit" when the app
+ * exited by itself, "forced" after the fallback (or if it had already ended).
  */
 export async function quitApp(
   app: ElectronApplication,
   opts: { keepUserData?: boolean; quitTimeoutMs?: number } = {},
-): Promise<void> {
+): Promise<"quit" | "forced"> {
   if (!isRunning(app)) {
     afterExit(app, opts.keepUserData === true);
-    return;
+    return "forced";
   }
   const exited = exitedPromise(app);
   const started = Date.now();
@@ -266,7 +267,7 @@ export async function quitApp(
   if (result !== "timeout") {
     console.log(`quitApp: app.quit() exited after ${Date.now() - started} ms`);
     afterExit(app, opts.keepUserData === true);
-    return;
+    return "quit";
   }
   const trace = await Promise.race([
     app.evaluate(() => (globalThis as unknown as { __quitTrace?: string[] }).__quitTrace).catch(String),
@@ -276,6 +277,7 @@ export async function quitApp(
     `quitApp: app.quit() did not exit within ${Date.now() - started} ms; falling back to closeApp. Quit trace: ${JSON.stringify(trace)}. App output meanwhile: ${JSON.stringify(output)}`,
   );
   await closeApp(app, opts);
+  return "forced";
 }
 
 /** The server selector window. */
