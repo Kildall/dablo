@@ -14,6 +14,8 @@ export enum LAYOUT_SECTIONS {
   MATURE = "nsfw",
 }
 const MAX_RECENT_CHANNELS = 20;
+const MIN_PANEL_SIZE = 0.05;
+const MAX_PANEL_SIZE = 0.95;
 
 export interface TypeLayout {
   /**
@@ -42,6 +44,11 @@ export interface TypeLayout {
    * Last visited channels
    */
   recentChannelIds: string[];
+
+  /**
+   * Sizes of resizable panels, as ratios of their container
+   */
+  panelSizes: Record<string, number>;
 }
 
 /**
@@ -72,6 +79,7 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       activePath: {},
       openSections: {},
       recentChannelIds: [],
+      panelSizes: {},
     };
   }
 
@@ -111,6 +119,20 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
           ),
         ),
       ].slice(0, MAX_RECENT_CHANNELS);
+    }
+
+    if (input.panelSizes && typeof input.panelSizes === "object") {
+      for (const id of Object.keys(input.panelSizes)) {
+        const size = input.panelSizes[id];
+        if (
+          typeof size === "number" &&
+          Number.isFinite(size) &&
+          size >= MIN_PANEL_SIZE &&
+          size <= MAX_PANEL_SIZE
+        ) {
+          layout.panelSizes[id] = size;
+        }
+      }
     }
 
     return layout;
@@ -208,5 +230,29 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
    */
   getRecentChannelIds() {
     return this.get().recentChannelIds;
+  }
+
+  /**
+   * Get the size of a resizable panel
+   * @param id Panel ID
+   * @param defaultValue Size to use when none is stored
+   * @returns Size as a ratio of its container
+   */
+  getPanelSize(id: string, defaultValue: number) {
+    return this.get().panelSizes[id] ?? defaultValue;
+  }
+
+  /**
+   * Set the size of a resizable panel
+   * @param id Panel ID
+   * @param value Size as a ratio of its container
+   */
+  setPanelSize(id: string, value: number) {
+    if (!Number.isFinite(value)) return;
+    this.set(
+      "panelSizes",
+      id,
+      Math.min(MAX_PANEL_SIZE, Math.max(MIN_PANEL_SIZE, value)),
+    );
   }
 }
