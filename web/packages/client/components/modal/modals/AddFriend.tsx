@@ -1,13 +1,20 @@
 import { createFormControl, createFormGroup } from "solid-forms";
-import { Match, Switch } from "solid-js";
+import { Match, Switch, createEffect, createSignal, onCleanup } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
+import type { User } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { Dialog, DialogProps, Form2, Symbol } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
+
+import { LookupPreview } from "./addFriend/LookupPreview";
+import {
+  LookupState,
+  createLookupScheduler,
+} from "./addFriend/lookupScheduler";
 
 /**
  * Add a new friend by username and discriminator
@@ -22,6 +29,21 @@ export function AddFriendModal(
     username: createFormControl("", { required: true }),
     discriminator: createFormControl("", { required: true }),
   });
+
+  const [lookupState, setLookupState] = createSignal<LookupState<User>>({
+    status: "idle",
+  });
+  const scheduler = createLookupScheduler<User>({
+    lookup: (u, d) => props.client.users.lookupUser(u.trim(), d),
+    onState: setLookupState,
+  });
+  createEffect(() =>
+    scheduler.update(
+      group.controls.username.value,
+      group.controls.discriminator.value,
+    ),
+  );
+  onCleanup(scheduler.dispose);
 
   const usernameInvalid = () =>
     group.controls.username.isDirty && !group.controls.username.isValid;
@@ -126,6 +148,8 @@ export function AddFriendModal(
             </Match>
           </Switch>
         </Supporting>
+
+        <LookupPreview state={lookupState()} />
       </form>
     </Dialog>
   );
