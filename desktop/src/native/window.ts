@@ -317,13 +317,29 @@ function fromActivePage(event: Electron.IpcMainEvent): boolean {
 }
 
 /**
+ * Whether a frame is in the given window's page (its top frame is the
+ * window's main frame); false for a missing or disposed frame
+ */
+function inWindow(
+  frame: Electron.WebFrameMain | null,
+  win: BrowserWindow,
+): boolean {
+  try {
+    return frame !== null && frame.top === win.webContents.mainFrame;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Answer a getDisplayMedia request (installed on each window's session)
  *
  * Only the active server's page may capture. One source (Wayland's portal
  * has already asked the user) is shared at once; otherwise the page gets the
  * sources on `screenPicker` and answers on `screenPickerCallback`. Electron's
  * callback is called exactly once whatever happens: denied, picked,
- * cancelled, replaced by a newer request, or the window replaced.
+ * cancelled, replaced by a newer request or a new window, or the page that
+ * asked reloaded, navigated away, crashed or closed.
  */
 function handleDisplayMedia(
   request: Electron.DisplayMediaRequestHandlerHandlerRequest,
@@ -346,35 +362,50 @@ function handleDisplayMedia(
     })();
   });
 
+  // only the active server's page in the current window may capture
   const active = activeOrigin();
   const win = mainWindow;
   if (
     active === null ||
     originOf(request.securityOrigin) !== active ||
     !win ||
-    win.isDestroyed()
+    win.isDestroyed() ||
+    !inWindow(request.frame, win)
   ) {
     answer(null);
     return;
   }
 
   // a newer request or a new window cancels this one
+  const contents = win.webContents;
   let listener:
     | ((event: Electron.IpcMainEvent, idx: unknown, audio: unknown) => void)
     | undefined;
-  const stopListening = () => {
+  const cleanUp = () => {
     if (listener) ipcMain.removeListener("screenPickerCallback", listener);
     listener = undefined;
+    contents.removeListener("did-navigate", drop);
+    contents.removeListener("render-process-gone", drop);
+    contents.removeListener("destroyed", drop);
   };
   const pick = pendingPick.hold(() => {
-    stopListening();
+    cleanUp();
     answer(null);
   });
   const finish = (streams: Electron.Streams | null) => {
     pick.release();
-    stopListening();
+    cleanUp();
     answer(streams);
   };
+  // the pick ends with the document that asked for it: a reload or another
+  // page (did-navigate is main frame only and skips in-page route changes),
+  // a crash, or the window closing without a replacement
+  function drop() {
+    finish(null);
+  }
+  contents.on("did-navigate", drop);
+  contents.on("render-process-gone", drop);
+  contents.on("destroyed", drop);
 
   desktopCapturer
     .getSources({
