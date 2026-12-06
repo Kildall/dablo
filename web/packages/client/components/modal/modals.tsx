@@ -19,6 +19,7 @@ import { CreateGroupModal } from "./modals/CreateGroup";
 import { CreateGroupOrServer } from "./modals/CreateGroupOrServer";
 import { CreateInviteModal } from "./modals/CreateInvite";
 import { CreateOrJoinServerModal } from "./modals/CreateOrJoinServer";
+import { CreateRegistrationInviteModal } from "./modals/CreateRegistrationInvite";
 import { CreateRoleModal } from "./modals/CreateRole";
 import { CreateServerModal } from "./modals/CreateServer";
 import { CreateWebhookModal } from "./modals/CreateWebhook";
@@ -116,6 +117,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <CreateGroupModal {...modalProps} />;
     case "create_invite":
       return <CreateInviteModal {...modalProps} />;
+    case "create_registration_invite":
+      return <CreateRegistrationInviteModal {...modalProps} />;
     case "create_or_join_server":
       return <CreateOrJoinServerModal {...modalProps} />;
     case "create_group_or_server":

@@ -14,6 +14,7 @@ import { ColouredText, Column, Symbol, Text } from "@revolt/ui";
 import pkg from "../../../../../../package.json";
 
 import { SettingsConfiguration } from ".";
+import RegistrationInvites from "./admin/RegistrationInvites";
 import { AccountCard, BackCard, UpdateCard } from "./user/_AccountCard";
 import { MyAccount } from "./user/Account";
 import AdvancedSettings from "./user/Advanced";
@@ -80,6 +81,8 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         return <EditSubscription />;
       case "native":
         return <Native />;
+      case "invite-codes":
+        return <RegistrationInvites />;
       case "voice":
         return <VoiceSettings />;
       case "notifications":
@@ -99,6 +102,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
     const { pop, openModal } = useModals();
     const { logout } = useClientLifecycle();
     const { limits, config } = useInstance();
+    const client = useClient();
 
     return {
       context: null!,
@@ -299,6 +303,17 @@ const Config: SettingsConfiguration<{ server: Server }> = {
             //   icon: <Symbol size={20}>science</Symbol>,
             //   title: <Trans>Experiments</Trans>,
             // },
+          ],
+        },
+        {
+          title: <Trans>Instance Admin</Trans>,
+          hidden: !client().user?.privileged,
+          entries: [
+            {
+              id: "invite-codes",
+              icon: <Symbol size={20}>vpn_key</Symbol>,
+              title: <Trans>Registration Invites</Trans>,
+            },
           ],
         },
         {
