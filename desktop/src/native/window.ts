@@ -124,14 +124,13 @@ export function createMainWindow(
       );
     },
   );
-  windowSession.setPermissionCheckHandler(
-    (wc, permission, requestingOrigin) =>
-      decidePermission({
-        permission,
-        topOrigin: originOf(wc?.getURL() ?? requestingOrigin),
-        requestingOrigin: originOf(requestingOrigin),
-        activeOrigin: activeOrigin(),
-      }),
+  windowSession.setPermissionCheckHandler((wc, permission, requestingOrigin) =>
+    decidePermission({
+      permission,
+      topOrigin: originOf(wc?.getURL() ?? requestingOrigin),
+      requestingOrigin: originOf(requestingOrigin),
+      activeOrigin: activeOrigin(),
+    }),
   );
   windowSession.setSpellCheckerEnabled(!isSelector && config.spellchecker);
   windowSession.setDisplayMediaRequestHandler(handleDisplayMedia, {
