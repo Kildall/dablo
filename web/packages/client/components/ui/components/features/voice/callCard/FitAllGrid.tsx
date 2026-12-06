@@ -6,7 +6,7 @@ import { styled } from "styled-system/jsx";
 
 import { useVoice } from "@revolt/rtc";
 
-import { computeFitAllGrid } from "./fitAllGrid";
+import { computeFitAllGrid } from "./fitAllGridLayout";
 import { ParticipantTile } from "./ParticipantTile";
 
 /**

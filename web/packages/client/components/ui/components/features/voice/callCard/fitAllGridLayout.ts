@@ -52,10 +52,12 @@ export function computeFitAllGrid(
       tileWidth = (tileHeight * 16) / 9;
     }
 
-    if (
-      tileHeight > 0 &&
-      (!best || tileWidth * tileHeight > best.tileWidth * best.tileHeight)
-    ) {
+    if (tileHeight <= 0) continue;
+
+    // On equal area (tiles capped at their maximum width) prefer fewer rows
+    const area = tileWidth * tileHeight;
+    const bestArea = best ? best.tileWidth * best.tileHeight : 0;
+    if (!best || area > bestArea || (area === bestArea && rows < best.rows)) {
       best = { columns, rows, tileWidth, tileHeight };
     }
   }

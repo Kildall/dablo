@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { computeFitAllGrid } from "./fitAllGrid";
+import { computeFitAllGrid } from "./fitAllGridLayout";
 
 test("nothing to lay out", () => {
   expect(computeFitAllGrid(0, 400, 3)).toBeNull();
@@ -40,6 +40,17 @@ test("tiles never exceed 480 px wide", () => {
   }
 
   expect(computeFitAllGrid(3000, 2000, 1)!.tileWidth).toBe(480);
+});
+
+test("capped tiles prefer one row over stacking", () => {
+  const two = computeFitAllGrid(1600, 900, 2)!;
+  expect([two.columns, two.rows]).toEqual([2, 1]);
+
+  const three = computeFitAllGrid(1920, 700, 3)!;
+  expect([three.columns, three.rows]).toEqual([3, 1]);
+
+  const four = computeFitAllGrid(1920, 1080, 4)!;
+  expect([four.columns, four.rows]).toEqual([2, 2]);
 });
 
 test("a 130 px pane makes tiles compact and hides overlays", () => {
