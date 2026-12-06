@@ -9,6 +9,7 @@ import { styled } from "styled-system/jsx";
 import { TranslatedError } from "@revolt/i18n/errors";
 
 import { useFlowBubble } from "./Flow";
+import { isCancelledLogin } from "./signupAutoLogin";
 
 const ErrorContainer = styled("span", {
   base: {
@@ -303,6 +304,7 @@ export function Form(props: Props) {
         if ((await props.onSubmit(formData)) !== false) bubble?.flashSuccess();
       } catch (err) {
         console.error(err);
+        if (isCancelledLogin(err)) return;
         setError(err);
         bubble?.flashError();
       }

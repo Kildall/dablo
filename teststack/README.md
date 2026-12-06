@@ -119,3 +119,26 @@ CLI, until this branch's images are merged and become `refresh`.
 added to each server individually, through the AdGuard API. It must be removed when
 this stack is destroyed: AdGuard UI → Filters → DNS rewrites, on both servers
 individually.
+
+## Browser scenarios (`e2e/`)
+
+`e2e/run.sh [--project=chromium|firefox] [specs/<name>.spec.ts ...]` syncs `e2e/` to the Pi and runs
+Playwright in the `e2e` service (results copied back to `e2e/test-results/`, git-ignored). Every spec
+registers its users through `registerFresh` (`e2e/lib/social.ts`), so the suite runs against either
+`invite_only` setting, and against any server image: specs that need plan 2's server (`/users/lookup`,
+`/admin/invites`, invite-only sign-up) skip with a reason when the stack lacks it.
+
+Registration invite and admin scenarios (`admin-invites`, `signup`) and every spec on an
+`invite_only=true` stack need an instance admin account:
+
+```sh
+TEST_INVITE_ONLY=true teststack/deploy.sh --tag <plan 2 server tag>   # invite-only stack
+eval "$(teststack/e2e/make-admin.sh)"                                  # exports E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD
+teststack/e2e/run.sh --project=chromium specs/admin-invites.spec.ts specs/signup.spec.ts
+```
+
+`make-admin.sh` refuses to run unless `GET /api/` reports `features.invite_only: true`. It mints a
+one-use invite with the server CLI (`docker exec dablotest_api ./revolt-delta admin invite create`),
+registers `e2e-admin-<hex>@example.invalid`, and promotes it (`admin user promote <id>`). The password
+is printed only in the `export` line on stdout. **Each run leaves one privileged test account in the
+stack's database copy**; it is deleted together with the stack (`destroy.sh`, plan 6).

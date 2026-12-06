@@ -46,7 +46,6 @@ import "./index.css";
 import { DevelopmentPage } from "./interface/Development";
 import { Discover } from "./interface/Discover";
 import { Friends } from "./interface/Friends";
-import { HomePage } from "./interface/Home";
 import { ServerHome } from "./interface/ServerHome";
 import { ChannelPage } from "./interface/channels/ChannelPage";
 import "./serviceWorkerInterface";
@@ -59,6 +58,13 @@ attachDevtoolsOverlay();
 function PWARedirect() {
   const state = useState();
   return <Navigate href={state.layout.getLastActivePath()} />;
+}
+
+/**
+ * Friends is home: anything unmatched lands on the friends page
+ */
+function HomeRedirect() {
+  return <Navigate href="/friends" />;
 }
 
 /**
@@ -179,7 +185,7 @@ const routes = () => (
         <Route path="/*" component={ServerHome} />
       </Route>
       <Route path="/channel/:channel/*" component={ChannelPage} />
-      <Route path="/*" component={HomePage} />
+      <Route path="/*" component={HomeRedirect} />
     </Route>
   </Route>
 );

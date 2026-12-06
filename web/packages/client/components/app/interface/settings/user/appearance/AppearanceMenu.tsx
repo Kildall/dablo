@@ -39,6 +39,7 @@ import SDCornerCircular from "../../../../../../public/assets/icons/corner_circu
 import SDCornerOther from "../../../../../../public/assets/icons/corner_other.svg?component-solid";
 import SDCornerRounded from "../../../../../../public/assets/icons/corner_rounded.svg?component-solid";
 import SDCornerSharp from "../../../../../../public/assets/icons/corner_sharp.svg?component-solid";
+import { CompactModeOption } from "./CompactModeOption";
 
 /**
  * All appearance options for the client
@@ -472,6 +473,8 @@ export function AppearanceMenu() {
         <Text class="title" size="small">
           <Trans>Chat Input</Trans>
         </Text>
+
+        <CompactModeOption />
 
         <Checkbox
           checked={state.settings.getValue("appearance:show_send_button")}

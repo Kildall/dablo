@@ -35,6 +35,8 @@ import {
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { HeaderIcon } from "./common/CommonHeader";
+import { FriendQuickActions } from "./friends/FriendQuickActions";
+import { FriendsEmptyState } from "./friends/FriendsEmptyState";
 
 /**
  * Base layout of the friends page
@@ -101,6 +103,8 @@ export function Friends() {
   };
 
   const [page, setPage] = createSignal("online");
+
+  const addFriend = () => openModal({ type: "add_friend", client: client() });
 
   return (
     <Base>
@@ -172,6 +176,11 @@ export function Friends() {
                   <People
                     title={t`Online`}
                     users={lists().online}
+                    emptyState={
+                      lists().friends.length === 0 ? (
+                        <FriendsEmptyState onAddFriend={addFriend} />
+                      ) : undefined
+                    }
                     scrollTargetElement={targetSignal}
                   />
                 }
@@ -180,6 +189,11 @@ export function Friends() {
                   <People
                     title={t`All`}
                     users={lists().friends}
+                    emptyState={
+                      lists().friends.length === 0 ? (
+                        <FriendsEmptyState onAddFriend={addFriend} />
+                      ) : undefined
+                    }
                     scrollTargetElement={targetSignal}
                   />
                 </Match>
@@ -218,7 +232,10 @@ function People(props: {
   users: User[];
   title: string;
   scrollTargetElement: Accessor<HTMLDivElement>;
+  emptyState?: JSX.Element;
 }) {
+  const [local] = splitProps(props, ["emptyState"]);
+
   return (
     <List>
       <ListSubheader>
@@ -226,9 +243,16 @@ function People(props: {
       </ListSubheader>
 
       <Show when={props.users.length === 0}>
-        <ListItem disabled>
-          <Trans>Nobody here right now!</Trans>
-        </ListItem>
+        <Show
+          when={local.emptyState}
+          fallback={
+            <ListItem disabled>
+              <Trans>Nobody here right now!</Trans>
+            </ListItem>
+          }
+        >
+          {local.emptyState}
+        </Show>
       </Show>
 
       <VirtualContainer
@@ -280,31 +304,59 @@ function Entry(
   const [local, remote] = splitProps(props, ["user"]);
 
   return (
-    <a
-      {...remote}
-      use:floating={{
-        contextMenu: () => <UserContextMenu user={local.user} />,
-      }}
-      onClick={() => openModal({ type: "user_profile", user: local.user })}
-    >
-      <ListItem>
-        <Avatar
-          slot="icon"
-          size={36}
-          src={local.user.animatedAvatarURL}
-          holepunch={
-            props.user.relationship === "Friend" ? "bottom-right" : "none"
-          }
-          overlay={
-            <Show when={props.user.relationship === "Friend"}>
-              <UserStatus.Graphic
-                status={props.user.status?.presence ?? "Online"}
-              />
-            </Show>
-          }
-        />
-        <OverflowingText>{local.user.displayName}</OverflowingText>
-      </ListItem>
-    </a>
+    <EntryRow>
+      <a
+        {...remote}
+        use:floating={{
+          contextMenu: () => <UserContextMenu user={local.user} />,
+        }}
+        onClick={() => openModal({ type: "user_profile", user: local.user })}
+      >
+        <ListItem>
+          <Avatar
+            slot="icon"
+            size={36}
+            src={local.user.animatedAvatarURL}
+            holepunch={
+              props.user.relationship === "Friend" ? "bottom-right" : "none"
+            }
+            overlay={
+              <Show when={props.user.relationship === "Friend"}>
+                <UserStatus.Graphic
+                  status={props.user.status?.presence ?? "Online"}
+                />
+              </Show>
+            }
+          />
+          <OverflowingText>{local.user.displayName}</OverflowingText>
+        </ListItem>
+      </a>
+      <Show when={local.user.relationship === "Friend"}>
+        <FriendQuickActions user={local.user} />
+      </Show>
+    </EntryRow>
   );
 }
+
+/**
+ * Row wrapper, reveals quick actions on hover or keyboard focus
+ */
+const EntryRow = styled("div", {
+  base: {
+    position: "relative",
+
+    "& .FriendQuickActions": {
+      opacity: 0,
+    },
+
+    "&:hover .FriendQuickActions, &:focus-within .FriendQuickActions": {
+      opacity: 1,
+    },
+
+    "@media (hover: none)": {
+      "& .FriendQuickActions": {
+        opacity: 1,
+      },
+    },
+  },
+});

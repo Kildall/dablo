@@ -1,5 +1,6 @@
 import type { Accessor, JSX, Setter } from "solid-js";
 import {
+  For,
   Show,
   createContext,
   createSignal,
@@ -13,10 +14,14 @@ import "mdui/components/snackbar.js";
 
 import { useError } from "@revolt/i18n";
 
+import { Button } from "./Button";
+import { resolveSnackbarActions } from "./snackbarActions";
+
 export type SnackbarItem = {
   id: string;
   message: string;
   action?: string;
+  secondaryAction?: string;
   closeable?: boolean;
   autoCloseDelay?: number;
   messageLine?: 1 | 2;
@@ -28,6 +33,7 @@ export type SnackbarItem = {
     | "bottom-start"
     | "bottom-end";
   onAction?: () => void;
+  onSecondaryAction?: () => void;
   onClose?: () => void;
   closeOnAction?: boolean;
 };
@@ -165,6 +171,8 @@ function Snackbar(props: SnackbarProps) {
   // mdui only animates when `open` transitions false -> true, so start closed
   const [open, setOpen] = createSignal(false);
 
+  const actions = () => resolveSnackbarActions(props);
+
   onMount(() => {
     if (!el) return;
 
@@ -172,6 +180,8 @@ function Snackbar(props: SnackbarProps) {
     el.addEventListener("close", props.onClose);
 
     el.addEventListener("action-click", () => {
+      // two-button mode handles its own clicks (the slot also emits this)
+      if (actions().length > 1) return;
       props.onAction();
       if (props.closeOnAction) {
         setOpen(false);
@@ -194,7 +204,7 @@ function Snackbar(props: SnackbarProps) {
       ref={el}
       open={open()}
       placement={props.placement ?? "bottom"}
-      action={props.action}
+      action={actions().length > 1 ? undefined : props.action}
       closeable={props.closeable}
       auto-close-delay={props.autoCloseDelay}
       message-line={props.messageLine}
@@ -204,6 +214,23 @@ function Snackbar(props: SnackbarProps) {
       }}
     >
       {props.message}
+      <Show when={actions().length > 1}>
+        <div slot="action" style={{ display: "flex" }}>
+          <For each={actions()}>
+            {(a) => (
+              <Button
+                variant="text"
+                onPress={() => {
+                  a.run();
+                  if (props.closeOnAction) setOpen(false);
+                }}
+              >
+                {a.label}
+              </Button>
+            )}
+          </For>
+        </div>
+      </Show>
     </mdui-snackbar>
   );
 }

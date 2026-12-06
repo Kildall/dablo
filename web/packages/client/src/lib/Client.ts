@@ -4,11 +4,18 @@ import { batch, createSignal } from "solid-js";
 import { AsyncEventEmitter } from "@vladfrangu/async_event_emitter";
 import type {
   DataLogin,
+  RelationshipStatus,
   RevoltConfig,
   Role,
   Error as StoatError,
 } from "stoat-api";
 import { API } from "stoat-api";
+
+import { requestUntyped } from "./dablo/request.js";
+import type {
+  DataCreateRegistrationInvite,
+  RegistrationInvite,
+} from "./dablo/types.js";
 
 import type { Channel } from "./classes/Channel.js";
 import type { Emoji } from "./classes/Emoji.js";
@@ -98,7 +105,11 @@ export type Events = {
   serverMemberLeave: [member: HydratedServerMember];
 
   userUpdate: [user: User, previousUser: HydratedUser];
-  // ^ userRelationshipChanged: [user: User, previousRelationship: RelationshipStatus];
+  userRelationshipChanged: [
+    user: User,
+    previous: RelationshipStatus,
+    next: RelationshipStatus,
+  ];
   // ^ userPresenceChanged: [user: User, previousPresence: boolean];
   userSettingsUpdate: [id: string, update: Record<string, [number, string]>];
   entitlementsUpdate: [entitlements: ProtocolV1["types"]["entitlement"][]];
@@ -534,6 +545,35 @@ export class Client extends AsyncEventEmitter<Events> {
     } finally {
       this.dispose();
     }
+  }
+
+  /**
+   * Create a registration invite (instance admins only)
+   * @param data Invite options
+   */
+  createRegistrationInvite(
+    data: DataCreateRegistrationInvite,
+  ): Promise<RegistrationInvite> {
+    return requestUntyped(this.api, "POST", "/admin/invites", { body: data });
+  }
+
+  /**
+   * List all registration invites (instance admins only)
+   */
+  listRegistrationInvites(): Promise<RegistrationInvite[]> {
+    return requestUntyped(this.api, "GET", "/admin/invites");
+  }
+
+  /**
+   * Revoke a registration invite (instance admins only)
+   * @param code Invite code
+   */
+  async revokeRegistrationInvite(code: string): Promise<void> {
+    await requestUntyped(
+      this.api,
+      "DELETE",
+      `/admin/invites/${encodeURIComponent(code)}`,
+    );
   }
 
   /**

@@ -14,6 +14,7 @@ import { ColouredText, Column, Symbol, Text } from "@revolt/ui";
 import pkg from "../../../../../../package.json";
 
 import { SettingsConfiguration } from ".";
+import RegistrationInvites from "./admin/RegistrationInvites";
 import { AccountCard, BackCard, UpdateCard } from "./user/_AccountCard";
 import { MyAccount } from "./user/Account";
 import AdvancedSettings from "./user/Advanced";
@@ -25,7 +26,6 @@ import Native from "./user/Native";
 import Notifications from "./user/notifications/Notifications";
 import { EditProfile } from "./user/profile";
 import { Sessions } from "./user/Sessions";
-import { EditSubscription } from "./user/subscriptions";
 import { VoiceSettings } from "./user/voice/VoiceSettings";
 
 const Config: SettingsConfiguration<{ server: Server }> = {
@@ -76,10 +76,10 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         return <LanguageSettings />;
       case "feedback":
         return <Feedback />;
-      case "subscribe":
-        return <EditSubscription />;
       case "native":
         return <Native />;
+      case "invite-codes":
+        return <RegistrationInvites />;
       case "voice":
         return <VoiceSettings />;
       case "notifications":
@@ -99,6 +99,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
     const { pop, openModal } = useModals();
     const { logout } = useClientLifecycle();
     const { limits, config } = useInstance();
+    const client = useClient();
 
     return {
       context: null!,
@@ -223,17 +224,6 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           ],
         },
         {
-          title: <Trans>Subscriptions</Trans>,
-          hidden: import.meta.env.PROD,
-          entries: [
-            {
-              id: "subscribe",
-              icon: <Symbol size={20}>workspace_premium</Symbol>,
-              title: "[premium]",
-            },
-          ],
-        },
-        {
           title: <Trans>Client Settings</Trans>,
           entries: [
             // {
@@ -302,6 +292,17 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           ],
         },
         {
+          title: <Trans>Instance Admin</Trans>,
+          hidden: !client().user?.privileged,
+          entries: [
+            {
+              id: "invite-codes",
+              icon: <Symbol size={20}>vpn_key</Symbol>,
+              title: <Trans>Registration Invites</Trans>,
+            },
+          ],
+        },
+        {
           entries: [
             {
               onClick: async () => {
@@ -321,11 +322,6 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               id: "advanced",
               icon: <Symbol size={20}>science</Symbol>,
               title: <Trans>Advanced</Trans>,
-            },
-            {
-              href: "https://ko-fi.com/stoatchat",
-              icon: <Symbol size={20}>coffee</Symbol>,
-              title: <Trans>Donate</Trans>,
             },
             {
               id: "logout",

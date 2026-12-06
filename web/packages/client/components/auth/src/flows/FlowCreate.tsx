@@ -12,6 +12,7 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form } from "./Form";
+import { isUnverifiedAccount, shouldAutoLogin } from "./signupAutoLogin";
 
 const BackAction = styled("div", {
   base: {
@@ -85,13 +86,25 @@ export default function FlowCreate() {
       ...(invite ? { invite } : {}),
     });
 
-    if (!config.features.email) {
-      await login({ email, password }, modals);
-      navigate("/login/auth", { replace: true });
-    } else {
-      setFlowCheckEmail(email);
-      navigate("/login/check", { replace: true });
+    if (
+      shouldAutoLogin({
+        emailVerification: config.features.email,
+        inviteOnly: config.features.invite_only,
+        invite,
+      })
+    ) {
+      try {
+        await login({ email, password }, modals);
+        navigate("/login/auth", { replace: true });
+        return;
+      } catch (err) {
+        // not verified after all: fall back to the check-email step
+        if (!isUnverifiedAccount(err)) throw err;
+      }
     }
+
+    setFlowCheckEmail(email);
+    navigate("/login/check", { replace: true });
   }
 
   return (

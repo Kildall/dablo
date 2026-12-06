@@ -132,6 +132,12 @@ export function useError() {
           return t`This password has previously appeared in security leaks, please use another password.`;
         case "UnverifiedAccount":
           return t`This account is not activated! Please check your account's inbox and try again.`;
+        case "InvalidInvite":
+          return t`This invite code is invalid, expired or has no uses left.`;
+        case "MissingInvite":
+          return t`An invite code is required to sign up.`;
+        case "Blacklisted":
+          return t`This email address cannot be used to sign up.`;
         case "TotpAlreadyEnabled":
           return t`Multi-factor authentication is already enabled for this account.`;
         case "AuthError":

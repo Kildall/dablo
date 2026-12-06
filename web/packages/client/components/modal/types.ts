@@ -101,6 +101,10 @@ export type Modals =
       channel: Channel;
     }
   | {
+      type: "create_registration_invite";
+      client: Client;
+    }
+  | {
       type: "create_server";
       client: Client;
     }

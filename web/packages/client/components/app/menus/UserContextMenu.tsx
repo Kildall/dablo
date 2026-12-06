@@ -13,7 +13,9 @@ import {
   ContextMenu,
   ContextMenuButton,
   ContextMenuDivider,
+  ContextMenuSubMenu,
 } from "./ContextMenu";
+import { InviteToServerSubMenu } from "./InviteToServerSubMenu";
 import { NotificationContextMenu } from "./shared/NotificationContextMenu";
 
 /**
@@ -202,16 +204,6 @@ export function UserContextMenu(props: {
    */
   function unblockUser() {
     props.user.unblockUser();
-  }
-
-  /**
-   * Open user in Stoat Admin Panel
-   */
-  function openAdminPanel() {
-    window.open(
-      `https://admin.stoatinternal.com/panel/inspect/user/${props.user.id}`,
-      "_blank",
-    );
   }
 
   /**
@@ -597,6 +589,21 @@ export function UserContextMenu(props: {
           </ContextMenuButton>
         </Show>
       </Show>
+      <Show
+        when={
+          !props.user.self &&
+          !props.user.bot &&
+          props.user.relationship !== "Blocked" &&
+          props.user.relationship !== "BlockedOther"
+        }
+      >
+        <ContextMenuSubMenu
+          icon={<Symbol size={16}>group_add</Symbol>}
+          buttonContent={<Trans>Invite to Server</Trans>}
+        >
+          <InviteToServerSubMenu user={props.user} />
+        </ContextMenuSubMenu>
+      </Show>
 
       {/* Moderation: kick, ban */}
       {/** TODO: #287 timeout users */}
@@ -758,25 +765,8 @@ export function UserContextMenu(props: {
       </Show>
 
       {/* Developer tools */}
-      <Show
-        when={
-          state.settings.getValue("advanced:admin_panel") ||
-          state.settings.getValue("advanced:copy_id")
-        }
-      >
+      <Show when={state.settings.getValue("advanced:copy_id")}>
         <ContextMenuDivider />
-      </Show>
-      <Show when={state.settings.getValue("advanced:admin_panel")}>
-        <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>admin_panel_settings</Symbol>
-            </IconSlot>
-          }
-          onClick={openAdminPanel}
-        >
-          <Trans>Admin Panel</Trans>
-        </ContextMenuButton>
       </Show>
       <Show when={state.settings.getValue("advanced:copy_id")}>
         <ContextMenuButton
