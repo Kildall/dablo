@@ -14,9 +14,10 @@ const NoiseSuppresionStates: NoiseSuppresionState[] = [
 ];
 
 /**
- * Possible screen share qualities. Low is 720p@30fps, high 1080p@30fps and text is source@5fps.
+ * Possible screen share qualities. Low is 720p, high 1080p, qhd 1440p and uhd
+ * 4K, all at the chosen frame rate; text is source@5fps.
  */
-export type ScreenShareQualityName = "low" | "high" | "text";
+export type ScreenShareQualityName = "low" | "high" | "qhd" | "uhd" | "text";
 
 /**
  * Array of available screen share quality names.
@@ -24,8 +25,20 @@ export type ScreenShareQualityName = "low" | "high" | "text";
 export const ScreenShareQualityNames: ScreenShareQualityName[] = [
   "low",
   "high",
+  "qhd",
+  "uhd",
   "text",
 ];
+
+/**
+ * Possible screen share frame rates, used by every quality but text.
+ */
+export type ScreenShareFrameRate = 15 | 30 | 60;
+
+/**
+ * Array of available screen share frame rates.
+ */
+export const ScreenShareFrameRates: ScreenShareFrameRate[] = [15, 30, 60];
 
 export interface TypeVoice {
   preferredAudioInputDevice?: string;
@@ -37,6 +50,7 @@ export interface TypeVoice {
   autoGainControl: boolean;
 
   screenShareQuality: ScreenShareQualityName;
+  screenShareFrameRate: ScreenShareFrameRate;
   screenShareQualityAsk: boolean;
   screenShareAudio: boolean;
 
@@ -82,6 +96,7 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       noiseSupression: "enhanced",
       autoGainControl: true,
       screenShareQuality: "low",
+      screenShareFrameRate: 30,
       screenShareQualityAsk: true,
       screenShareAudio: true,
       inputVolume: 1.0,
@@ -139,6 +154,13 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
       ScreenShareQualityNames.includes(input.screenShareQuality)
     ) {
       data.screenShareQuality = input.screenShareQuality;
+    }
+
+    if (
+      input.screenShareFrameRate &&
+      ScreenShareFrameRates.includes(input.screenShareFrameRate)
+    ) {
+      data.screenShareFrameRate = input.screenShareFrameRate;
     }
 
     if (typeof input.screenShareQualityAsk === "boolean") {
@@ -329,6 +351,13 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
   }
 
   /**
+   * Set screen share frame rate
+   */
+  set screenShareFrameRate(value: ScreenShareFrameRate) {
+    this.set("screenShareFrameRate", value);
+  }
+
+  /**
    * Set screen share quality always ask
    */
   set screenShareQualityAsk(value: boolean) {
@@ -417,6 +446,13 @@ export class Voice extends AbstractStore<"voice", TypeVoice> {
    */
   get screenShareQuality(): ScreenShareQualityName | undefined {
     return this.get().screenShareQuality;
+  }
+
+  /**
+   * Get screen share frame rate
+   */
+  get screenShareFrameRate(): ScreenShareFrameRate {
+    return this.get().screenShareFrameRate;
   }
 
   /**

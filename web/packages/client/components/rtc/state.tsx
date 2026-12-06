@@ -18,10 +18,8 @@ import { Channel } from "@stoat/lib";
 import {
   LocalTrackPublication,
   Room,
-  ScreenShareCaptureOptions,
   ScreenSharePresets,
   Track,
-  VideoEncoding,
   VideoPresets,
 } from "livekit-client";
 
@@ -40,6 +38,10 @@ import { Device, useDevice } from "@revolt/common";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
 import { Reconnector, shouldReconnect } from "./reconnect";
+import {
+  buildScreenShareQualities,
+  ScreenShareQuality,
+} from "./screenShareQualities";
 import { VoiceProcessor } from "./VoiceProcessor";
 
 type State =
@@ -50,14 +52,6 @@ type State =
   | "RECONNECTING";
 
 export type VoiceLayout = "fullscreen" | "expanded" | "collapsed" | undefined;
-
-type ScreenShareQuality = Required<
-  Pick<ScreenShareCaptureOptions, "contentHint" | "resolution">
-> & {
-  name: ScreenShareQualityName;
-  fullName: string;
-  encoding: VideoEncoding;
-};
 
 /**
  * Voice call state and controls
@@ -515,56 +509,11 @@ export class Voice {
   getEnabledScreenShareQualities(): Partial<
     Record<ScreenShareQualityName, ScreenShareQuality>
   > {
-    // Always enable low
-    const qualities: Partial<
-      Record<ScreenShareQualityName, ScreenShareQuality>
-    > = {
-      low: {
-        name: "low",
-        resolution: ScreenSharePresets.h720fps30.resolution,
-        fullName: `720p 30FPS`,
-        contentHint: "motion",
-        encoding: ScreenSharePresets.h720fps30.encoding,
-      },
-    };
-
-    const limit = this.limits().video_resolution;
-
-    // TODO: Add more resolutions to stream from if they're enabled. May tie into premium users in the future?
-    if (
-      (limit[0] === 0 || limit[0] >= 1920) &&
-      (limit[1] === 0 || limit[1] >= 1080)
-    ) {
-      qualities.high = {
-        name: "high",
-        resolution: ScreenSharePresets.h1080fps30.resolution,
-        fullName: `1080p 30FPS`,
-        contentHint: "motion",
-        encoding: ScreenSharePresets.h1080fps30.encoding,
-      };
-      const originalResolution = ScreenSharePresets.original.resolution;
-      originalResolution.frameRate = 5;
-      originalResolution.aspectRatio = 0;
-
-      const limit = this.limits().video_resolution;
-      originalResolution.width = limit[0];
-      originalResolution.height = limit[1];
-      // If both resolutions are limited, set aspect ratio
-      if (originalResolution.height !== 0 && originalResolution.width !== 0) {
-        originalResolution.aspectRatio =
-          originalResolution.width / originalResolution.height;
-      }
-
-      qualities.text = {
-        name: "text",
-        resolution: originalResolution,
-        fullName: `Source 5FPS`,
-        contentHint: "text",
-        encoding: ScreenSharePresets.original.encoding,
-      };
-    }
-
-    return qualities;
+    const [width, height] = this.limits().video_resolution;
+    return buildScreenShareQualities(
+      [width, height],
+      this.#settings.screenShareFrameRate,
+    );
   }
 
   async toggleScreenshare() {
@@ -654,20 +603,12 @@ export class Voice {
             qualityName: ScreenShareQualityName,
             audio: boolean,
           ) => {
-            const quality = qualities[qualityName] || qualities.low!;
+            // the frame rate may have changed in the settings modal
+            const current = this.getEnabledScreenShareQualities();
+            const quality = current[qualityName] || current.low!;
 
             if (localTrack.videoTrack) {
-              await localTrack.videoTrack.applyScreenShareConstraints(
-                {
-                  resolution: {
-                    frameRate: quality.resolution.frameRate,
-                    width: quality.resolution.width,
-                    height: quality.resolution.height,
-                  },
-                  contentHint: quality.contentHint,
-                },
-                quality.encoding,
-              );
+              await this.#applyQuality(localTrack, quality);
               if (!audio && screenAudioTrack?.track) {
                 room.localParticipant.unpublishTrack(screenAudioTrack.track);
               }
@@ -716,12 +657,38 @@ export class Voice {
                 this.#settings.screenShareAudio,
               );
             }
+          } else {
+            // "Don't ask me again" without a desktop picker
+            callback(
+              this.#settings.screenShareQuality || "low",
+              this.#settings.screenShareAudio,
+            );
           }
         }
       } catch (e) {
         this.onErr(e);
       }
     }
+  }
+
+  /**
+   * Apply a quality's capture constraints and encoding to a screen share
+   */
+  async #applyQuality(
+    pub: LocalTrackPublication,
+    quality: ScreenShareQuality,
+  ): Promise<void> {
+    await pub.videoTrack?.applyScreenShareConstraints(
+      {
+        resolution: {
+          width: quality.resolution.width,
+          height: quality.resolution.height,
+          frameRate: quality.resolution.frameRate,
+        },
+        contentHint: quality.contentHint,
+      },
+      quality.encoding,
+    );
   }
 
   resetLayout() {

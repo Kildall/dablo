@@ -1,10 +1,20 @@
-import { createRoot } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { DisconnectReason, VideoPresets } from "livekit-client";
 
 import { reconnectDelay, shouldReconnect } from "./reconnect";
 import { FakeRoom } from "./testing/fakeLivekit";
+import {
+  type TestChannel,
+  type VoiceState,
+  channel,
+  connectedVoice,
+  device,
+  flush,
+  latestRoom,
+  resetDevice,
+  settingsWith,
+} from "./testing/voiceHarness";
 
 vi.mock("livekit-client", async () => {
   const { livekitClientMock } = await import("./testing/fakeLivekit");
@@ -39,99 +49,6 @@ vi.mock("./components/RoomAudioManager", () => ({
 }));
 vi.mock("./VoiceProcessor", () => ({ VoiceProcessor: class {} }));
 
-const { Voice } = await import("./state");
-
-type VoiceState = InstanceType<typeof Voice>;
-
-/**
- * Voice settings, `micOn: true, deafen: false` unless overridden
- */
-const settingsWith = (
-  overrides: { micOn?: boolean; deafen?: boolean } = {},
-) => ({
-  echoCancellation: true,
-  autoGainControl: true,
-  noiseSupression: "browser",
-  micOn: true,
-  deafen: false,
-  ...overrides,
-});
-
-const createDevice = () => ({
-  setWakeLocked: vi.fn(),
-  releaseWakeLock: vi.fn(),
-});
-
-let device = createDevice();
-
-/**
- * Voice state with the given settings and stubbed modals, sounds and device
- */
-const createVoice = (settings = settingsWith()) =>
-  createRoot(
-    () =>
-      new Voice(
-        settings as never,
-        { openModal: vi.fn() } as never,
-        { playSound: vi.fn() } as never,
-        device as never,
-      ),
-  );
-
-/**
- * Channel whose first `joinCall()` settles when `finishJoin()` is called;
- * later calls settle at once. Each call hands out a new token.
- */
-const channel = (id: string) => {
-  let finishJoin = () => {};
-  const credentials = (n: number) => ({
-    url: `wss://${id}`,
-    token: `${id}-${n}`,
-  });
-  const firstJoin = new Promise<{ url: string; token: string }>((resolve) => {
-    finishJoin = () => resolve(credentials(1));
-  });
-
-  let joins = 0;
-  return {
-    id,
-    havePermission: () => true,
-    joinCall: vi.fn((_node: string) => {
-      joins += 1;
-      return joins === 1 ? firstJoin : Promise.resolve(credentials(joins));
-    }),
-    finishJoin: () => finishJoin(),
-  };
-};
-
-type TestChannel = ReturnType<typeof channel>;
-
-/**
- * Let pending promise callbacks run
- */
-const flush = () => vi.advanceTimersByTimeAsync(0);
-
-/**
- * Voice connected to channel "a", in a single room
- */
-const connectedVoice = async (settings = settingsWith()) => {
-  const voice = createVoice(settings);
-  const a = channel("a");
-
-  const joining = voice.connect(a as never);
-  a.finishJoin();
-  await flush();
-  FakeRoom.instances[0].completeConnect();
-  await joining;
-
-  return voice;
-};
-
-/**
- * The room created last
- */
-const latestRoom = () => FakeRoom.instances.at(-1)!;
-
 /**
  * The current room's connection drops for a reason worth reconnecting
  */
@@ -156,7 +73,7 @@ describe("Voice: reconnecting", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     FakeRoom.instances = [];
-    device = createDevice();
+    resetDevice();
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response())),

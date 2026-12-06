@@ -28,6 +28,22 @@ const DisconnectReason = {
 const publication = (enabled: boolean) => (enabled ? {} : undefined);
 
 /**
+ * Stand-in for the screen-share publication `setScreenShareEnabled(true)`
+ * resolves to, with spies for what the voice state calls on it; hand it to
+ * `setScreenShareEnabled.mockResolvedValueOnce()`
+ */
+export const fakeScreenSharePublication = () => ({
+  videoTrack: {
+    applyScreenShareConstraints: vi.fn(
+      async (_constraints: unknown, _encoding?: unknown) => undefined,
+    ),
+  },
+  on: vi.fn(),
+  pauseUpstream: vi.fn(),
+  resumeUpstream: vi.fn(),
+});
+
+/**
  * Stand-in for a room's local participant; the enabled flags follow the
  * `set...Enabled()` calls
  */

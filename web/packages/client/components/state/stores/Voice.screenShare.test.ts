@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { State } from "..";
 
-import { type TypeVoice, Voice } from "./Voice";
+import { type ScreenShareQualityName, type TypeVoice, Voice } from "./Voice";
 
 /**
  * Build a store whose state holds what `clean` makes of the given partial
@@ -55,5 +55,24 @@ describe("Voice store: per-user and per-share storage", () => {
       screenShareMutes: mutes as unknown as Record<string, boolean>,
     });
     expect(cleaned.screenShareMutes).toEqual({ d: true });
+  });
+});
+
+describe("Voice store: screen-share quality", () => {
+  test("frame rate defaults to 30, keeps 60, drops 45", () => {
+    const frameRate = (input: Partial<TypeVoice>) =>
+      storeWith(input).screenShareFrameRate;
+
+    expect(frameRate({})).toBe(30);
+    expect(frameRate({ screenShareFrameRate: 60 })).toBe(60);
+    expect(frameRate({ screenShareFrameRate: 45 as never })).toBe(30);
+  });
+
+  test("quality names include qhd and uhd after clean", () => {
+    const quality = (name: ScreenShareQualityName) =>
+      storeWith({ screenShareQuality: name }).screenShareQuality;
+
+    expect(quality("qhd")).toBe("qhd");
+    expect(quality("uhd")).toBe("uhd");
   });
 });
