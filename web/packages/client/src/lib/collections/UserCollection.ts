@@ -2,6 +2,7 @@ import type { User as APIUser } from "stoat-api";
 
 import type { Client } from "../Client.js";
 import { User } from "../classes/User.js";
+import { requestUntyped } from "../dablo/request.js";
 import type { HydratedUser } from "../hydration/user.js";
 
 import { ClassCollection } from "./Collection.js";
@@ -36,6 +37,30 @@ export class UserCollection extends ClassCollection<User, HydratedUser> {
     if (user && !this.isPartial(id)) return user;
     const data = await this.client.api.get(`/users/${id as ""}`);
     return this.getOrCreate(data._id, data);
+  }
+
+  /**
+   * Look up a user by username and discriminator
+   * @param username Username
+   * @param discriminator Discriminator
+   * @returns User, or undefined if no such user exists
+   */
+  async lookupUser(
+    username: string,
+    discriminator: string,
+  ): Promise<User | undefined> {
+    try {
+      const data = await requestUntyped<APIUser>(
+        this.client.api,
+        "GET",
+        "/users/lookup",
+        { query: { username, discriminator } },
+      );
+      return this.getOrCreate(data._id, data);
+    } catch (error) {
+      if ((error as { type?: string } | null)?.type === "NotFound") return;
+      throw error;
+    }
   }
 
   /**

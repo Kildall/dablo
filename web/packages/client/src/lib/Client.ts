@@ -10,6 +10,12 @@ import type {
 } from "stoat-api";
 import { API } from "stoat-api";
 
+import { requestUntyped } from "./dablo/request.js";
+import type {
+  DataCreateRegistrationInvite,
+  RegistrationInvite,
+} from "./dablo/types.js";
+
 import type { Channel } from "./classes/Channel.js";
 import type { Emoji } from "./classes/Emoji.js";
 import type { Message } from "./classes/Message.js";
@@ -534,6 +540,35 @@ export class Client extends AsyncEventEmitter<Events> {
     } finally {
       this.dispose();
     }
+  }
+
+  /**
+   * Create a registration invite (instance admins only)
+   * @param data Invite options
+   */
+  createRegistrationInvite(
+    data: DataCreateRegistrationInvite,
+  ): Promise<RegistrationInvite> {
+    return requestUntyped(this.api, "POST", "/admin/invites", { body: data });
+  }
+
+  /**
+   * List all registration invites (instance admins only)
+   */
+  listRegistrationInvites(): Promise<RegistrationInvite[]> {
+    return requestUntyped(this.api, "GET", "/admin/invites");
+  }
+
+  /**
+   * Revoke a registration invite (instance admins only)
+   * @param code Invite code
+   */
+  async revokeRegistrationInvite(code: string): Promise<void> {
+    await requestUntyped(
+      this.api,
+      "DELETE",
+      `/admin/invites/${encodeURIComponent(code)}`,
+    );
   }
 
   /**
