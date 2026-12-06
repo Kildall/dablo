@@ -18,6 +18,10 @@ die() { echo "verify-backup: $*" >&2; exit 1; }
 DIR="$1"
 [ -s "$DIR/mongo.archive.gz" ] || die "missing $DIR/mongo.archive.gz"
 [ -s "$DIR/counts.json" ] || die "missing $DIR/counts.json"
+# With no collections listed, the count loop below would pass without checking anything.
+jq -e '.migration_revision != null and (.collections | type == "object" and length > 0)' \
+  "$DIR/counts.json" >/dev/null 2>&1 || die "$DIR/counts.json lists no collections"
+gzip -t "$DIR/mongo.archive.gz" || die "$DIR/mongo.archive.gz is not valid gzip"
 
 pi() { ssh -o BatchMode=yes "$PI_HOST" "$@"; }
 

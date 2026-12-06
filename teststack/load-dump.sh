@@ -12,6 +12,8 @@ DB_SERVICES="api events crond voice-ingress autumn january"
 DIR="${1:?usage: $0 <backup-dir>}"
 ARCHIVE="$DIR/mongo.archive.gz"
 [ -s "$ARCHIVE" ] || { echo "no $ARCHIVE" >&2; exit 1; }
+# Check before anything is stopped or dropped: a truncated archive would leave the stack empty.
+gzip -t "$ARCHIVE" || { echo "$ARCHIVE is not valid gzip" >&2; exit 1; }
 
 echo "stopping: $DB_SERVICES"
 ssh "$PI" "cd $COMPOSE_DIR && docker compose stop $DB_SERVICES"

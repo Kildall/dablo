@@ -30,12 +30,43 @@ case "$args" in
   *mongosh*)
     echo '{"migration_revision":50,"collections":{"accounts":3,"registration_invites":2}}' ;;
   *"docker inspect"*)
-    printf 'revolt_api\tghcr.io/kildall/dablo-api:latest\tsha256:aaa\n' ;;
+    # Run the script the backup sends to the VM for real, against the docker stub.
+    shift 2; exec "$@" ;;
   *tar*)
-    printf 'STUBSECRET-not-printed' | gzip -c ;;
+    case "$STUB_TAR_BAD" in
+      gzip) printf 'not gzip at all' ;;
+      truncated) head -c 40 "$BATS_TMPDIR/payload.tar.gz" ;;
+      tar) printf 'gzip, but no tar inside' | gzip -c ;;
+      *) cat "$BATS_TMPDIR/payload.tar.gz" ;;
+    esac ;;
   *) echo "unexpected colima call: $args" >&2; exit 99 ;;
 esac
 STUB
+  # The VM's docker: two live containers (one pulled, one loaded without a
+  # registry digest) and one container that is not part of the stack.
+  cat > "$STUBS/docker" <<'STUB'
+#!/bin/sh
+case "$1 $2" in
+  "ps --format") printf 'revolt_api\nother_thing\nrevolt_web\n' ;;
+  "inspect --format")
+    case "$3" in
+      *Config.Image*) echo "ghcr.io/kildall/dablo-${4#revolt_}:sha-abc" ;;
+      *) echo "sha256:local${4#revolt_}" ;;
+    esac ;;
+  "image inspect")
+    [ -n "$STUB_INSPECT_FAIL" ] && exit 1
+    case "$5" in
+      sha256:localapi) echo "ghcr.io/kildall/dablo-api@sha256:registryapi" ;;
+      *) echo "" ;;
+    esac ;;
+  *) echo "unexpected docker call: $*" >&2; exit 99 ;;
+esac
+STUB
+
+  mkdir -p "$BATS_TMPDIR/payload"
+  echo 'STUBSECRET-not-printed' > "$BATS_TMPDIR/payload/.env"
+  # Written to a file: bsdtar pads a stream to stdout, which gzip -t reports.
+  tar -czf "$BATS_TMPDIR/payload.tar.gz" -C "$BATS_TMPDIR" payload
   chmod +x "$STUBS"/*
   export PATH="$STUBS:$PATH"
 }
@@ -73,4 +104,37 @@ STUB
   done
   [ "$(jq .migration_revision "$dir/counts.json")" = 50 ]
   [ "$(stat -f %Lp "$dir/mongo.archive.gz")" = 600 ]
+}
+@test "fails and leaves no timestamp dir when a tarball is not gzip" {
+  STUB_TAR_BAD=gzip run scripts/ops/backup-live.sh --dest "$BATS_TMPDIR/ok"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not valid gzip"* ]]
+  [ -z "$(ls -A "$BATS_TMPDIR/ok" 2>/dev/null)" ]
+}
+@test "fails when a tarball is truncated" {
+  STUB_TAR_BAD=truncated run scripts/ops/backup-live.sh --dest "$BATS_TMPDIR/ok"
+  [ "$status" -ne 0 ]
+  [ -z "$(ls -A "$BATS_TMPDIR/ok" 2>/dev/null)" ]
+}
+@test "fails when a tarball is gzip without a tar archive inside" {
+  STUB_TAR_BAD=tar run scripts/ops/backup-live.sh --dest "$BATS_TMPDIR/ok"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not a readable tar archive"* ]]
+  [[ "$output" != *"STUBSECRET"* ]]
+}
+@test "image-digests.txt records registry digests, and none for a loaded image" {
+  run scripts/ops/backup-live.sh --dest "$BATS_TMPDIR/ok"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no registry digest"* ]]
+  dir="${lines[$((${#lines[@]} - 1))]}"
+  [ "$(wc -l < "$dir/image-digests.txt" | tr -d ' ')" = 2 ]
+  tab="$(printf '\t')"
+  run cat "$dir/image-digests.txt"
+  [ "${lines[0]}" = "revolt_api${tab}ghcr.io/kildall/dablo-api:sha-abc${tab}ghcr.io/kildall/dablo-api@sha256:registryapi${tab}sha256:localapi" ]
+  [ "${lines[1]}" = "revolt_web${tab}ghcr.io/kildall/dablo-web:sha-abc${tab}none${tab}sha256:localweb" ]
+}
+@test "fails when the digest query fails" {
+  STUB_INSPECT_FAIL=1 run scripts/ops/backup-live.sh --dest "$BATS_TMPDIR/ok"
+  [ "$status" -ne 0 ]
+  [ -z "$(ls -A "$BATS_TMPDIR/ok" 2>/dev/null)" ]
 }
