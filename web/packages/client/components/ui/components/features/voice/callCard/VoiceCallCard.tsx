@@ -6,6 +6,7 @@ import {
   createContext,
   createEffect,
   createSignal,
+  on,
   onCleanup,
   onMount,
   useContext,
@@ -303,6 +304,21 @@ export function VoiceChannelCallCardMount(props: {
   }
 
   createEffect(updateInfo);
+
+  // A pane shown again (after another layout, or the voice panel was
+  // hidden) can be measured before it is laid out, and the resize observer
+  // stays quiet when it comes back at its old size: measure it once more on
+  // the next frame
+  createEffect(
+    on(
+      () => props.pane?.(),
+      (pane) => {
+        if (!pane) return;
+        const frame = requestAnimationFrame(updateInfo);
+        onCleanup(() => cancelAnimationFrame(frame));
+      },
+    ),
+  );
 
   onMount(() => {
     const target = ref?.parentElement;
