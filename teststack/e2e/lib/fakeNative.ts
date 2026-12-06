@@ -11,10 +11,21 @@ import type { BrowserContext } from "@playwright/test";
  * were in the background (friend request flash, OS notification gate:
  * components/client/FriendNotificationsWorker.tsx:44-53,66).
  *
+ * With `notifications`, `window.Notification` is replaced by a stub whose
+ * permission is already granted, so the client's first click after load turns the
+ * desktop-notifications setting to "allowed" (components/client/
+ * NotificationsController.ts, initNotifications) without a browser prompt. The
+ * frame flash and the OS notification both need that setting
+ * (shouldAlertDesktop in components/client/friendNotifications.ts). Each
+ * notification is recorded as `{ fn: "Notification", args: [title] }`.
+ *
  * Install before any page of the context loads.
  */
-export async function installFakeNative(context: BrowserContext): Promise<void> {
-  await context.addInitScript(() => {
+export async function installFakeNative(
+  context: BrowserContext,
+  opts: { notifications?: boolean } = {},
+): Promise<void> {
+  await context.addInitScript((notifications) => {
     const calls: { fn: string; args: unknown[] }[] = [];
     const w = window as unknown as Record<string, unknown>;
     w.__nativeCalls = calls;
@@ -46,7 +57,21 @@ export async function installFakeNative(context: BrowserContext): Promise<void> 
       setAutostart: async (value: boolean) => value,
     };
     document.hasFocus = () => false;
-  });
+
+    if (notifications) {
+      class FakeNotification {
+        static permission = "granted";
+        static requestPermission = async () => "granted";
+        constructor(title: string) {
+          calls.push({ fn: "Notification", args: [title] });
+        }
+        addEventListener() {}
+        removeEventListener() {}
+        close() {}
+      }
+      w.Notification = FakeNotification;
+    }
+  }, opts.notifications === true);
 }
 
 export type NativeCall = { fn: string; args: unknown[] };

@@ -5,6 +5,7 @@ import {
   classifyRelationshipChange,
   computeBadgeCount,
   createFriendToasts,
+  shouldAlertDesktop,
 } from "./friendNotifications";
 
 test.each([
@@ -188,4 +189,29 @@ describe("createFriendToasts", () => {
     toasts.dispose();
     expect(closed).toHaveLength(3);
   });
+});
+
+describe("shouldAlertDesktop", () => {
+  const background = { focused: false, notificationsState: "allowed" };
+
+  test.each([undefined, null, "Online", "Idle", "Invisible"])(
+    "alerts in the background with presence %s",
+    (presence) =>
+      expect(shouldAlertDesktop({ ...background, presence })).toBe(true),
+  );
+
+  test.each(["Busy", "Focus"])("stays quiet while %s", (presence) =>
+    expect(shouldAlertDesktop({ ...background, presence })).toBe(false),
+  );
+
+  test("stays quiet while the window has focus", () =>
+    expect(shouldAlertDesktop({ ...background, focused: true })).toBe(false));
+
+  test.each(["default", "denied", "unsupported"])(
+    "stays quiet when desktop notifications are %s",
+    (notificationsState) =>
+      expect(shouldAlertDesktop({ focused: false, notificationsState })).toBe(
+        false,
+      ),
+  );
 });

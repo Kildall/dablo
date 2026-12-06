@@ -13,6 +13,7 @@ import {
   FRIEND_TOAST_DELAY_MS,
   computeBadgeCount,
   createFriendToasts,
+  shouldAlertDesktop,
 } from "./friendNotifications";
 import { flashDesktopFrame, setDesktopBadge } from "./nativeBridge";
 
@@ -27,14 +28,23 @@ export function FriendNotificationsWorker() {
   const snackbar = useSnackbar();
 
   /**
-   * Show an OS notification under the same gate as NotificationsWorker
+   * Whether to alert outside the app: the gate NotificationsWorker uses
+   * (background, desktop notifications on, not Busy or in Focus)
+   */
+  const mayAlert = () =>
+    shouldAlertDesktop({
+      focused: document.hasFocus(),
+      notificationsState: state.settings.desktopNotificationsState,
+      presence: client().user?.status?.presence,
+    });
+
+  /**
+   * Show an OS notification
    */
   function osNotify(title: string, user: User, body: string, path: string) {
     if (
-      document.hasFocus() ||
       typeof Notification === "undefined" ||
-      Notification.permission !== "granted" ||
-      state.settings.desktopNotificationsState !== "allowed"
+      Notification.permission !== "granted"
     )
       return;
 
@@ -99,7 +109,10 @@ export function FriendNotificationsWorker() {
     ) {
       const name = user.displayName;
 
-      switch (toasts.change(user, previous, next)) {
+      const kind = toasts.change(user, previous, next);
+      if (!kind || !mayAlert()) return;
+
+      switch (kind) {
         case "incoming":
           osNotify(
             t`Friend request`,
@@ -107,7 +120,7 @@ export function FriendNotificationsWorker() {
             t`${name} sent you a friend request`,
             "/friends",
           );
-          if (!document.hasFocus()) flashDesktopFrame(true);
+          flashDesktopFrame(true);
           break;
         case "accepted":
           osNotify(

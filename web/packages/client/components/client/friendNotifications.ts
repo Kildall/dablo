@@ -121,3 +121,19 @@ export function createFriendToasts<U extends FriendToastUser>(deps: {
     },
   };
 }
+
+/**
+ * Whether a friend event may raise an OS notification or flash the window:
+ * only in the background, with desktop notifications enabled, and never while
+ * Busy or in Focus (the gate NotificationsWorker applies to messages that do
+ * not mention us).
+ */
+export function shouldAlertDesktop(input: {
+  focused: boolean;
+  notificationsState: string;
+  presence?: string | null;
+}): boolean {
+  if (input.focused) return false;
+  if (input.notificationsState !== "allowed") return false;
+  return input.presence !== "Busy" && input.presence !== "Focus";
+}
