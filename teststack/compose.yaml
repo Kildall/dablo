@@ -1,0 +1,235 @@
+# Pi test stack for the upstream refresh. Rendered by teststack/deploy.sh
+# (only ${DABLO_TAG} is substituted at render time; the other ${...} are
+# resolved by docker compose from the Pi's .env).
+# Deliberately absent: pushd, tunnel/cloudflared, gifbox, maildev -- nothing here
+# can notify, mail or tunnel to real users.
+name: dablo-test
+
+services:
+  database:
+    image: mongo:8.2
+    container_name: dablotest_database
+    restart: unless-stopped
+    user: "1000:1000"
+    # v0.16.5 uses multi-document transactions, which need a replica set.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - /opt/stacks/dablo-test/mongo:/data/db
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test: ["CMD-SHELL", "echo \"try { rs.status().ok } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'database:27017'}]}).ok }\" | mongosh --quiet | grep -q 1"]
+      interval: 5s
+      timeout: 30s
+      retries: 30
+    networks:
+      dablotest_net: {}
+
+  redis:
+    image: eqalpha/keydb
+    container_name: dablotest_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "keydb-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      dablotest_net: {}
+
+  rabbit:
+    image: rabbitmq:4
+    container_name: dablotest_rabbit
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: rabbituser
+      RABBITMQ_DEFAULT_PASS: ${TEST_RABBIT_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      dablotest_net: {}
+
+  minio:
+    image: pgsty/silo
+    container_name: dablotest_minio
+    restart: unless-stopped
+    user: "1000:1000"
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioautumn
+      MINIO_ROOT_PASSWORD: ${TEST_MINIO_PASSWORD}
+      MINIO_REGION: minio
+    volumes:
+      - /opt/stacks/dablo-test/minio:/data
+    networks:
+      dablotest_net:
+        aliases:
+          - minio
+          - revolt-uploads.minio
+
+  createbuckets:
+    image: pgsty/mc
+    container_name: dablotest_createbuckets
+    # One-shot job: the only service that is not restart: unless-stopped.
+    restart: "no"
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "until /usr/bin/mc alias set minio http://minio:9000 minioautumn $$TEST_MINIO_PASSWORD; do
+        echo 'Waiting minio...' && sleep 1;
+      done; /usr/bin/mc mb --ignore-existing minio/revolt-uploads; exit 0;"
+    environment:
+      TEST_MINIO_PASSWORD: ${TEST_MINIO_PASSWORD}
+    networks:
+      dablotest_net: {}
+
+  api:
+    image: ghcr.io/kildall/dablo-api:${DABLO_TAG}
+    container_name: dablotest_api
+    restart: unless-stopped
+    volumes:
+      - /opt/stacks/dablo-test/config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+    networks:
+      dablotest_net: {}
+
+  events:
+    image: ghcr.io/kildall/dablo-events:${DABLO_TAG}
+    container_name: dablotest_events
+    restart: unless-stopped
+    volumes:
+      - /opt/stacks/dablo-test/config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+    networks:
+      dablotest_net: {}
+
+  autumn:
+    image: ghcr.io/kildall/dablo-autumn:${DABLO_TAG}
+    container_name: dablotest_autumn
+    restart: unless-stopped
+    volumes:
+      - /opt/stacks/dablo-test/config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      createbuckets: {condition: service_completed_successfully}
+    networks:
+      dablotest_net: {}
+
+  january:
+    image: ghcr.io/kildall/dablo-january:${DABLO_TAG}
+    container_name: dablotest_january
+    restart: unless-stopped
+    volumes:
+      - /opt/stacks/dablo-test/config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks:
+      dablotest_net: {}
+
+  crond:
+    image: ghcr.io/kildall/dablo-crond:${DABLO_TAG}
+    container_name: dablotest_crond
+    restart: unless-stopped
+    volumes:
+      - /opt/stacks/dablo-test/config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks:
+      dablotest_net: {}
+
+  voice-ingress:
+    image: ghcr.io/kildall/dablo-voice-ingress:${DABLO_TAG}
+    container_name: dablotest_voice-ingress
+    restart: unless-stopped
+    volumes:
+      - /opt/stacks/dablo-test/config/Revolt.toml:/Revolt.toml:ro
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+    networks:
+      dablotest_net: {}
+
+  livekit:
+    image: ghcr.io/kildall/dablo-livekit:${DABLO_TAG}
+    container_name: dablotest_livekit
+    restart: unless-stopped
+    command: --config /etc/livekit.yml
+    volumes:
+      - /opt/stacks/dablo-test/config/livekit.yml:/etc/livekit.yml:ro
+    depends_on:
+      redis: {condition: service_healthy}
+    networks:
+      dablotest_net:
+        gw_priority: 0
+      lan-macvlan:
+        ipv4_address: 10.0.10.92
+        mac_address: "02:42:0a:00:0a:5c"
+        gw_priority: 10
+
+  web:
+    image: ghcr.io/kildall/dablo-web:${DABLO_TAG}
+    container_name: dablotest_web
+    restart: unless-stopped
+    environment:
+      VITE_HOST: dablo-test.kildall.ar
+      VITE_API_URL: https://dablo-test.kildall.ar/api
+      VITE_DEV_WS_URL: wss://dablo-test.kildall.ar/ws
+      VITE_DEV_MEDIA_URL: https://dablo-test.kildall.ar/autumn
+      VITE_DEV_PROXY_URL: https://dablo-test.kildall.ar/january
+      # GIF and RNNoise variables intentionally unset.
+    networks:
+      dablotest_net: {}
+
+  caddy:
+    # Same xcaddy + caddy-dns/cloudflare build as the live stack.
+    build:
+      dockerfile_inline: |
+        FROM caddy:2-builder AS builder
+        RUN xcaddy build --with github.com/caddy-dns/cloudflare
+        FROM caddy:2
+        COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+    image: dablotest-caddy:local
+    container_name: dablotest_caddy
+    restart: unless-stopped
+    environment:
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN}
+    volumes:
+      - /opt/compose/dablo-test/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/stacks/dablo-test/caddy-data:/data
+      - /opt/stacks/dablo-test/caddy-config:/config
+    depends_on:
+      - api
+      - events
+      - autumn
+      - january
+      - livekit
+      - web
+    networks:
+      dablotest_net:
+        gw_priority: 0
+      lan-macvlan:
+        ipv4_address: 10.0.10.91
+        mac_address: "02:42:0a:00:0a:5b"
+        gw_priority: 10
+
+networks:
+  dablotest_net:
+    name: dablotest_net
+    driver: bridge
+  lan-macvlan:
+    external: true
