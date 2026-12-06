@@ -56,7 +56,7 @@ test("initial loading screen (screenshot for review)", async ({ browser, baseURL
   try {
     await page.route("**/assets/*.js", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 4000));
-      await route.continue();
+      await route.continue().catch(() => undefined); // already handled once the route is removed
     });
     await page.goto("/", { waitUntil: "commit" });
     await page.waitForTimeout(1500);
