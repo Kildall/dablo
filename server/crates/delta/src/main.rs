@@ -5,6 +5,7 @@ extern crate revolt_rocket_okapi;
 #[macro_use]
 extern crate serde_json;
 
+pub mod cli;
 pub mod routes;
 pub mod util;
 
@@ -105,6 +106,9 @@ pub async fn web() -> Rocket<Build> {
 async fn rocket() -> _ {
     // Configure logging and environment
     revolt_config::configure!(api);
+    if let Some(code) = cli::dispatch_from_env().await {
+        std::process::exit(code);
+    }
 
     // Start web server
     web().await
