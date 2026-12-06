@@ -328,6 +328,28 @@ which describes the old layout (vendored `stoat.js`, `js-lingui-solid`, the
   hand and see the unsigned-app warning. Adding signing needs the owner's Apple
   developer account and is not assumed.
 
+## Additions after plan 1 started (2026-12-05)
+
+- **Owner decisions on unlisted changes** are recorded at the top of
+  `2026-12-05-unlisted-changes.md`. They add three kept items to the verdict table: the
+  hide/show panel buttons (Call UI), the camera button extras (Call UI), and dablo's
+  sign-up auto-login (which overrides the "Sign-up form: take upstream" row for that one
+  behaviour: upstream's form, plus dablo's skip of the email screen when an invite was
+  used). They also keep dablo's flattened corners on the call button group, and narrow
+  the Settings row to "upstream's sidebar, minus the Donate entry".
+- **Web snapshot base** is upstream commit `e40d30c94` (about 2025-11-19), not `32dae942`.
+  dablo's real web delta is 426 paths.
+- **LiveKit version wording.** `v1.9.14` is stoatchat's release tag; the binary built
+  from it reports LiveKit `1.13.4`.
+- **Live `invite_only` is `true`** while `config/Revolt.toml` in the repo says `false`.
+  After the refresh that key is the real switch, so the repo value is set to `true` in
+  plan 2 and checked again at cutover.
+- **Test stack as deployed:** real Let's Encrypt certificate for
+  `dablo-test.kildall.ar`; Redis is `redis:7-alpine` (KeyDB crashes on the Pi 5's 16K
+  memory pages; live also runs plain Redis); AdGuard rewrite
+  `dablo-test.kildall.ar → 10.0.10.91` exists on both resolvers and is removed with the
+  stack in plan 6.
+
 ## Left to the builder
 
 - Order of work within each component, and commit granularity.

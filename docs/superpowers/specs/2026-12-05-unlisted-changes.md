@@ -9,6 +9,23 @@ Dispositions: `carry` = correctness fix that still applies to upstream's code, r
 `WEB_BASE` was corrected from `32dae942` (2026-02-09) to `e40d30c94` (about 2025-11-19) on 2026-12-05. The initial monorepo commit `6b00fcd3b` matches upstream as of that date, not February 2026: `e40d30c94` gives the smallest diff of any candidate, `Message.tsx` is byte-identical to upstream `7ff6b63eb` of 2025-11-08, and it lacks the January 2026 commits 'animate profile picture on hover' and 'prioritize displayname'.
 The earlier run against `32dae942` listed 49 phantom paths that are upstream's own December to February changes; they are gone from this document. Server and desktop bases (2026-02-10) were already right.
 
+## Owner decisions (2026-12-05)
+
+These settle the ask items below; where a decision differs from the proposed default, the decision wins.
+
+| Item | Decision |
+|---|---|
+| W11 hide voice panel / hide text chat / show voice panel buttons | **Keep**, rebuilt with the split view |
+| W10 camera button extras (error messages, permission check) | **Keep**, added to upstream's camera button |
+| W12 settings sidebar | **Upstream's layout; remove only the Donate entry** |
+| W1 sign-up auto-login, including skipping the email screen when an invite was used | **Keep dablo's** |
+| W3 flattened corners on the call button group | **Keep dablo's** |
+| W14 build knobs, W15 test page, D5 NixOS start script | **Drop** |
+| O1 iOS, O2 Android | **Leave untouched** |
+| S5 upstream build files dablo had deleted inside `server/` | **Do not delete** (controller ruling: nothing changes inside subtrees) |
+| A-CFG `invite_only` | Live is `true`; `config/Revolt.toml` must be set to `true` before cutover |
+| S3, W16, D4 | Proposed defaults stand (not raised with the owner as separate questions) |
+
 ## Ask items for the owner
 
 One message, not blocking later tasks. Each has a proposed default that the builder will follow if there is no answer.

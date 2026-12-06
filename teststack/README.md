@@ -55,3 +55,10 @@ TLS: Caddy obtained a real Let's Encrypt certificate for `dablo-test.kildall.ar`
 DNS challenge on first start (no `tls internal` needed). Entry point from the Mac:
 `/api/` returns `revolt` 0.16.5, `invite_only` false, `ws` `wss://dablo-test.kildall.ar/ws`;
 `/` returns 200; a WebSocket upgrade on `/ws` returns 101.
+
+## Home DNS entry (added 2026-12-05, owner-approved)
+
+`dablo-test.kildall.ar → 10.0.10.91` exists as a rewrite entry on both AdGuard servers
+(`10.0.10.10` and `10.0.10.11`), added through the AdGuard API. It must be removed when
+this stack is destroyed: AdGuard UI → Filters → DNS rewrites, on both servers (the
+rewrites list is not synced between them).
