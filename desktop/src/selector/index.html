@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stoat — Server Selector</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #191919;
+      --surface: #2a2a2a;
+      --surface-hover: #333333;
+      --border: #3a3a3a;
+      --text: #e0e0e0;
+      --text-muted: #888888;
+      --accent: #5865f2;
+      --accent-hover: #4752c4;
+      --danger: #ed4245;
+      --danger-hover: #c03537;
+      --success: #3ba55c;
+      --error-bg: #3d1a1a;
+      --error-border: #7a2020;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    /* Title bar */
+    .titlebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      -webkit-app-region: drag;
+      z-index: 100;
+      padding: 0;
+    }
+
+    .titlebar-controls {
+      display: flex;
+      -webkit-app-region: no-drag;
+      height: 100%;
+    }
+
+    .titlebar-btn {
+      width: 46px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    .titlebar-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .titlebar-btn.close:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .titlebar-btn svg {
+      width: 10px;
+      height: 10px;
+      fill: currentColor;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    .header p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    /* Add Server Section */
+    .add-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .add-section label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-row input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .add-row input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .add-row input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:not(:disabled):hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-connect {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+    }
+
+    .btn-connect:not(:disabled):hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-danger:not(:disabled):hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+    }
+
+    /* Spinner */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .btn.loading .spinner {
+      display: block;
+    }
+
+    .btn.loading .btn-label {
+      display: none;
+    }
+
+    /* Error message */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .error-msg {
+      display: none;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 6px;
+      color: #f28b8b;
+      font-size: 13px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    /* Server List */
+    .list-header {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    .server-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .empty-icon {
+      font-size: 48px;
+      margin-bottom: 14px;
+    }
+
+    .empty-state p {
+      font-size: 17px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .empty-state span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .empty-arrow {
+      display: block;
+      margin-top: 20px;
+      font-size: 28px;
+      color: var(--accent);
+      opacity: 0.8;
+      animation: bounce 1.2s ease infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Server Card */
+    .server-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: box-shadow 0.15s, filter 0.15s, border-color 0.15s;
+      position: relative;
+    }
+
+    .server-card:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      filter: brightness(1.06);
+    }
+
+    .server-card.last-connected {
+      border-color: var(--accent);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-url {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      padding-right: 40px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 4px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .badge-version {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .badge-last {
+      background: rgba(88, 101, 242, 0.18);
+      color: #8b96f5;
+    }
+
+    .session-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    .session-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-remove-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      opacity: 0.6;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .card-remove-btn:hover {
+      opacity: 1;
+      color: var(--danger);
+      background: transparent;
+    }
+
+    .btn-quick-reconnect {
+      background: var(--accent);
+      color: #fff;
+      flex: 2;
+      font-size: 14px;
+      padding: 10px 20px;
+      box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.4);
+    }
+
+    .btn-quick-reconnect:not(:disabled):hover {
+      background: var(--accent-hover);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.5);
+    }
+
+    /* Inline confirmation */
+    .confirm-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(25, 25, 25, 0.92);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      animation: fadeIn 0.15s ease;
+      z-index: 10;
+    }
+
+    .confirm-overlay p {
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Card error */
+    .card-error {
+      display: none;
+      font-size: 12px;
+      color: #f28b8b;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 6px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .card-error.visible {
+      display: block;
+    }
+
+    /* Card entry/exit animations */
+    @keyframes cardSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes cardFadeOut {
+      from {
+        opacity: 1;
+        transform: scale(1);
+        max-height: 200px;
+        margin-bottom: 0;
+      }
+      to {
+        opacity: 0;
+        transform: scale(0.96);
+        max-height: 0;
+        margin-bottom: -10px;
+      }
+    }
+
+    .server-card.card-entering {
+      animation: cardSlideIn 0.22s ease forwards;
+    }
+
+    .server-card.card-leaving {
+      animation: cardFadeOut 0.22s ease forwards;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Keyboard focus styles */
+    .server-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(88, 101, 242, 0.25);
+    }
+
+    .server-card:focus {
+      outline: none;
+    }
+
+    /* Enhanced empty state centering */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+    }
+
+    /* Auto-connect toggle */
+    .card-autoconnect {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .autoconnect-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .autoconnect-toggle input {
+      display: none;
+    }
+
+    .toggle-slider {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      background: #555;
+      border-radius: 10px;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-slider::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .autoconnect-toggle input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+
+    .autoconnect-toggle input:checked + .toggle-slider::after {
+      transform: translateX(16px);
+    }
+
+    .toggle-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Auto-connect error banner */
+    .autoconnect-error {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 8px;
+      color: #f28b8b;
+      font-size: 13px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .autoconnect-error-close {
+      background: none;
+      border: none;
+      color: #f28b8b;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+      opacity: 0.7;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .autoconnect-error-close:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Window controls (frameless window) -->
+  <div class="titlebar">
+    <div class="titlebar-controls">
+      <button class="titlebar-btn" id="min-btn" title="Minimize">
+        <svg viewBox="0 0 10 1"><rect width="10" height="1"/></svg>
+      </button>
+      <button class="titlebar-btn" id="max-btn" title="Maximize">
+        <svg viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+      <button class="titlebar-btn close" id="close-btn" title="Close">
+        <svg viewBox="0 0 10 10"><line x1="0" y1="0" x2="10" y2="10" stroke="currentColor" stroke-width="1.2"/><line x1="10" y1="0" x2="0" y2="10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="header">
+    <h1>Stoat</h1>
+    <p>Server Selector</p>
+  </div>
+
+  <div class="container">
+    <!-- Add Server -->
+    <div class="add-section">
+      <label for="server-url-input">Add a server</label>
+      <div class="add-row">
+        <input
+          id="server-url-input"
+          type="url"
+          placeholder="Enter server URL..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="add-btn" class="btn btn-primary" type="button">
+          <span class="spinner"></span>
+          <span class="btn-label">Add</span>
+        </button>
+      </div>
+      <div id="add-error" class="error-msg" role="alert"></div>
+    </div>
+
+    <!-- Server List -->
+    <div id="list-section">
+      <div class="list-header">Your servers</div>
+      <div id="server-list" class="server-list" role="list">
+        <!-- cards rendered here -->
+      </div>
+
+      <!-- Empty State (shown when no servers) -->
+      <div id="empty-state" class="empty-state" style="display: none;">
+        <div class="empty-icon">&#127764;</div>
+        <p>No servers added yet</p>
+        <span>Add your first server to get started</span>
+        <span class="empty-arrow">&#8593;</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // ─── State ────────────────────────────────────────────────────────────────
+    let servers = [];
+    let lastServerId = null;
+    let autoConnectServerId = null;
+
+    // ─── DOM refs ─────────────────────────────────────────────────────────────
+    const urlInput = document.getElementById("server-url-input");
+    const addBtn = document.getElementById("add-btn");
+    const addError = document.getElementById("add-error");
+    const serverList = document.getElementById("server-list");
+    const emptyState = document.getElementById("empty-state");
+
+    // ─── Error message mapping ────────────────────────────────────────────────
+    function mapError(raw) {
+      if (!raw) return "An unexpected error occurred";
+      const msg = String(raw);
+      if (msg.includes("INVALID_URL")) return "Enter a web address such as chat.example.com.";
+      if (msg.includes("TIMEOUT")) return "Server took too long to respond. Check the URL and try again.";
+      if (msg.includes("INVALID_RESPONSE")) return "Not a valid Revolt/Stoat server at this address.";
+      if (msg.includes("DUPLICATE")) return "This server is already in your list.";
+      if (msg.includes("NETWORK_ERROR")) return "Could not reach the server. Check your connection and the URL.";
+      return msg;
+    }
+
+    // ─── Render helpers ───────────────────────────────────────────────────────
+    function showEmpty() {
+      const hasServers = servers.length > 0;
+      emptyState.style.display = hasServers ? "none" : "flex";
+    }
+
+    function createCard(entry) {
+      const isLast = entry.id === lastServerId;
+
+      const card = document.createElement("div");
+      card.className = "server-card" + (isLast ? " last-connected" : "");
+      card.dataset.id = entry.id;
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("role", "listitem");
+      card.setAttribute("aria-label", entry.label + " server at " + entry.baseUrl);
+
+      // Card top row
+      const cardTop = document.createElement("div");
+      cardTop.className = "card-top";
+
+      // Info
+      const info = document.createElement("div");
+      info.className = "card-info";
+
+      const label = document.createElement("div");
+      label.className = "card-label";
+      label.title = entry.label;
+      label.textContent = entry.label;
+
+      const url = document.createElement("div");
+      url.className = "card-url";
+      url.title = entry.baseUrl;
+      url.textContent = entry.baseUrl;
+
+      info.appendChild(label);
+      info.appendChild(url);
+
+      // Badges
+      const badges = document.createElement("div");
+      badges.className = "card-badges";
+
+      if (isLast) {
+        const lastBadge = document.createElement("span");
+        lastBadge.className = "badge badge-last";
+        lastBadge.textContent = "Last connected";
+        badges.appendChild(lastBadge);
+      }
+
+      if (entry.serverVersion) {
+        const verBadge = document.createElement("span");
+        verBadge.className = "badge badge-version";
+        verBadge.textContent = "v" + entry.serverVersion;
+        badges.appendChild(verBadge);
+      }
+
+      if (entry.hasSession) {
+        const sessionEl = document.createElement("div");
+        sessionEl.className = "session-indicator";
+        const dot = document.createElement("span");
+        dot.className = "session-dot";
+        const text = document.createElement("span");
+        text.textContent = "Logged in";
+        sessionEl.appendChild(dot);
+        sessionEl.appendChild(text);
+        badges.appendChild(sessionEl);
+      }
+
+      cardTop.appendChild(info);
+      cardTop.appendChild(badges);
+
+      // Remove button (top-right corner)
+      const removeBtn = document.createElement("button");
+      removeBtn.className = "btn card-remove-btn";
+      removeBtn.type = "button";
+      removeBtn.setAttribute("aria-label", "Remove server");
+      removeBtn.textContent = "✕";
+      removeBtn.addEventListener("click", () => showConfirm(card, entry));
+
+      // Actions row
+      const actions = document.createElement("div");
+      actions.className = "card-actions";
+
+      if (isLast) {
+        const quickBtn = document.createElement("button");
+        quickBtn.className = "btn btn-quick-reconnect";
+        quickBtn.type = "button";
+        quickBtn.setAttribute("aria-label", "Quick reconnect to last server");
+        quickBtn.innerHTML = '<span class="spinner"></span><span class="btn-label">Quick Reconnect</span>';
+        quickBtn.addEventListener("click", () => handleConnect(entry.id, quickBtn, cardError));
+        actions.appendChild(quickBtn);
+      }
+
+      const connectBtn = document.createElement("button");
+      connectBtn.className = "btn btn-connect";
+      connectBtn.type = "button";
+      connectBtn.innerHTML = '<span class="spinner"></span><span class="btn-label">Connect</span>';
+      connectBtn.addEventListener("click", () => handleConnect(entry.id, connectBtn, cardError));
+
+      actions.appendChild(connectBtn);
+
+      // Card error
+      const cardError = document.createElement("div");
+      cardError.className = "card-error";
+      cardError.setAttribute("role", "alert");
+
+      // Auto-connect toggle
+      const autoconnectRow = document.createElement("div");
+      autoconnectRow.className = "card-autoconnect";
+
+      const toggleLabel = document.createElement("label");
+      toggleLabel.className = "autoconnect-toggle";
+
+      const toggleInput = document.createElement("input");
+      toggleInput.type = "checkbox";
+      toggleInput.className = "autoconnect-checkbox";
+      toggleInput.checked = autoConnectServerId === entry.id;
+
+      const toggleSlider = document.createElement("span");
+      toggleSlider.className = "toggle-slider";
+
+      const toggleText = document.createElement("span");
+      toggleText.className = "toggle-label";
+      toggleText.textContent = "Auto-connect on launch";
+
+      toggleInput.addEventListener("change", async () => {
+        if (toggleInput.checked) {
+          await window.serverSelector.setAutoConnect(entry.id);
+          autoConnectServerId = entry.id;
+          // Uncheck all other toggles
+          document.querySelectorAll(".autoconnect-checkbox").forEach((cb) => {
+            if (cb !== toggleInput) cb.checked = false;
+          });
+        } else {
+          await window.serverSelector.setAutoConnect(null);
+          autoConnectServerId = null;
+        }
+      });
+
+      toggleLabel.appendChild(toggleInput);
+      toggleLabel.appendChild(toggleSlider);
+      toggleLabel.appendChild(toggleText);
+      autoconnectRow.appendChild(toggleLabel);
+
+      card.appendChild(cardTop);
+      card.appendChild(removeBtn);
+      card.appendChild(actions);
+      card.appendChild(autoconnectRow);
+      card.appendChild(cardError);
+
+      // Keyboard navigation on the card itself
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          // Trigger connect (use the connect button's handler)
+          handleConnect(entry.id, connectBtn, cardError);
+        } else if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          showConfirm(card, entry);
+        } else if (e.key === "Escape") {
+          const overlay = card.querySelector(".confirm-overlay");
+          if (overlay) overlay.remove();
+        }
+      });
+
+      return card;
+    }
+
+    function renderList() {
+      serverList.innerHTML = "";
+      const sorted = lastServerId
+        ? [...servers].sort((a, b) => (a.id === lastServerId ? -1 : b.id === lastServerId ? 1 : 0))
+        : servers;
+      sorted.forEach((entry) => {
+        const card = createCard(entry);
+        serverList.appendChild(card);
+      });
+      showEmpty();
+    }
+
+    // ─── Confirm overlay ──────────────────────────────────────────────────────
+    function showConfirm(card, entry) {
+      // Prevent duplicate overlays
+      if (card.querySelector(".confirm-overlay")) return;
+
+      const overlay = document.createElement("div");
+      overlay.className = "confirm-overlay";
+
+      const msg = document.createElement("p");
+      msg.textContent = 'Remove "' + entry.label + '"?';
+
+      const actions = document.createElement("div");
+      actions.className = "confirm-actions";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "btn btn-ghost";
+      cancelBtn.type = "button";
+      cancelBtn.textContent = "Cancel";
+      cancelBtn.addEventListener("click", () => overlay.remove());
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.className = "btn btn-danger";
+      confirmBtn.type = "button";
+      confirmBtn.textContent = "Remove";
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        try {
+          await window.serverSelector.removeServer(entry.id);
+          servers = servers.filter((s) => s.id !== entry.id);
+          if (autoConnectServerId === entry.id) autoConnectServerId = null;
+          card.classList.add("card-leaving");
+          card.addEventListener("animationend", () => {
+            card.remove();
+            showEmpty();
+          }, { once: true });
+        } catch (err) {
+          overlay.remove();
+        }
+      });
+
+      actions.appendChild(cancelBtn);
+      actions.appendChild(confirmBtn);
+      overlay.appendChild(msg);
+      overlay.appendChild(actions);
+      card.appendChild(overlay);
+    }
+
+    // ─── Connect ──────────────────────────────────────────────────────────────
+    function getAllConnectBtns() {
+      return Array.from(
+        serverList.querySelectorAll(".btn-connect, .btn-quick-reconnect")
+      );
+    }
+
+    async function handleConnect(id, btn, errorEl) {
+      const allBtns = getAllConnectBtns();
+      allBtns.forEach((b) => { b.disabled = true; });
+      btn.classList.add("loading");
+      errorEl.textContent = "";
+      errorEl.classList.remove("visible");
+      try {
+        await window.serverSelector.connectToServer(id);
+        // Window will be destroyed by main process on success; nothing to do.
+      } catch (err) {
+        errorEl.textContent = mapError(err && err.message);
+        errorEl.classList.add("visible");
+        allBtns.forEach((b) => { b.disabled = false; });
+        btn.classList.remove("loading");
+      }
+    }
+
+    // ─── Add server ───────────────────────────────────────────────────────────
+    function setAddLoading(loading) {
+      urlInput.disabled = loading;
+      addBtn.disabled = loading;
+      if (loading) {
+        addBtn.classList.add("loading");
+      } else {
+        addBtn.classList.remove("loading");
+      }
+    }
+
+    function showAddError(msg) {
+      addError.textContent = msg;
+      addError.classList.add("visible");
+    }
+
+    function clearAddError() {
+      addError.textContent = "";
+      addError.classList.remove("visible");
+    }
+
+    async function handleAdd() {
+      const url = urlInput.value.trim();
+      if (!url) return;
+
+      clearAddError();
+      setAddLoading(true);
+
+      try {
+        const entry = await window.serverSelector.addServer(url);
+        servers.push(entry);
+        const newCard = createCard(entry);
+        newCard.classList.add("card-entering");
+        serverList.appendChild(newCard);
+        showEmpty();
+        urlInput.value = "";
+      } catch (err) {
+        showAddError(mapError(err && err.message));
+      } finally {
+        setAddLoading(false);
+        urlInput.focus();
+      }
+    }
+
+    // ─── Event listeners ──────────────────────────────────────────────────────
+    document.getElementById("min-btn").addEventListener("click", () => {
+      window.serverSelector.minimise();
+    });
+    document.getElementById("max-btn").addEventListener("click", () => {
+      window.serverSelector.maximise();
+    });
+    document.getElementById("close-btn").addEventListener("click", () => {
+      window.serverSelector.close();
+    });
+
+    addBtn.addEventListener("click", handleAdd);
+
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleAdd();
+      }
+    });
+
+    // Global Escape: close any open confirm overlay
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const overlay = serverList.querySelector(".confirm-overlay");
+        if (overlay) {
+          e.preventDefault();
+          overlay.remove();
+        }
+      }
+    });
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+    async function init() {
+      try {
+        [servers, lastServerId, autoConnectServerId] = await Promise.all([
+          window.serverSelector.listServers(),
+          window.serverSelector.getLastServerId(),
+          window.serverSelector.getAutoConnectServerId(),
+        ]);
+      } catch (err) {
+        servers = [];
+        lastServerId = null;
+        autoConnectServerId = null;
+      }
+      renderList();
+    }
+
+    // Auto-connect failure, passed by the main process as ?error=
+    function showAutoConnectError(message) {
+      const listSection = document.getElementById("list-section");
+      // Remove any existing error banner
+      const existing = listSection.querySelector(".autoconnect-error");
+      if (existing) existing.remove();
+
+      const banner = document.createElement("div");
+      banner.className = "autoconnect-error";
+      banner.setAttribute("role", "alert");
+
+      const text = document.createElement("span");
+      text.textContent = message;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.className = "autoconnect-error-close";
+      closeBtn.textContent = "\u2715";
+      closeBtn.setAttribute("aria-label", "Dismiss error");
+      closeBtn.addEventListener("click", () => banner.remove());
+
+      banner.appendChild(text);
+      banner.appendChild(closeBtn);
+      listSection.insertBefore(banner, listSection.firstChild);
+    }
+
+    // macOS draws its own window buttons
+    if (window.serverSelector.platform === "darwin") {
+      document.querySelector(".titlebar-controls").style.display = "none";
+    }
+
+    const startError = new URLSearchParams(location.search).get("error");
+    if (startError) showAutoConnectError(startError);
+
+    init();
+  </script>
+</body>
+</html>

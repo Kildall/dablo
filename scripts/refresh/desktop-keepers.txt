@@ -1,5 +1,6 @@
 # Desktop paths that differ from upstream stoatchat/for-desktop (relative to desktop/), sorted. assets/ is not listed.
 forge.config.ts
+src/main.ts
 src/native/policy.test.ts
 src/native/policy.ts
 src/native/screenPicker.test.ts
@@ -8,5 +9,12 @@ src/native/serverManager.test.ts
 src/native/serverManager.ts
 src/native/serverStore.test.ts
 src/native/serverStore.ts
+src/native/servers.ts
+src/native/tray.ts
+src/native/window.ts
+src/selector/index.html
+src/selectorPreload.ts
 src/servers.d.ts
+src/world/window.ts
 tsconfig.json
+vite.main.config.ts

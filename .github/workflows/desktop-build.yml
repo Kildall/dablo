@@ -184,21 +184,14 @@ jobs:
           echo "$out"
           echo "$out" | grep -Ei 'EnableNodeCliInspectArguments.*Disabled'
 
+      # A fresh install starts on the server selector (a local page).
       - name: Smoke
         if: ${{ !matrix.e2e_only }}
         shell: bash
         run: |
-          port=$((30000 + RANDOM % 10000))
-          srv=$(mktemp -d)
-          echo '<title>smoke</title>' > "$srv/index.html"
-          py=$(command -v python3 || command -v python)
-          (cd "$srv" && exec "$py" -m http.server "$port" --bind 127.0.0.1) >/dev/null 2>&1 &
-          srvpid=$!
-          trap 'kill $srvpid 2>/dev/null || true' EXIT
-          sleep 2
           run=""
           if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a"; fi
-          $run scripts/desktop/smoke.sh "$GITHUB_WORKSPACE/${{ matrix.exe }}" "^http://127\\.0\\.0\\.1:$port/" "--force-server=http://127.0.0.1:$port/" ${{ matrix.extra-args }}
+          $run scripts/desktop/smoke.sh "$GITHUB_WORKSPACE/${{ matrix.exe }}" 'selector/index\.html' ${{ matrix.extra-args }}
 
       - name: Upload artifacts
         if: ${{ !matrix.e2e_only }}

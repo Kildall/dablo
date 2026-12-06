@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import {
   BrowserWindow,
@@ -14,18 +15,33 @@ import {
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
 
 import { config } from "./config";
+import { originOf } from "./policy";
+import { switchToSelector } from "./servers";
 import { updateTrayMenu } from "./tray";
 import { startVirtualMic } from "./virtualMic";
 
 // global reference to main window
 export let mainWindow: BrowserWindow;
 
-// currently in-use build
-export const BUILD_URL = new URL(
-  app.commandLine.hasSwitch("force-server")
-    ? app.commandLine.getSwitchValue("force-server")
-    : /*MAIN_WINDOW_VITE_DEV_SERVER_URL ??*/ "https://stoat.chat/app",
-);
+// what the main window shows: the server selector or a server's chat
+export let currentView: WindowView = { kind: "selector" };
+
+/**
+ * Origin of the chat the window shows, or null on the selector
+ */
+export function activeOrigin(): string | null {
+  return currentView.kind === "chat" ? originOf(currentView.url) : null;
+}
+
+// the selector page, copied into `.vite/build/selector` by vite.main.config.ts
+const selectorFile = join(__dirname, "selector", "index.html");
+
+/**
+ * URL of the selector page (without query)
+ */
+export function selectorFileUrl(): string {
+  return pathToFileURL(selectorFile).href;
+}
 
 // internal window state
 let shouldQuit = false;
@@ -36,13 +52,15 @@ const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
 // windowIcon.setTemplateImage(true);
 
 /**
- * Create the main application window
+ * Create the main application window, showing the given view
  */
-export function createMainWindow() {
+export function createMainWindow(view: WindowView = currentView) {
   // (CLI arg --hidden or config)
   const startHidden =
     app.commandLine.hasSwitch("hidden") || config.startMinimisedToTray;
   const isMacOS = process.platform === "darwin";
+  const isSelector = view.kind === "selector";
+  currentView = view;
 
   // create the window
   mainWindow = new BrowserWindow({
@@ -58,10 +76,17 @@ export function createMainWindow() {
     show: !startHidden,
     webPreferences: {
       // relative to `.vite/build`
-      preload: join(__dirname, "preload.js"),
+      preload: join(
+        __dirname,
+        isSelector ? "selectorPreload.js" : "preload.js",
+      ),
+      // each server keeps its logins in a session of its own
+      ...(view.kind === "chat" && view.partition
+        ? { partition: view.partition }
+        : {}),
       contextIsolation: true,
       nodeIntegration: false,
-      spellcheck: true,
+      spellcheck: !isSelector,
     },
   });
 
@@ -90,9 +115,21 @@ export function createMainWindow() {
   }
 
   // load the entrypoint
-  mainWindow
-    .loadURL(BUILD_URL.toString())
-    .then(() => mainWindow.webContents.reload());
+  const win = mainWindow;
+  if (view.kind === "selector") {
+    win
+      .loadFile(selectorFile, {
+        query: view.error ? { error: view.error } : {},
+      })
+      .catch((err) => console.error("Could not load the selector", err));
+  } else {
+    win
+      .loadURL(view.url)
+      .then(() => {
+        if (!win.isDestroyed()) win.webContents.reload();
+      })
+      .catch((err) => console.error(`Could not load ${view.url}`, err));
+  }
 
   // minimise window to tray
   mainWindow.on("close", (event) => {
@@ -146,6 +183,14 @@ export function createMainWindow() {
     ) {
       event.preventDefault();
       mainWindow.webContents.reload();
+    } else if (
+      (input.control || input.meta) &&
+      input.shift &&
+      input.key.toLowerCase() === "s"
+    ) {
+      // switch server (Ctrl+Shift+S, Cmd+Shift+S on macOS)
+      event.preventDefault();
+      if (input.type === "keyDown") switchToSelector();
     }
   });
 
@@ -275,6 +320,23 @@ export function createMainWindow() {
   //   console.log(i);
   //   setBadgeCount((++i % 30) + 1);
   // }, 1000);
+}
+
+/**
+ * Replace the main window with a new one showing the given view
+ *
+ * The new window exists before the old one goes, so `window-all-closed`
+ * never fires in between, and the old one loses its listeners first so none
+ * of them writes the new window's state.
+ */
+export function showView(view: WindowView) {
+  const old = mainWindow;
+  createMainWindow(view);
+  if (old && !old.isDestroyed()) {
+    old.removeAllListeners();
+    old.destroy();
+  }
+  updateTrayMenu();
 }
 
 // Push world events to the window

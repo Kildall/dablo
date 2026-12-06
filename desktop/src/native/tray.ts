@@ -4,6 +4,7 @@ import trayIconAsset from "../../assets/desktop/icon.png?asset";
 import macOsTrayIconAsset from "../../assets/desktop/iconTemplate.png?asset";
 import { version } from "../../package.json";
 
+import { canSwitchServer, switchToSelector } from "./servers";
 import { mainWindow, quitApp } from "./window";
 
 // internal tray state
@@ -38,7 +39,9 @@ export function initTray() {
 }
 
 export function updateTrayMenu() {
-  tray!.setContextMenu(
+  // the window can change before the tray exists (start-up)
+  if (!tray) return;
+  tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Stoat for Desktop", type: "normal", enabled: false },
       {
@@ -51,6 +54,12 @@ export function updateTrayMenu() {
             enabled: false,
           },
         ]),
+      },
+      {
+        label: "Switch Server",
+        type: "normal",
+        enabled: canSwitchServer(),
+        click: switchToSelector,
       },
       { type: "separator" },
       {
