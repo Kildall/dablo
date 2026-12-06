@@ -37,6 +37,8 @@ sub livekit "$LIVEKIT_REF"
 
 git rm -q --cached web/packages/client/assets web/packages/solid-livekit-components desktop/assets
 git rm -q web/.gitmodules desktop/.gitmodules
+# git rm --cached leaves the empty submodule directories behind
+rmdir web/packages/client/assets web/packages/solid-livekit-components desktop/assets
 git commit -q -m "chore: drop upstream submodule links
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
