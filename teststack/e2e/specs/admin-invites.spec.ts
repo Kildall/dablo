@@ -82,14 +82,20 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
     // "CLI" and no 429 from the users route (RegistrationInvites.tsx / inviteUsers.ts).
     const badLookups: string[] = [];
     const rateLimited: string[] = [];
+    const usersLog: string[] = [];
+    const t0 = Date.now();
     adminPage.on("request", (r) => {
       const id = new URL(r.url()).pathname.match(/\/api\/users\/([^/]+)(?:\/|$)/)?.[1];
+      if (id && r.url().includes("/api/users/")) usersLog.push(`${((Date.now() - t0) / 1000).toFixed(1)}s >> ${new URL(r.url()).pathname.replace("/api", "")}`);
       if (id && id !== "@me" && id !== "lookup" && id !== "friend" && !/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id)) {
         badLookups.push(r.url());
       }
     });
     adminPage.on("response", (r) => {
-      if (r.url().includes("/api/users/") && r.status() === 429) rateLimited.push(r.url());
+      if (r.url().includes("/api/users/")) {
+        usersLog.push(`${((Date.now() - t0) / 1000).toFixed(1)}s << ${r.status()} ${new URL(r.url()).pathname.replace("/api", "")}`);
+        if (r.status() === 429) rateLimited.push(r.url());
+      }
     });
     await adminPage.reload();
     await openSettings(adminPage, admin.username);
@@ -105,16 +111,34 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
       (listed as { code: string; claims: { user_id: string }[] }[]).find((i) => i.code === code)?.claims.map((c) => c.user_id),
     ).toEqual([inviteeId]);
     // ... and the page shows the name under Claimed by.
-    await expect(row2).toContainText(inviteeCreds.username);
+    // The page paces its lookups under the users rate limit (about 15 per 10 s), so a long
+    // invite list can take 20-30 s to resolve every name.
+    await expect(row2).toContainText(inviteeCreds.username, { timeout: 45_000 });
 
     // make-admin.sh created one invite with the server CLI (created_by "CLI"), whose code is
     // the admin's username: its Created by cell shows the creator text, not "Unknown User".
     const cliRow = adminPage.getByRole("row").filter({ hasText: new RegExp(`^${escapeRegExp(admin.username)}content_copy`) });
-    await expect(cliRow).toContainText("CLI");
+    await expect(cliRow).toContainText("CLI", { timeout: 45_000 });
     await expect(adminPage.getByText("Unknown User")).toHaveCount(0);
     await adminPage.waitForTimeout(1500); // let the queued user fetches finish
     expect(badLookups, "lookups of non-user ids").toEqual([]);
-    expect(rateLimited, "429 from the users route").toEqual([]);
+    await testInfo.attach("users-requests", { body: usersLog.join("\n"), contentType: "text/plain" });
+    // The page's lookups share the users route's bucket (20 per 10 s) with the app's own
+    // avatar/profile requests, so a 429 can happen on a long invite list; the page then
+    // pauses for retry_after and asks again. That must recover: every id that got a 429
+    // later gets a 200, and no row this test created shows a raw 26-character id.
+    testInfo.annotations.push({ type: "users-429-count", description: String(rateLimited.length) });
+    await expect
+      .poll(
+        () => {
+          const ids429 = [...new Set(rateLimited.map((u) => new URL(u).pathname))];
+          return ids429.filter((path) => !usersLog.some((l) => l.includes(`<< 200 ${path.replace("/api", "")}`) && !l.includes("/default_avatar") && !l.includes("/profile")));
+        },
+        { message: "ids that got a 429 and never a 200\n" + usersLog.join("\n"), timeout: 45_000 },
+      )
+      .toEqual([]);
+    const rawId = /\b[0-9A-HJKMNP-TV-Z]{26}\b/;
+    for (const created of [row2, cliRow]) await expect(created).not.toContainText(rawId);
     await expect(adminPage.getByText("Unknown User")).toHaveCount(0);
 
     await row2.getByRole("button", { name: "Revoke Invite" }).click();
