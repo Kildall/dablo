@@ -28,11 +28,15 @@ setup() { load_pins; }
   [ -z "$output" ]
 }
 @test "the desktop keeper list has no stale entries" {
-  stale=""
+  bad=""
   while read -r p; do
-    if git diff --quiet "$DESKTOP_REF:$p" "HEAD:desktop/$p" 2>/dev/null; then stale="$stale $p"; fi
+    if ! git cat-file -e "HEAD:desktop/$p" 2>/dev/null && ! git cat-file -e "$DESKTOP_REF:$p" 2>/dev/null; then
+      bad="$bad [missing everywhere: $p]"
+    elif git cat-file -e "HEAD:desktop/$p" 2>/dev/null && git diff --quiet "$DESKTOP_REF:$p" "HEAD:desktop/$p" 2>/dev/null; then
+      bad="$bad [identical to upstream: $p]"
+    fi
   done < <(grep -v -E '^(#|$)' scripts/refresh/desktop-keepers.txt)
-  [ -z "$stale" ] || { echo "unchanged or missing upstream:$stale"; false; }
+  [ -z "$bad" ] || { echo "stale keeper entries:$bad"; false; }
 }
 @test "no .gitmodules remain in web/ or desktop/" {
   [ ! -e web/.gitmodules ]
