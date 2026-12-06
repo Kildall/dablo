@@ -13,7 +13,12 @@ import {
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
 
 import { config } from "./config";
-import { decidePermission, isTrustedSender, originOf } from "./policy";
+import {
+  decidePermission,
+  flashAction,
+  isTrustedSender,
+  originOf,
+} from "./policy";
 import {
   PickSlot,
   THUMBNAIL_SIZE,
@@ -181,6 +186,9 @@ export function createMainWindow(
       mainWindow.hide();
     }
   });
+
+  // a window that has the user's attention stops asking for it
+  mainWindow.on("focus", () => mainWindow.flashFrame(false));
 
   // update tray menu when window is shown/hidden
   mainWindow.on("show", updateTrayMenu);
@@ -449,6 +457,17 @@ ipcMain.on("maximise", () =>
   mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize(),
 );
 ipcMain.on("close", () => mainWindow?.close());
+ipcMain.on("flashFrame", (event, flash) => {
+  if (!fromActivePage(event)) return;
+  switch (flashAction(flash, mainWindow.isFocused())) {
+    case "start":
+      mainWindow.flashFrame(true);
+      break;
+    case "stop":
+      mainWindow.flashFrame(false);
+      break;
+  }
+});
 
 /**
  * Quit the entire app

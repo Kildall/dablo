@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld("native", {
   maximise: () => ipcRenderer.send("maximise"),
   close: () => ipcRenderer.send("close"),
   switchServer: () => ipcRenderer.send("switchServer"),
+  flashFrame: (flash?: boolean) =>
+    ipcRenderer.send("flashFrame", flash !== false),
 
   setBadgeCount: (count: number) => ipcRenderer.send("setBadgeCount", count),
 
