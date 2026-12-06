@@ -177,6 +177,7 @@ const button = cva({
 
     color: "var(--color)",
     fill: "var(--color)",
+    outline: "none",
   },
   variants: {
     /**
@@ -451,14 +452,22 @@ const button = cva({
       },
     },
 
+    // middle connected group
+    {
+      shape: "square",
+      group: "connected",
+      css: {
+        borderRadius: 0,
+      },
+    },
+
     // left-side connected group
     {
       shape: "square",
       size: "xs",
       group: "connected-start",
       css: {
-        borderRadius:
-          "var(--max-radius) var(--borderRadius-xs) var(--borderRadius-xs) var(--max-radius)",
+        borderRadius: "var(--max-radius) 0 0 var(--max-radius)",
       },
     },
     {
@@ -466,8 +475,7 @@ const button = cva({
       size: "sm",
       group: "connected-start",
       css: {
-        borderRadius:
-          "var(--max-radius) var(--borderRadius-sm) var(--borderRadius-sm) var(--max-radius)",
+        borderRadius: "var(--max-radius) 0 0 var(--max-radius)",
       },
     },
     {
@@ -475,8 +483,7 @@ const button = cva({
       size: "md",
       group: "connected-start",
       css: {
-        borderRadius:
-          "var(--max-radius) var(--borderRadius-md) var(--borderRadius-md) var(--max-radius)",
+        borderRadius: "var(--max-radius) 0 0 var(--max-radius)",
       },
     },
     {
@@ -484,8 +491,7 @@ const button = cva({
       size: "lg",
       group: "connected-start",
       css: {
-        borderRadius:
-          "var(--max-radius) var(--borderRadius-lg) var(--borderRadius-lg) var(--max-radius)",
+        borderRadius: "var(--max-radius) 0 0 var(--max-radius)",
       },
     },
     {
@@ -493,8 +499,7 @@ const button = cva({
       size: "xl",
       group: "connected-start",
       css: {
-        borderRadius:
-          "var(--max-radius) var(--borderRadius-xl) var(--borderRadius-xl) var(--max-radius)",
+        borderRadius: "var(--max-radius) 0 0 var(--max-radius)",
       },
     },
 
@@ -504,8 +509,7 @@ const button = cva({
       size: "xs",
       group: "connected-end",
       css: {
-        borderRadius:
-          "var(--borderRadius-xs) var(--max-radius) var(--max-radius) var(--borderRadius-xs)",
+        borderRadius: "0 var(--max-radius) var(--max-radius) 0",
       },
     },
     {
@@ -513,8 +517,7 @@ const button = cva({
       size: "sm",
       group: "connected-end",
       css: {
-        borderRadius:
-          "var(--borderRadius-sm) var(--max-radius) var(--max-radius) var(--borderRadius-sm)",
+        borderRadius: "0 var(--max-radius) var(--max-radius) 0",
       },
     },
     {
@@ -522,8 +525,7 @@ const button = cva({
       size: "md",
       group: "connected-end",
       css: {
-        borderRadius:
-          "var(--borderRadius-md) var(--max-radius) var(--max-radius) var(--borderRadius-md)",
+        borderRadius: "0 var(--max-radius) var(--max-radius) 0",
       },
     },
     {
@@ -531,8 +533,7 @@ const button = cva({
       size: "lg",
       group: "connected-end",
       css: {
-        borderRadius:
-          "var(--borderRadius-lg) var(--max-radius) var(--max-radius) var(--borderRadius-lg)",
+        borderRadius: "0 var(--max-radius) var(--max-radius) 0",
       },
     },
     {
@@ -540,8 +541,7 @@ const button = cva({
       size: "xl",
       group: "connected-end",
       css: {
-        borderRadius:
-          "var(--borderRadius-xl) var(--max-radius) var(--max-radius) var(--borderRadius-xl)",
+        borderRadius: "0 var(--max-radius) var(--max-radius) 0",
       },
     },
 
