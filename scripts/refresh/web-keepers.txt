@@ -34,6 +34,7 @@ packages/client/components/i18n/errors.tsx
 packages/client/components/modal/modals.tsx
 packages/client/components/modal/modals/AddFriend.tsx
 packages/client/components/modal/modals/CreateRegistrationInvite.tsx
+packages/client/components/modal/modals/RevokeRegistrationInvite.tsx
 packages/client/components/modal/modals/addFriend/LookupPreview.tsx
 packages/client/components/modal/modals/addFriend/lookupScheduler.test.ts
 packages/client/components/modal/modals/addFriend/lookupScheduler.ts

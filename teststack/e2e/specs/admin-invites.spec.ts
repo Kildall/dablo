@@ -148,8 +148,19 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
     await expect(adminPage.getByText("Unknown User")).toHaveCount(0);
 
     await row2.getByRole("button", { name: "Revoke Invite" }).click();
+    // Revoking asks first, naming the code; Cancel leaves the invite alone.
+    const confirm = dialog(adminPage, `Revoke invite ${code}?`);
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(row2.getByText("Active", { exact: true })).toBeVisible();
+
+    await row2.getByRole("button", { name: "Revoke Invite" }).click();
+    await dialog(adminPage, `Revoke invite ${code}?`).getByRole("button", { name: "Revoke", exact: true }).click();
     await expect(row2.getByText("Revoked", { exact: true })).toBeVisible();
     await expect(row2).toBeVisible();
+    // A revoked invite offers no Revoke any more.
+    await expect(row2.getByRole("button", { name: "Revoke Invite" })).toHaveCount(0);
     await shot(adminPage, testInfo, "admin-invites-revoked");
 
     // A revoked code no longer registers anyone.

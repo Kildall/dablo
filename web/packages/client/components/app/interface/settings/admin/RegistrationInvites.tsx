@@ -10,7 +10,7 @@ import {
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { RegistrationInvite } from "@stoat/lib/dablo/types";
-import { useQuery, useQueryClient } from "@tanstack/solid-query";
+import { useQuery } from "@tanstack/solid-query";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
@@ -28,7 +28,11 @@ import {
   Time,
 } from "@revolt/ui";
 
-import { type InviteStatus, inviteStatus } from "./inviteStatus";
+import {
+  type InviteStatus,
+  canRevokeInvite,
+  inviteStatus,
+} from "./inviteStatus";
 import {
   collectUserIds,
   createUserResolver,
@@ -53,7 +57,6 @@ const STATUS_COLOUR: Record<InviteStatus, string> = {
 export default function RegistrationInvites() {
   const { t } = useLingui();
   const client = useClient();
-  const queryClient = useQueryClient();
   const { showError, openModal } = useModals();
 
   const query = useQuery(() => ({
@@ -79,13 +82,11 @@ export default function RegistrationInvites() {
   });
   const nameOf = (id: string) => client().users.get(id)?.displayName;
 
-  async function revokeInvite(code: string) {
-    try {
-      await client().revokeRegistrationInvite(code);
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-    } catch (error) {
-      showError(error);
-    }
+  /**
+   * Ask before revoking; the modal does the request and refreshes the list
+   */
+  function revokeInvite(code: string) {
+    openModal({ type: "revoke_registration_invite", client: client(), code });
   }
 
   async function copyCode(code: string) {
@@ -265,7 +266,7 @@ function InviteRow(props: {
         </Show>
       </DataTable.Cell>
       <DataTable.Cell width="40px">
-        <Show when={!props.invite.revoked}>
+        <Show when={canRevokeInvite(status())}>
           <Button
             size="icon"
             variant="_error"
