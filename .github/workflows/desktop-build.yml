@@ -14,7 +14,7 @@ jobs:
             artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
             artifact-name: desktop-linux
           - os: macos-latest
-            make-args: ""
+            make-args: "--targets @electron-forge/maker-zip"
             artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
             artifact-name: desktop-macos
           - os: windows-latest
@@ -54,10 +54,11 @@ jobs:
           cd desktop && npm pkg set version="$v"
 
       # Flatpak is deliberately not built: it needs flatpak-builder and Linux
-      # users install the zip, as with 1.1.13, so Linux passes --targets. On
-      # macOS and Windows no --targets: with --targets forge ignores the maker
-      # instances in forge.config.ts and loses their config (Squirrel name,
-      # setupExe, description). The config already limits makers by platform.
+      # users install the zip, as with 1.1.13, so Linux and macOS pass
+      # --targets (the zip maker has no config). Windows must not: with
+      # --targets forge ignores the maker instances in forge.config.ts and
+      # loses their config (Squirrel name, setupExe, description). Without
+      # --targets the macOS make hung for 13 minutes.
       - name: Make
         working-directory: desktop
         run: pnpm run make ${{ matrix.make-args }}
