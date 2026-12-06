@@ -58,7 +58,9 @@ export const createVoice = (settings = settingsWith()) =>
 
 /**
  * Channel whose first `joinCall()` settles when `finishJoin()` is called;
- * later calls settle at once. Each call hands out a new token.
+ * later calls settle at once. Each call hands out a new token. Every
+ * permission is granted unless `havePermission` is given another
+ * implementation.
  */
 export const channel = (id: string) => {
   let finishJoin = () => {};
@@ -73,7 +75,7 @@ export const channel = (id: string) => {
   let joins = 0;
   return {
     id,
-    havePermission: () => true,
+    havePermission: vi.fn((_permission: string) => true),
     joinCall: vi.fn((_node: string) => {
       joins += 1;
       return joins === 1 ? firstJoin : Promise.resolve(credentials(joins));

@@ -7,7 +7,7 @@ import { styled } from "styled-system/jsx";
 import { useInstance } from "@revolt/instance";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
-import { Button, IconButton } from "@revolt/ui/components/design";
+import { Button, IconButton, useSnackbar } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { ChangeQualityButton } from "./ChangeQualityButton";
@@ -18,6 +18,21 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
   const navigate = useNavigate();
   const { t } = useLingui();
   const { limits } = useInstance();
+  const snackbar = useSnackbar();
+
+  async function toggleCamera() {
+    const result = await voice.toggleCamera();
+    if (result.success) return;
+
+    snackbar.show({
+      message:
+        result.error === "permission_denied"
+          ? t`Camera access was denied. Check your browser permissions.`
+          : result.error === "no_device"
+            ? t`No camera found on this device.`
+            : t`Could not toggle the camera.`,
+    });
+  }
 
   return (
     <Actions>
@@ -104,21 +119,25 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
         selected={limits().video && voice.video()}
         variant="filled"
         onPress={() => {
-          if (limits().video) voice.toggleCamera();
+          if (limits().video) toggleCamera();
         }}
         use:floating={{
           tooltip: {
             placement: "top",
             content: limits().video
-              ? voice.video()
-                ? t`Stop camera`
-                : t`Start camera`
+              ? voice.videoPermission
+                ? voice.video()
+                  ? t`Stop camera`
+                  : t`Start camera`
+                : t`You don't have permission to share video`
               : t`Coming soon! 👀`,
           },
         }}
-        isDisabled={!limits().video}
+        isDisabled={!limits().video || !voice.videoPermission}
       >
-        <Symbol>camera_video</Symbol>
+        <Show when={voice.video()} fallback={<Symbol>videocam_off</Symbol>}>
+          <Symbol>videocam</Symbol>
+        </Show>
       </IconButton>
       <IconButton
         size={props.size}

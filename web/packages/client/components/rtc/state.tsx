@@ -54,6 +54,13 @@ type State =
 
 export type VoiceLayout = "fullscreen" | "expanded" | "collapsed" | undefined;
 
+export type ToggleCameraResult =
+  | { success: true }
+  | {
+      success: false;
+      error: "not_connected" | "permission_denied" | "no_device" | "unknown";
+    };
+
 /**
  * Voice call state and controls
  */
@@ -494,18 +501,29 @@ export class Voice {
     }
   }
 
-  async toggleCamera() {
+  /**
+   * Turn the camera on or off; failures are returned, not shown in a modal
+   */
+  async toggleCamera(): Promise<ToggleCameraResult> {
+    const room = this.room();
+    if (!room) return { success: false, error: "not_connected" };
+
     try {
-      const room = this.room();
-      if (!room) throw "invalid state";
       await room.localParticipant.setCameraEnabled(
         !room.localParticipant.isCameraEnabled,
       );
-
-      this.#setVideo(room.localParticipant.isCameraEnabled);
     } catch (e) {
-      this.onErr(e);
+      this.#setVideo(room.localParticipant.isCameraEnabled);
+      const name = (e as Error | undefined)?.name;
+      if (name === "NotAllowedError")
+        return { success: false, error: "permission_denied" };
+      if (name === "NotFoundError")
+        return { success: false, error: "no_device" };
+      return { success: false, error: "unknown" };
     }
+
+    this.#setVideo(room.localParticipant.isCameraEnabled);
+    return { success: true };
   }
 
   /**
@@ -801,6 +819,10 @@ export class Voice {
 
   get speakingPermission() {
     return !!this.channel()?.havePermission("Speak");
+  }
+
+  get videoPermission() {
+    return !!this.channel()?.havePermission("Video");
   }
 
   private onErr(e: unknown) {
