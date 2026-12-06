@@ -76,11 +76,11 @@ if (acquiredLock) {
   let pendingDeepLink = findDeepLink(process.argv);
   // links wait until the start window exists (the auto-connect probe takes a
   // while), so they never open a window of their own meanwhile
-  let started = false;
+  let startWindowOpen = false;
   app.on("open-url", (event, url) => {
     event.preventDefault();
     // openDeepLink recreates the window if macOS closed it
-    if (started) {
+    if (startWindowOpen) {
       openDeepLink(url);
     } else {
       pendingDeepLink = url;
@@ -98,7 +98,7 @@ if (acquiredLock) {
     initDeepLinks();
     initServers();
     await openStartWindow();
-    started = true;
+    startWindowOpen = true;
 
     // save first launch state
     if (config.firstLaunch) {
@@ -126,7 +126,7 @@ if (acquiredLock) {
   app.on("second-instance", (_event, argv) => {
     const link = findDeepLink(argv);
     if (link) {
-      if (started) {
+      if (startWindowOpen) {
         openDeepLink(link);
       } else {
         pendingDeepLink = link;
