@@ -23,8 +23,8 @@ setup() { load_pins; }
 }
 @test "desktop differs from upstream only by assets and listed keepers" {
   run bash -c "git diff --name-only $DESKTOP_REF HEAD:desktop \\
-    | grep -v -E '^(\\.gitmodules|assets(/|\\$))' \\
-    | grep -v -x -F -f <(grep -v -E '^(#|\\$)' scripts/refresh/desktop-keepers.txt)"
+    | grep -v -E '^(\.gitmodules|assets(/|$))' \\
+    | grep -v -x -F -f <(grep -v -E '^(#|$)' scripts/refresh/desktop-keepers.txt)"
   [ -z "$output" ]
 }
 @test "the desktop keeper list has no stale entries" {
