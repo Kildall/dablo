@@ -1,5 +1,5 @@
 # Pi test stack for the upstream refresh. Rendered by teststack/deploy.sh
-# (only ${DABLO_TAG} is substituted at render time; the other ${...} are
+# (only the ${DABLO_*_TAG} variables are substituted at render time; the other ${...} are
 # resolved by docker compose from the Pi's .env).
 # Deliberately absent: pushd, tunnel/cloudflared, gifbox, maildev -- nothing here
 # can notify, mail or tunnel to real users.
@@ -90,7 +90,7 @@ services:
       dablotest_net: {}
 
   api:
-    image: ghcr.io/kildall/dablo-api:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-api:${DABLO_SERVER_TAG}
     container_name: dablotest_api
     restart: unless-stopped
     volumes:
@@ -103,7 +103,7 @@ services:
       dablotest_net: {}
 
   events:
-    image: ghcr.io/kildall/dablo-events:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-events:${DABLO_SERVER_TAG}
     container_name: dablotest_events
     restart: unless-stopped
     volumes:
@@ -116,7 +116,7 @@ services:
       dablotest_net: {}
 
   autumn:
-    image: ghcr.io/kildall/dablo-autumn:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-autumn:${DABLO_SERVER_TAG}
     container_name: dablotest_autumn
     restart: unless-stopped
     volumes:
@@ -129,7 +129,7 @@ services:
       dablotest_net: {}
 
   january:
-    image: ghcr.io/kildall/dablo-january:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-january:${DABLO_SERVER_TAG}
     container_name: dablotest_january
     restart: unless-stopped
     volumes:
@@ -141,7 +141,7 @@ services:
       dablotest_net: {}
 
   crond:
-    image: ghcr.io/kildall/dablo-crond:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-crond:${DABLO_SERVER_TAG}
     container_name: dablotest_crond
     restart: unless-stopped
     volumes:
@@ -153,7 +153,7 @@ services:
       dablotest_net: {}
 
   voice-ingress:
-    image: ghcr.io/kildall/dablo-voice-ingress:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-voice-ingress:${DABLO_SERVER_TAG}
     container_name: dablotest_voice-ingress
     restart: unless-stopped
     volumes:
@@ -166,7 +166,7 @@ services:
       dablotest_net: {}
 
   livekit:
-    image: ghcr.io/kildall/dablo-livekit:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-livekit:${DABLO_LIVEKIT_TAG}
     container_name: dablotest_livekit
     restart: unless-stopped
     command: --config /etc/livekit.yml
@@ -183,7 +183,7 @@ services:
         gw_priority: 10
 
   web:
-    image: ghcr.io/kildall/dablo-web:${DABLO_TAG}
+    image: ghcr.io/kildall/dablo-web:${DABLO_WEB_TAG}
     container_name: dablotest_web
     restart: unless-stopped
     environment:

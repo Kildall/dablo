@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Render (and optionally deploy) the Pi test stack.
-#   deploy.sh [--tag TAG]            render, copy to the Pi, pull and start
+#   deploy.sh [--tag TAG] [--server-tag T] [--web-tag T] [--livekit-tag T]
+#                                    render, copy to the Pi, pull and start;
+#                                    --tag sets all three, the others override one
 #   deploy.sh --render-only DIR      render into DIR using TEST_* secrets from the
 #                                    environment; no network, nothing touches the Pi
 # shellcheck disable=SC2016,SC2029,SC2087  # client-side expansion and literal ${} for envsubst are intentional
@@ -11,13 +13,19 @@ PI=dietpi@10.0.10.4
 COMPOSE_DIR=/opt/compose/dablo-test
 DATA_DIR=/opt/stacks/dablo-test
 TAG=refresh
+SERVER_TAG=""
+WEB_TAG=""
+LIVEKIT_TAG=""
 RENDER_ONLY=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --tag) TAG="${2:?--tag needs a value}"; shift 2 ;;
+    --server-tag) SERVER_TAG="${2:?--server-tag needs a value}"; shift 2 ;;
+    --web-tag) WEB_TAG="${2:?--web-tag needs a value}"; shift 2 ;;
+    --livekit-tag) LIVEKIT_TAG="${2:?--livekit-tag needs a value}"; shift 2 ;;
     --render-only) RENDER_ONLY="${2:?--render-only needs a directory}"; shift 2 ;;
-    *) echo "usage: $0 [--tag TAG] | --render-only DIR" >&2; exit 2 ;;
+    *) echo "usage: $0 [--tag TAG] [--server-tag T] [--web-tag T] [--livekit-tag T] | --render-only DIR" >&2; exit 2 ;;
   esac
 done
 
@@ -31,7 +39,8 @@ render() {
     export "${v?}"
   done
   mkdir -p "$out"
-  DABLO_TAG="$TAG" envsubst '${DABLO_TAG}' <"$HERE/compose.yaml" >"$out/compose.yaml"
+  DABLO_SERVER_TAG="${SERVER_TAG:-$TAG}" DABLO_WEB_TAG="${WEB_TAG:-$TAG}" DABLO_LIVEKIT_TAG="${LIVEKIT_TAG:-$TAG}" \
+    envsubst '${DABLO_SERVER_TAG} ${DABLO_WEB_TAG} ${DABLO_LIVEKIT_TAG}' <"$HERE/compose.yaml" >"$out/compose.yaml"
   cp "$HERE/Caddyfile" "$HERE/Dockerfile.caddy" "$out/"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/Revolt.toml.tmpl" >"$out/Revolt.toml"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/livekit.yml.tmpl" >"$out/livekit.yml"

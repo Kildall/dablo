@@ -2,7 +2,7 @@ name: "Docker: Server"
 
 on:
   push:
-    branches: [main, upstream-refresh]
+    branches: [main, upstream-refresh, "refresh/**"]
     paths:
       - "server/**"
       - "docker/**"

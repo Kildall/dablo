@@ -2,7 +2,7 @@ name: "Docker: Web"
 
 on:
   push:
-    branches: [main, upstream-refresh]
+    branches: [main, upstream-refresh, "refresh/**"]
     paths:
       - "web/**"
       - "scripts/ci/**"
