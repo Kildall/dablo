@@ -1,204 +1,174 @@
-<!-- BEGIN upstream-refresh banner -->
-## Branch `upstream-refresh`: read this first
-
-- `server/`, `web/`, `desktop/`, `livekit/` are pristine upstream subtrees at the versions in `scripts/refresh/pins.env`. Change nothing inside them except as a named dablo commit from plans 2-5.
-- Never bump version files or release-please manifests inside them; the "Versioning" section below is suspended on this branch.
-- dablo's server image build lives in `docker/` (`server.Dockerfile`, `docker-bake.hcl`). The web image is upstream's `web/Dockerfile`: it serves on port 5000, is configured by `VITE_*` env at start, and does not read `Revolt.toml`.
-- `web/packages/stoat.js` and `web/packages/js-lingui-solid` no longer exist (the SDK is at `web/packages/client/src/lib`).
-- Root `docker-compose.yml`, `push-images.sh`, `.env.example`, `config/` and the README quick-start still describe the old layout and do not work against this tree. Updating them is plan 6 work (`config/Revolt.toml`: plan 2).
-- How to test: CI workflows on push; the Pi test stack in `teststack/` (see its README); `bats -r tests` from the repo root (plain `bats tests/` runs nothing).
-- Never run the `Desktop` workflow expecting artifacts only: on `main` it creates a draft release.
-- Design and plans: `docs/superpowers/`.
-<!-- END upstream-refresh banner -->
-
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) when working in this repository.
 
-## Project Overview
+## What this is
 
-Stoatchat — an open-source chat platform (Revolt fork). This is a monorepo containing four major components:
+dablo is a private, invite-only chat instance built from the open-source Stoat platform (formerly Revolt). This repo is a monorepo: four upstream trees, plus dablo's own features re-added on top as small named commits ("keepers"), plus dablo-only glue (CI, deployment, tests).
 
-- **server/** — Backend microservices in Rust (Axum, MongoDB, Redis, RabbitMQ, MinIO)
-- **web/** — Web frontend in SolidJS (Vite, PandaCSS, TanStack Query, Lingui i18n)
-- **desktop/** — Electron desktop app wrapping the web client
-- **livekit/** — LiveKit WebRTC voice/video server (Go fork of livekit-server)
+| Path | What | Source |
+|---|---|---|
+| `server/` | Rust backend (Axum, MongoDB, Redis, RabbitMQ, S3) | `stoatchat/stoatchat` |
+| `web/` | SolidJS client (Vite, PandaCSS, Lingui) | `stoatchat/for-web` |
+| `web/packages/solid-livekit-components/` | SolidJS LiveKit bindings | `revoltchat/solid-livekit-components` |
+| `desktop/` | Electron app | `stoatchat/for-desktop` |
+| `livekit/` | LiveKit server (Go), unmodified | `stoatchat/livekit-server` |
+| `android/`, `ios/` | Imported once, never changed, not built | n/a |
+| `docker/` | dablo's server image build (`server.Dockerfile`, `docker-bake.hcl`) | dablo |
+| `docker-compose.yml`, `config/`, `.env.example` | Self-host of this tree, modelled on `teststack/` | dablo |
+| `teststack/` | The Pi test stack: the tested reference deployment, with its e2e suites | dablo |
+| `scripts/` | `refresh/` (upstream pins and keeper lists), `ci/`, `desktop/`, `dev/`, `ops/` | dablo |
+| `tests/` | bats suites for the scripts, configs and tree rules | dablo |
+| `.github/workflows/` | CI | dablo |
+| `docs/superpowers/` | Design (`specs/`) and plans (`plans/`) of the upstream refresh | dablo |
 
-## Common Commands
+The pinned upstream versions are in `scripts/refresh/pins.env`. How to move to a newer upstream version: `scripts/refresh/README.md`.
 
-### Full Stack (Docker)
+## Rules for the upstream trees
 
-```bash
-cp .env.example .env
-docker compose up -d        # Start all services
-# Web: http://localhost:14701  API: http://localhost:14702
-```
+- `server/`, `web/`, `desktop/` and `livekit/` equal upstream except for dablo's keepers. Change them only as a small named commit, and record every path it creates, edits or deletes in the same commit:
+  - `web/`: `scripts/refresh/web-keepers.txt`
+  - `web/packages/solid-livekit-components/`: `scripts/refresh/slc-keepers.txt`
+  - `desktop/`: `scripts/refresh/desktop-keepers.txt`
+  - `server/`: the `allowed` list in `tests/refresh/tree.bats`
+  - `livekit/`: no changes at all.
+- `tests/refresh/tree.bats` enforces this: it fails when a tree differs from its pin outside the lists, and when a listed path does not really differ.
+- Never bump upstream version files (`web/package.json`, `desktop/package.json`, `server/version.txt`, `Cargo.toml` versions, `livekit/version/version.go`) or the release-please manifests inside the trees. They follow the pin.
+- Never edit the generated i18n catalogs (`web/packages/client/components/i18n/catalogs`).
+- Prefer a small addition next to upstream's code over a rewrite of a file upstream changes often.
+- `web/packages/client/assets/` holds dablo's brand assets. Keep it when a subtree merge reports a conflict there.
 
-### Backend (Rust) — run from `server/`
+### What dablo adds
 
-```bash
-cargo build                              # Build all crates
-cargo clippy                             # Lint
-cargo fmt --check                        # Format check
-cargo fmt                                # Apply formatting
-TEST_DB=REFERENCE cargo nextest run      # Run tests (reference DB, no external deps)
-TEST_DB=MONGODB cargo nextest run        # Run tests (MongoDB, requires Docker services)
+- **Server:** registration invites inside upstream's sign-up handler (`crates/core/database/src/models/registration_invites/`, `crates/delta/src/routes/account/create_account/`), `/admin/invites` (`crates/delta/src/routes/admin/`), `GET /users/lookup` (`crates/delta/src/routes/users/lookup_user.rs`), the admin CLI (`crates/delta/src/cli.rs`), absolute autumn redirects (`crates/services/autumn/src/redirect.rs`).
+- **Web:** voice reconnect, screen share quality and picker, split view, fit-all grid, self-hosted RNNoise worklet (`packages/client/public/rnnoise/`), friends features, Invite to Server, the Instance Admin settings page. dablo's additions to the API client are in `packages/client/src/lib/dablo/`.
+- **Desktop:** server selector (`src/selector/`, `src/native/serverManager.ts`, `src/native/serverStore.ts`), screen picker, permission policy, badge and window flash, dablo's update source.
 
-# Run specific tests
-cargo nextest run test_name              # By name (substring match)
-cargo nextest run -p revolt-delta        # By crate
-cargo nextest list                       # List all tests
+## Build and test
 
-# Run individual services
-cargo run --bin revolt-delta             # REST API        :14702
-cargo run --bin revolt-bonfire           # WebSocket events :14703
-cargo run --bin revolt-autumn            # File server      :14704
-cargo run --bin revolt-january           # Proxy server     :14705
-cargo run --bin revolt-gifbox            # Tenor proxy      :14706
-```
+The development Mac has no Rust or Node toolchain. CI is the test gate.
 
-The server uses `mise` as a task runner. Tool versions are pinned in `server/.mise/config.toml` (Rust 1.92.0, cargo-nextest 0.9.122). Key tasks: `mise run build`, `mise run test`, `mise run check`, `mise run start` (starts Docker + builds + runs all services).
+### CI (`.github/workflows/`)
 
-#### Admin CLI
+Workflows run on pushes to `upstream-refresh` and `refresh/**` (and `main`), filtered by path. Work on a `refresh/<name>` branch and push it.
 
-`revolt-delta` doubles as an admin CLI (requires running MongoDB):
+| Workflow | File | Does |
+|---|---|---|
+| `Upstream test suites` | `checks.yml` | `server/`: `mise build`, `mise test` with `TEST_DB=REFERENCE` and `TEST_DB=MONGODB`. `web/`: `mise build:check`, `mise lint`, `mise format`, `mise test:unit` |
+| `Docker: Server` | `docker-server.yml` | Builds the server images from `docker/docker-bake.hcl` |
+| `Docker: Web` | `docker-web.yml` | Builds `web/Dockerfile` |
+| `Docker: LiveKit` | `docker-livekit.yml` | Builds `livekit/`; only on `upstream-refresh` and `main` |
+| `Desktop: branch build` | `desktop-branch.yml` | Unit tests, packaged e2e, installers as artifacts. No release |
+| `Desktop` | `desktop.yml` | The same build, then a draft GitHub release on `main` |
+| `Repo tests` | `repo-tests.yml` | `bats tests/ci tests/teststack` |
 
-```bash
-cargo run --bin revolt-delta admin user promote <user_id>
-cargo run --bin revolt-delta admin user demote <user_id>
-cargo run --bin revolt-delta admin user list-admins
-cargo run --bin revolt-delta admin invite create [--code CODE] [--max-uses N] [--expires ISO8601]
-cargo run --bin revolt-delta admin invite list
-cargo run --bin revolt-delta admin invite revoke <code>
-```
+- **Never run the `Desktop` workflow to get artifacts.** On `main` it creates a draft release. Use `Desktop: branch build`.
 
-### Web Frontend — run from `web/`
-
-```bash
-pnpm i --frozen-lockfile
-pnpm build:deps              # Build SDK and internal deps first (required before dev)
-pnpm dev:web                 # Vite dev server on :5173
-
-pnpm build:web               # Production build
-pnpm build:hosted            # Production build with /app base path
-pnpm start:web               # Serve built dist (vite preview on :4173)
-
-pnpm lint                    # ESLint with auto-fix
-pnpm fmt                     # Prettier format
-pnpm test:typecheck          # TypeScript check
-pnpm test:lint               # Lint check (no fix)
-pnpm test:fmt                # Format check
-pnpm test:suite              # Vitest unit tests (watch mode)
-pnpm test:coverage           # Coverage report
-pnpm test:e2e                # Playwright E2E (needs built app; runs Chromium + Firefox)
-pnpm lingui                  # Compile + extract i18n messages
-
-# Run specific unit tests
-pnpm test:suite -- path/to/test.ts       # Specific file
-pnpm test:suite -- -t "pattern"          # By name pattern
-```
-
-**Local dev env setup**: To run `pnpm dev:web` against a local backend, copy the client env file:
-```bash
-cp web/packages/client/.env.example web/packages/client/.env
-```
-This sets `VITE_API_URL`, `VITE_WS_URL`, `VITE_MEDIA_URL`, `VITE_PROXY_URL` to localhost ports.
-
-### Desktop — run from `desktop/`
+### Local
 
 ```bash
-pnpm i --frozen-lockfile
-pnpm start                                          # Launch dev app
-pnpm start -- --force-server http://localhost:5173   # Point at local web dev
-pnpm package                                         # Bundle
-pnpm make                                            # Build distributables
+export PATH="/opt/homebrew/bin:$PATH"
+bats -r tests            # from the repo root; plain `bats tests/` runs nothing
 ```
 
-### Browser Testing
+`tests/refresh` needs the upstream refs fetched into the clone (see `scripts/refresh/README.md`), and `tests/ops` needs macOS, so CI runs only `tests/ci` and `tests/teststack`.
+
+Web tasks without a local toolchain: `scripts/dev/pi-web.sh <install|unit|typecheck|lint|fmt|lock>` syncs `web/` to the Pi and runs the task in a throwaway Node container.
+
+With a toolchain, the trees use `mise` (`server/.mise/`, `web/.mise/`): in `server/`, `mise build`, `mise test`, `mise check`, `mise start`; in `web/`, `mise install:frozen`, `mise build:deps`, `mise dev`, `mise build:check`, `mise lint`, `mise format`, `mise test:unit`. In `desktop/`: `pnpm install --frozen-lockfile`, `pnpm start`, `pnpm package`, `pnpm make`.
+
+### Pi test stack (`teststack/`)
+
+A full copy of the stack on the Pi at `https://dablo-test.kildall.ar`, running CI-built images against a copy of the live database. Read `teststack/README.md` before using it. It is the reference for how the pieces fit together.
+
+- Deploy: `teststack/deploy.sh [--tag TAG] [--server-tag T] [--web-tag T] [--livekit-tag T]`. `TEST_INVITE_ONLY=true` turns on registration invites.
+- Browser scenarios: `teststack/e2e/run.sh [--project=chromium|firefox] [specs/<name>.spec.ts ...]` (Playwright, specs in `teststack/e2e/specs/`).
+- Desktop scenarios: `teststack/desktop-e2e/specs/` run in CI against the packaged app; `scripts/desktop/pi-e2e.sh <unpacked e2e-linux-arm64 build>` runs `teststack/desktop-e2e/live/` against the test stack. `scripts/desktop/smoke.sh <executable> <url-regex>` checks that a packaged build starts.
+- The stack is shared. Take the lock before a deploy or an e2e run and release it right after, also on failure:
+  - take: `ssh dietpi@10.0.10.4 'mkdir /opt/stacks/dablo-test/.lock-held && echo <who> > /opt/stacks/dablo-test/.lock-held/owner'` (`mkdir` fails when it is held: read `owner`, wait, retry)
+  - release: `ssh dietpi@10.0.10.4 'rm -rf /opt/stacks/dablo-test/.lock-held'`
+- Never assume the stack is in the state you left it: deploy the tags you need after taking the lock.
+
+## Images and releases
+
+- Images are `ghcr.io/kildall/dablo-{api,events,autumn,january,gifbox,crond,pushd,voice-ingress,web,livekit}`.
+- `scripts/ci/image-tags.sh` decides the tags: every build gets `sha-<full commit sha>`; `upstream-refresh` also moves `refresh`; `main` also moves `latest`.
+- Deployments pin `sha-<full commit sha>`. No compose file in this repo uses `:latest`.
+- **Never merge to `main` without first deciding what `:latest` should mean.** A merge moves `:latest` on every image and builds a draft desktop release.
+- Never push or tag `:latest` by hand.
+
+### Desktop version
+
+The desktop version is derived, not stored: `scripts/desktop/version.sh` prints `MAJOR.MINOR.(PATCH*100+BUILD)` from upstream's `desktop/package.json` version and `DABLO_DESKTOP_BUILD` in `scripts/desktop/release.env`. Bump `DABLO_DESKTOP_BUILD` for each release; leave `desktop/package.json` alone. The `Desktop` workflow refuses to reuse a version whose tag or release exists, and always creates a draft: a person publishes it after the Windows update test (procedure in `docs/superpowers/plans/2026-12-05-upstream-refresh-roadmap.md`).
+
+## Deployment shape
+
+`teststack/compose.yaml` runs today. The root `docker-compose.yml` and `config/` describe the same stack for a generic host and have not been run. The live deployment mirrors the test stack and is not in this repo.
+
+- **Web container** is upstream's: it serves on port 5000 and is configured only by `VITE_*` environment variables, injected at container start (`web/docker/inject.js`). It does not read `Revolt.toml`. `VITE_RNNOISE_WORKLET_CDN_URL` must end with a slash (`https://<host>/rnnoise/`).
+- **MongoDB** is a single-node replica set (`--replSet rs0`): the server uses transactions. It is pinned to 8.2.9.
+- **Caddy** strips the `/api`, `/ws`, `/autumn`, `/january` and `/livekit` prefixes and sends everything else to `web:5000`. The server sends absolute autumn redirects, so Caddy needs no extra routes for them.
+- **Registration** is `invite_only = true`.
+
+### Admin CLI
+
+`revolt-delta` is also the admin CLI. In a deployment it runs inside the API container:
 
 ```bash
-chromium-browser --remote-debugging-port=9222 --no-first-run --no-default-browser-check &>/dev/null &
+docker exec <api container> ./revolt-delta admin invite create [--code C] [--max-uses N] [--expires ISO8601]
+docker exec <api container> ./revolt-delta admin invite list
+docker exec <api container> ./revolt-delta admin invite revoke <code>
+docker exec <api container> ./revolt-delta admin user promote <user_id>
+docker exec <api container> ./revolt-delta admin user demote <user_id>
+docker exec <api container> ./revolt-delta admin user list-admins
 ```
 
-## Architecture
+A promoted user sees Settings → Instance Admin in the web client.
 
-### Backend Service Architecture
+### Server configuration loading
 
-The Rust backend is a Cargo workspace (`server/Cargo.toml`) with these key areas:
+From `server/crates/core/config/src/settings.rs`, each layer overriding the previous:
 
-- **`crates/delta`** — REST API server (main HTTP entry point, also the admin CLI). Exposes `/swagger/` for OpenAPI docs and `/metrics` for Prometheus.
-- **`crates/bonfire`** — WebSocket event server for real-time messaging
-- **`crates/core/`** — Shared libraries: `database` (MongoDB abstractions), `models` (API schemas), `permissions`, `config`, `files` (S3/encryption), `presence`, `ratelimits`, `result` (error types)
-- **`crates/services/`** — `autumn` (file uploads), `january` (link/media proxy), `gifbox` (Tenor GIF proxy)
-- **`crates/daemons/`** — `crond` (scheduled cleanup), `pushd` (push notifications), `voice-ingress` (voice event processing)
+1. Compiled-in defaults: `server/crates/core/config/Revolt.toml`.
+2. For the working directory and each parent: `Revolt.toml`, then `Revolt.overrides.toml`; and `/Revolt.toml` (where the containers mount it).
+3. When `TEST_DB` is set: the compiled-in `Revolt.test.toml`, then any `Revolt.test-overrides.toml` found upward from the working directory.
+4. Environment variables with the prefix `REVOLT` and the separator `__`.
 
-#### Configuration Loading Order
+Files: `server/Revolt.toml` (local development), `config/Revolt.toml` (root compose), `teststack/Revolt.toml.tmpl` (test stack, a full file). `docs/revolt-toml-reference.md` describes the keys; the compiled-in defaults file is authoritative.
 
-Configuration merges in this order (each layer overrides the previous):
+### Operations scripts
 
-1. Compiled-in defaults — `server/crates/core/config/Revolt.toml`
-2. If `TEST_DB` is set: `Revolt.test.toml` (compiled-in) + `Revolt.test-overrides.toml` (searched upward from cwd)
-3. `Revolt.toml` (searched upward from cwd) → `Revolt.overrides.toml` → `/Revolt.toml` (Docker container root)
+- `scripts/ops/backup-live.sh [--dest DIR]`: hot backup of the live instance (reads only). `scripts/ops/verify-backup.sh <backup-dir>`: restores it into a scratch MongoDB on the Pi and compares counts.
+- `teststack/load-dump.sh <backup-dir>`: loads a backup into the test stack.
+- The live stack is changed only on the owner's instruction.
 
-Key files: `server/Revolt.toml` (local dev), `config/Revolt.toml` (Docker Compose), `Revolt.overrides.toml` (personal, gitignored). Full reference in `docs/revolt-toml-reference.md`.
+## Architecture notes
 
-### Web Frontend Architecture
+### Server
 
-SolidJS SPA using pnpm workspaces (`web/pnpm-workspace.yaml`). The main app is in `web/packages/client/`. Internal packages:
+Cargo workspace (`server/Cargo.toml`):
 
-- **`packages/stoat.js/`** — TypeScript SDK for the backend API
-- **`packages/solid-livekit-components/`** — SolidJS wrappers for LiveKit voice/video
-- **`packages/js-lingui-solid/`** — Lingui i18n fork for SolidJS
-- **`packages/solid-dnd-directive/`** — Drag-and-drop directive
+- `crates/delta`: REST API and admin CLI
+- `crates/bonfire`: WebSocket events
+- `crates/services/`: `autumn` (files), `january` (link and media proxy), `gifbox`
+- `crates/daemons/`: `crond`, `pushd`, `voice-ingress`
+- `crates/core/`: shared libraries (`database`, `models`, `permissions`, `config`, `files`, `presence`, `ratelimits`, `result`, ...)
 
-`pnpm build:deps` builds all of these plus compiles Lingui messages — must be run before `pnpm dev:web`.
+Container ports: delta 14702, bonfire 14703, autumn 14704, january 14705, LiveKit 7880, voice-ingress 8500 (LiveKit webhook).
 
-The client app uses path aliases for feature modules (defined in `tsconfig.json`):
-`@revolt/app`, `@revolt/auth`, `@revolt/client`, `@revolt/common`, `@revolt/i18n`, `@revolt/keybinds`, `@revolt/markdown`, `@revolt/modal`, `@revolt/routing`, `@revolt/rtc`, `@revolt/state`, `@revolt/ui`
+### Web
 
-These all resolve to directories under `web/packages/client/components/`.
+pnpm workspace (`web/pnpm-workspace.yaml`) with two packages: `packages/client` (the app) and `packages/solid-livekit-components`. The API client (formerly the separate `stoat.js` package) is inside the app at `packages/client/src/lib`, imported as `@stoat/lib`. i18n uses Lingui from npm.
 
-**Production container**: The web Docker container uses runtime config injection — `docker-entrypoint.sh` reads `Revolt.toml` via `yq` and injects `window.__ENV__` into `index.html` at startup. `VITE_*` env vars override the TOML values. The production build does **not** bake in Vite env vars.
+Feature modules are under `web/packages/client/components/` with path aliases in `web/packages/client/tsconfig.json`: `@revolt/app`, `@revolt/auth`, `@revolt/client`, `@revolt/common`, `@revolt/i18n`, `@revolt/instance`, `@revolt/keybinds`, `@revolt/markdown`, `@revolt/modal`, `@revolt/routing`, `@revolt/rtc`, `@revolt/state`, `@revolt/ui`.
 
-### Reverse Proxy (Caddy)
+Unit tests are Vitest files next to the code (`*.test.ts`). dablo keepers put their logic in small plain modules with tests, and keep the edits to upstream's components thin.
 
-`config/Caddyfile` routes: `/api/*` → delta, `/ws` → bonfire, `/autumn/*` → autumn, `/january/*` → january, everything else → web.
+## SolidJS code conventions
 
-### Port Map (Development)
-
-| Service | Port |
-|---------|------|
-| Web | 14701 |
-| API (delta) | 14702 |
-| Events (bonfire) | 14703 |
-| Files (autumn) | 14704 |
-| Proxy (january) | 14705 |
-| GIF (gifbox) | 14706 |
-| MongoDB | 27017 |
-| Redis | 6379 |
-| RabbitMQ | 5672 (AMQP), 15672 (mgmt) |
-| MinIO | 14009 (API), 14010 (console) |
-| Maildev | 14025 (SMTP), 14080 (web) |
-| LiveKit | 7880 |
-
-## Versioning
-
-This project uses **Semantic Versioning** and **release-please** with Conventional Commits. When modifying deployment-related files (CI workflows, Dockerfiles, build configs, forge config, etc.), you MUST bump the patch version of the affected component:
-
-| Component | Version file(s) | Release type |
-|-----------|-----------------|--------------|
-| **desktop/** | `desktop/package.json` + `desktop/.release-please-manifest.json` | `node` |
-| **web/** | `web/package.json` + `web/.release-please-manifest.json` | `node` |
-| **server/** | `server/version.txt` + `server/.release-please-manifest.json` (+ all Cargo.toml via release-please `extra-files`) | `simple` |
-| **livekit/** | `livekit/version/version.go` | `goreleaser` |
-
-Both the version in the package/version file AND the `.release-please-manifest.json` must be updated together. For server, only update `version.txt` and the manifest — release-please handles propagating to Cargo.toml files.
-
-## SolidJS Code Conventions
-
-- **Never destructure reactive props** — always use `splitProps` instead
+- **Never destructure reactive props**: always use `splitProps` instead
 - Follow the [Airbnb JavaScript style guide](https://github.com/airbnb/javascript) for naming
 - 2-space indentation
 - Avoid importing external libraries in more than one component; re-export where appropriate
-- Import only types where necessary (e.g., `stoat.js` types in `@revolt/ui`)
+- Import only types where necessary
 - Use semantic HTML, ARIA labels, and keyboard navigation for accessibility
