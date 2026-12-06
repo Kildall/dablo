@@ -59,8 +59,12 @@ for _ in $(seq 1 60); do
   list=$(curl -s --max-time 2 "http://127.0.0.1:$port/json/list" 2>/dev/null | tr -d '\r') || list=""
   if [ -n "$list" ]; then
     seen=$(printf '%s' "$list" | jq -r '.[] | "\(.type) \(.url)"' 2>/dev/null | tr -d '\r')
-    hit=$(printf '%s' "$list" | jq -r --arg re "$regex" '.[] | select(.type == "page") | select(.url | test($re)) | .url' 2>/dev/null | tr -d '\r' | head -n 1)
-    if [ -n "$hit" ]; then echo "SMOKE PASS $hit"; exit 0; fi
+    # matched in bash, not jq: Git Bash rewrites regex-looking arguments passed to native exes
+    while IFS=' ' read -r ttype turl; do
+      if [ "$ttype" = page ] && [[ $turl =~ $regex ]]; then echo "SMOKE PASS $turl"; exit 0; fi
+    done <<EOF2
+$seen
+EOF2
   fi
   sleep 1
 done
