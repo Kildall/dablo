@@ -10,15 +10,15 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            targets: "@electron-forge/maker-zip"
+            make-args: "--targets @electron-forge/maker-zip"
             artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
             artifact-name: desktop-linux
           - os: macos-latest
-            targets: "@electron-forge/maker-zip"
+            make-args: ""
             artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
             artifact-name: desktop-macos
           - os: windows-latest
-            targets: "@electron-forge/maker-squirrel,@electron-forge/maker-zip"
+            make-args: ""
             artifact-pattern: |
               desktop/out/make/squirrel.windows/**/*
               desktop/out/make/zip/win32/**/*.zip
@@ -51,17 +51,16 @@ jobs:
         run: |
           v=$(scripts/desktop/version.sh)
           echo "DABLO_VERSION=$v" >> "$GITHUB_ENV"
-          cd desktop
-          npm pkg set version="$v"
-          # electron-winstaller fails with "Description is required" on
-          # Windows when package.json has none (upstream's does not).
-          npm pkg set description="Open source user-first chat platform."
+          cd desktop && npm pkg set version="$v"
 
-      # Flatpak is deliberately not a target: it needs flatpak-builder and
-      # Linux users install the zip, as with 1.1.13.
+      # Flatpak is deliberately not built: it needs flatpak-builder and Linux
+      # users install the zip, as with 1.1.13, so Linux passes --targets. On
+      # macOS and Windows no --targets: with --targets forge ignores the maker
+      # instances in forge.config.ts and loses their config (Squirrel name,
+      # setupExe, description). The config already limits makers by platform.
       - name: Make
         working-directory: desktop
-        run: pnpm run make --targets ${{ matrix.targets }}
+        run: pnpm run make ${{ matrix.make-args }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
