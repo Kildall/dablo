@@ -34,18 +34,51 @@ async function withChat(body: (chat: Page, app: ElectronApplication) => Promise<
   }
 }
 
-/** How many sources the app's handler will see. */
+/** How many sources the real capturer lists. */
 function sourceCount(app: ElectronApplication): Promise<number> {
   return app.evaluate(
     async ({ desktopCapturer }) => (await desktopCapturer.getSources({ types: ["screen", "window"] })).length,
   );
 }
 
-/** With one source the app shares it without the picker, so the picker tests need two. */
-async function needPicker(app: ElectronApplication): Promise<void> {
-  const n = await sourceCount(app);
-  console.log(`capture sources on this runner: ${n}`);
-  test.skip(n < 2, `only ${n} capture source(s) on this runner: the app shares a single source without the picker`);
+/**
+ * The picker needs two sources (one is shared without it), and xvfb without a
+ * window manager lists only the screen. Patch desktopCapturer.getSources in the
+ * main process (the handler looks it up at call time) so that a single real
+ * source gets a renamed copy: same id, thumbnail and icon, so either pick
+ * yields a working stream. Fails when the runner has no real source at all.
+ */
+async function ensureTwoSources(app: ElectronApplication): Promise<void> {
+  const real = await app.evaluate(async ({ desktopCapturer }) => {
+    type GetSources = typeof desktopCapturer.getSources;
+    const realGet: GetSources = desktopCapturer.getSources.bind(desktopCapturer);
+    const patched: GetSources = async (options) => {
+      const sources = await realGet(options);
+      if (sources.length !== 1) return sources;
+      return [...sources, { ...sources[0], name: `${sources[0].name} (copy)` }];
+    };
+    try {
+      desktopCapturer.getSources = patched;
+    } catch {
+      // a read-only property: try to redefine it below
+    }
+    if (desktopCapturer.getSources !== patched) {
+      try {
+        Object.defineProperty(desktopCapturer, "getSources", { value: patched, writable: true, configurable: true });
+      } catch (err) {
+        throw new Error(`could not patch desktopCapturer.getSources: ${String(err)}`);
+      }
+    }
+    return (await realGet({ types: ["screen", "window"] })).length;
+  });
+  console.log(`real capture sources on this runner: ${real}`);
+  const why = `no real capture source on this runner (count ${real}): the picker cannot be tested here`;
+  expect(real, why).toBeGreaterThan(0);
+}
+
+/** Listeners waiting for a picker answer in the main process. */
+function pickListeners(app: ElectronApplication): Promise<number> {
+  return app.evaluate(({ ipcMain }) => ipcMain.listenerCount("screenPickerCallback"));
 }
 
 /** Register for the picker, click #share, return the sources the page got. */
@@ -75,7 +108,7 @@ async function shareResult(chat: Page): Promise<string> {
 
 test("sources carry thumbnails", async () => {
   await withChat(async (chat, app) => {
-    await needPicker(app);
+    await ensureTwoSources(app);
     const sources = await requestPick(chat);
     expect(sources.length).toBeGreaterThanOrEqual(1);
     for (const s of sources) {
@@ -95,7 +128,7 @@ test("sources carry thumbnails", async () => {
 
 test("picking a source starts the share", async () => {
   await withChat(async (chat, app) => {
-    await needPicker(app);
+    await ensureTwoSources(app);
     await requestPick(chat);
     await answer(chat, 0, false);
     expect(await shareResult(chat)).toBe("ok:1");
@@ -104,7 +137,7 @@ test("picking a source starts the share", async () => {
 
 test("cancel and bad answers reject", async () => {
   await withChat(async (chat, app) => {
-    await needPicker(app);
+    await ensureTwoSources(app);
     await requestPick(chat);
     await answer(chat, -1, false);
     expect(await shareResult(chat)).toMatch(/^err:/);
@@ -121,7 +154,7 @@ test("cancel and bad answers reject", async () => {
 
 test("a second request replaces the first", async () => {
   await withChat(async (chat, app) => {
-    await needPicker(app);
+    await ensureTwoSources(app);
     await app.evaluate(() => {
       const g = globalThis as unknown as { __mainErrors: string[] };
       g.__mainErrors = [];
@@ -129,23 +162,63 @@ test("a second request replaces the first", async () => {
       process.on("unhandledRejection", (e) => g.__mainErrors.push(`unhandled: ${String(e)}`));
     });
     await requestPick(chat);
-    await requestPick(chat);
-    await answer(chat, 0, false);
+    // the second request
+    await chat.evaluate(() => {
+      const w = window as unknown as W;
+      w.__sources = null;
+      w.native.onceScreenPicker((s) => {
+        w.__sources = s;
+      });
+    });
+    await chat.click("#share");
+    const offered = await chat
+      .waitForFunction(() => (window as unknown as W).__sources !== null, undefined, { timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (offered) {
+      // the app got the second request and cancelled the first
+      await answer(chat, 0, false);
+    } else {
+      // Blink holds the second request until the first settles: pick for the
+      // first, then cancel the second once it is offered
+      console.log("the second request waited for the first");
+      await answer(chat, 0, false);
+      await chat.waitForFunction(() => (window as unknown as W).__sources !== null, undefined, { timeout: 20_000 });
+      await answer(chat, -1, false);
+    }
     await chat.waitForFunction(() => (window as unknown as W).__shares.length >= 2, undefined, { timeout: 20_000 });
-    // a stray late answer to the replaced request must not show up
+    // a stray late answer must not show up
     await new Promise((r) => setTimeout(r, 1_000));
     const shares = await chat.evaluate(() => (window as unknown as W).__shares);
-    expect(shares.filter((s) => s === "ok:1")).toHaveLength(1);
     expect(shares).toHaveLength(2);
-    expect(shares[0]).toMatch(/^err:/);
+    expect(shares.filter((s) => s === "ok:1")).toHaveLength(1);
+    expect(shares.filter((s) => s.startsWith("err:"))).toHaveLength(1);
+    expect(await pickListeners(app)).toBe(0);
     expect(await app.evaluate(() => (globalThis as unknown as { __mainErrors: string[] }).__mainErrors)).toEqual([]);
+  });
+});
+
+test("a reload drops the pending pick", async () => {
+  await withChat(async (chat, app) => {
+    await ensureTwoSources(app);
+    await requestPick(chat);
+    expect(await pickListeners(app)).toBe(1);
+    await chat.reload();
+    await expect.poll(() => pickListeners(app)).toBe(0);
+    // the reloaded page can still share
+    await requestPick(chat);
+    await answer(chat, 0, false);
+    expect(await shareResult(chat)).toBe("ok:1");
   });
 });
 
 test("a single source is shared without the picker", async () => {
   await withChat(async (chat, app) => {
     const n = await sourceCount(app);
-    test.skip(n !== 1, `${n} capture sources on this runner: the picker tests cover it`);
+    console.log(`real capture sources on this runner: ${n}`);
+    test.skip(n !== 1, `${n} real capture sources on this runner: this test needs exactly one`);
     await chat.evaluate(() => {
       const w = window as unknown as W;
       w.__sources = null;
