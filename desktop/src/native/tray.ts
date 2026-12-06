@@ -4,11 +4,38 @@ import trayIconAsset from "../../assets/desktop/icon.png?asset";
 import macOsTrayIconAsset from "../../assets/desktop/iconTemplate.png?asset";
 import { version } from "../../package.json";
 
-import { canSwitchServer, switchToSelector } from "./servers";
+import {
+  canSwitchServer,
+  revealStartWindow,
+  switchToSelector,
+} from "./servers";
 import { mainWindow, quitApp } from "./window";
 
 // internal tray state
 let tray: Tray | undefined;
+
+// The tray exists before the first window: while the auto-connect server is
+// probed it may be all there is to see
+function windowVisible(): boolean {
+  return (
+    Boolean(mainWindow) && !mainWindow.isDestroyed() && mainWindow.isVisible()
+  );
+}
+
+/**
+ * Hide the window if it is on screen, else show it; during the probe this
+ * first opens the selector saying the app is connecting
+ */
+function toggleWindow(focus: boolean) {
+  if (windowVisible()) {
+    mainWindow.hide();
+    return;
+  }
+  revealStartWindow();
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.show();
+  if (focus) mainWindow.focus();
+}
 
 // Create and resize tray icon for macOS
 function createTrayIcon() {
@@ -28,14 +55,7 @@ export function initTray() {
   updateTrayMenu();
   tray.setToolTip("Stoat for Desktop");
   tray.setImage(trayIcon);
-  tray.on("click", () => {
-    if (mainWindow.isVisible()) {
-      mainWindow.hide();
-    } else {
-      mainWindow.show();
-      mainWindow.focus();
-    }
-  });
+  tray.on("click", () => toggleWindow(true));
 }
 
 export function updateTrayMenu() {
@@ -63,15 +83,9 @@ export function updateTrayMenu() {
       },
       { type: "separator" },
       {
-        label: mainWindow.isVisible() ? "Hide App" : "Show App",
+        label: windowVisible() ? "Hide App" : "Show App",
         type: "normal",
-        click() {
-          if (mainWindow.isVisible()) {
-            mainWindow.hide();
-          } else {
-            mainWindow.show();
-          }
-        },
+        click: () => toggleWindow(false),
       },
       {
         label: "Quit App",

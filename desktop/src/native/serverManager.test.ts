@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ServerManagerDeps } from "./serverManager.ts";
-import { ServerManager } from "./serverManager.ts";
+import {
+  RETRY_BUDGET_MS,
+  RETRY_DELAYS_MS,
+  ServerManager,
+  configUrls,
+  probeWithRetry,
+} from "./serverManager.ts";
 import type { KeyValue } from "./serverStore.ts";
 import { ServerStore } from "./serverStore.ts";
 
@@ -261,4 +267,189 @@ test("typed addresses are normalised from the parsed URL", async () => {
     await assert.rejects(manager.validateServer(u), /INVALID_URL/);
     assert.equal(calls.length, 0);
   }
+});
+
+const entryAt = (baseUrl: string): ServerEntry => ({
+  id: "1",
+  baseUrl,
+  appUrl: baseUrl,
+  label: "x",
+  serverVersion: "1",
+  addedAt: "",
+  hasSession: false,
+});
+
+test("configUrls: /api/ first, then the root", () => {
+  assert.deepEqual(configUrls("https://h"), ["https://h/api/", "https://h/"]);
+  assert.deepEqual(configUrls("https://h/sub"), [
+    "https://h/sub/api/",
+    "https://h/sub/",
+  ]);
+});
+
+test("a server added by its API root is probed where it validated", async () => {
+  const A = "https://api.example";
+  // no /api/ under an API root: the configuration is at the root
+  const replies: Record<string, Reply> = {
+    [api(A)]: { ok: false },
+    [`${A}/`]: { ok: true, body: GOOD },
+  };
+  const { manager, calls } = setup(replies);
+  const added = await manager.addServer(A);
+  assert.deepEqual([...calls], configUrls(A));
+  calls.splice(0);
+  assert.equal(await manager.isReachable(added), true);
+  assert.deepEqual(calls, configUrls(A));
+
+  // also when /api/ does not answer at all
+  const refused = setup({ [`${A}/`]: { ok: true, body: GOOD } });
+  assert.equal(await refused.manager.isReachable(entryAt(A)), true);
+});
+
+test("isReachable wants the server's configuration, not any answer", async () => {
+  // the web app answers at the root while the API is down
+  const html = setup({
+    [api(D)]: { ok: false },
+    [`${D}/`]: { ok: true, body: "<html>" },
+  });
+  assert.equal(await html.manager.isReachable(entryAt(D)), false);
+  const down = setup({ [api(D)]: { ok: false }, [`${D}/`]: { ok: false } });
+  assert.equal(await down.manager.isReachable(entryAt(D)), false);
+  // a timeout under /api/ is not retried at the root (as when adding)
+  const slow = setup({
+    [api(D)]: "hang",
+    [`${D}/`]: { ok: true, body: GOOD },
+  });
+  assert.equal(await slow.manager.isReachable(entryAt(D), 20), false);
+  assert.deepEqual(slow.calls, [api(D)]);
+});
+
+test("the retry schedule is 1, 2, 4, 8, 15 s: 30 s in all", () => {
+  assert.deepEqual([...RETRY_DELAYS_MS], [1000, 2000, 4000, 8000, 15_000]);
+  assert.equal(
+    RETRY_DELAYS_MS.reduce((a, b) => a + b, 0),
+    RETRY_BUDGET_MS,
+  );
+});
+
+/** Let pending promise callbacks run (setImmediate is not mocked). */
+const settle = () => new Promise<void>((r) => setImmediate(r));
+
+/** Run the clock forward in steps until the promise settles. */
+async function runClock<T>(
+  t: { mock: { timers: { tick(ms: number): void } } },
+  promise: Promise<T>,
+  stepMs = 500,
+  maxMs = 120_000,
+): Promise<T> {
+  let done = false;
+  const mark = () => {
+    done = true;
+  };
+  void promise.then(mark, mark);
+  for (let ms = 0; ms < maxMs && !done; ms += stepMs) {
+    await settle();
+    if (!done) t.mock.timers.tick(stepMs);
+  }
+  await settle();
+  assert.equal(done, true, "still pending when the clock ran out");
+  return promise;
+}
+
+test("probeWithRetry retries on the schedule, then gives up", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const start = Date.now();
+  const at: number[] = [];
+  let waiting = 0;
+  const result = await runClock(
+    t,
+    probeWithRetry({
+      attempt: async () => {
+        at.push(Date.now() - start);
+        return false;
+      },
+      onWaiting: () => waiting++,
+    }),
+  );
+  assert.equal(result, "unreachable");
+  // a first probe, then one after each wait
+  assert.deepEqual(at, [0, 1000, 3000, 7000, 15_000, 30_000]);
+  assert.equal(waiting, 1);
+});
+
+test("probeWithRetry stops at the first answer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const start = Date.now();
+  const at: number[] = [];
+  let waiting = 0;
+  const result = await runClock(
+    t,
+    probeWithRetry({
+      attempt: async () => at.push(Date.now() - start) === 3,
+      onWaiting: () => waiting++,
+    }),
+  );
+  assert.equal(result, "reachable");
+  assert.deepEqual(at, [0, 1000, 3000]);
+  assert.equal(waiting, 1);
+
+  // an answer at once: no wait, nothing shown
+  let quiet = 0;
+  const first = await probeWithRetry({
+    attempt: async () => true,
+    onWaiting: () => quiet++,
+  });
+  assert.equal(first, "reachable");
+  assert.equal(quiet, 0);
+});
+
+test("probes that time out use the budget too", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const start = Date.now();
+  const at: number[] = [];
+  const timeouts: number[] = [];
+  const result = await runClock(
+    t,
+    probeWithRetry({
+      // a black hole: every probe takes its whole timeout
+      attempt: (timeoutMs) => {
+        at.push(Date.now() - start);
+        timeouts.push(timeoutMs);
+        return new Promise((r) => setTimeout(() => r(false), timeoutMs));
+      },
+    }),
+  );
+  assert.equal(result, "unreachable");
+  // 5 s probes with waits of 1, 2 and 4 s; the 8 s wait is cut to the 3 s
+  // left, and the last probe gets one second
+  assert.deepEqual(at, [0, 6000, 13_000, 22_000, 30_000]);
+  assert.deepEqual(timeouts, [5000, 5000, 5000, 5000, 1000]);
+  assert.equal(Date.now() - start, 31_000);
+});
+
+test("probeWithRetry stops when cancelled", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  let attempts = 0;
+  let cancelled = false;
+  const during = await runClock(
+    t,
+    probeWithRetry({
+      attempt: async () => {
+        attempts++;
+        return false;
+      },
+      // the user picks a server during the first wait
+      onWaiting: () => setTimeout(() => (cancelled = true), 500),
+      cancelled: () => cancelled,
+    }),
+  );
+  assert.equal(during, "cancelled");
+  assert.equal(attempts, 1);
+
+  // cancelled while the probe ran: its answer is not used
+  const after = await probeWithRetry({
+    attempt: async () => true,
+    cancelled: () => true,
+  });
+  assert.equal(after, "cancelled");
 });

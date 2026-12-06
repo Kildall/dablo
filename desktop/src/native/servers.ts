@@ -2,8 +2,9 @@ import { Notification, app, ipcMain, net, session } from "electron";
 import Store from "electron-store";
 
 import { setBadgeCount } from "./badges";
+import { clearPendingDeepLink } from "./deepLink";
 import { isTrustedSender, resolveStartTarget } from "./policy";
-import { ServerManager } from "./serverManager";
+import { ServerManager, probeWithRetry } from "./serverManager";
 import {
   type KeyValue,
   SERVER_STORE_DEFAULTS,
@@ -44,6 +45,18 @@ let current: ServerEntry | null = null;
 
 // the start window being resolved (the auto-connect probe takes a while)
 let starting: Promise<void> | undefined;
+
+// shows the selector's "Connecting to…" state while the auto-connect server
+// is probed; set only during the probe
+let showWaiting: (() => void) | undefined;
+
+/**
+ * Give the user something to look at if the auto-connect server is still
+ * being probed without a window (a second launch, a click on the tray)
+ */
+export function revealStartWindow() {
+  showWaiting?.();
+}
 
 /**
  * Whether an IPC call comes from the selector page shown in the main window
@@ -113,8 +126,14 @@ export function initServers() {
   store = new ServerStore(openServerList());
   manager = new ServerManager(store, {
     fetch: (url, init) => net.fetch(url, init),
-    clearServerData: (id) =>
-      session.fromPartition(partitionFor(id)).clearStorageData(),
+    // everything the server left behind: storage, cached responses and
+    // remembered HTTP credentials
+    clearServerData: async (id) => {
+      const partition = session.fromPartition(partitionFor(id));
+      await partition.clearStorageData();
+      await partition.clearCache();
+      await partition.clearAuthCache();
+    },
     newId: () => crypto.randomUUID(),
     now: () => new Date(),
   });
@@ -165,8 +184,43 @@ export function openStartWindow(): Promise<void> {
   return starting;
 }
 
-async function openStart() {
+/**
+ * Wait for the auto-connect server, retrying for about half a minute
+ *
+ * The first probe runs with only the tray to see, so a server that answers
+ * opens directly. After a failure the selector shows that the app is still
+ * connecting; from then on (or once the user was shown it another way) the
+ * wait ends as soon as the window shows anything else or the user turns
+ * auto-connect off.
+ */
+async function waitForAutoConnect(server: ServerEntry) {
   const before = mainWindow;
+  const waiting: { view?: WindowView } = {};
+  const untouched = () =>
+    waiting.view ? currentView === waiting.view : mainWindow === before;
+  showWaiting = () => {
+    if (waiting.view || !untouched()) return;
+    waiting.view = { kind: "selector", connecting: server.label };
+    showView(waiting.view);
+  };
+  try {
+    const result = await probeWithRetry({
+      attempt: (timeoutMs) => manager.isReachable(server, timeoutMs),
+      cancelled: () =>
+        !untouched() || store.getAutoConnectServerId() !== server.id,
+      onWaiting: () => showWaiting?.(),
+    });
+    // auto-connect was turned off on the waiting page: drop its notice
+    if (result === "cancelled" && waiting.view && untouched()) {
+      showView({ kind: "selector" });
+    }
+    return result;
+  } finally {
+    showWaiting = undefined;
+  }
+}
+
+async function openStart() {
   try {
     const target = resolveStartTarget({
       forced: FORCED_URL,
@@ -177,16 +231,17 @@ async function openStart() {
     if (target.kind === "forced") {
       showView({ kind: "chat", url: target.url });
     } else if (target.kind === "server") {
-      const reachable =
-        !target.probe || (await manager.isReachable(target.server));
-      // the user connected somewhere while the probe ran: keep that
-      if (mainWindow !== before && currentView.kind === "chat") return;
-      if (!reachable) {
-        showView({
-          kind: "selector",
-          error: `Could not connect to ${target.server.label}. The server may be unreachable.`,
-        });
-        return;
+      if (target.probe) {
+        const result = await waitForAutoConnect(target.server);
+        // the user went somewhere else while the probe ran: keep that
+        if (result === "cancelled") return;
+        if (result === "unreachable") {
+          showView({
+            kind: "selector",
+            error: `Could not connect to ${target.server.label}. The server may be unreachable.`,
+          });
+          return;
+        }
       }
 
       connectTo(target.server);
@@ -219,6 +274,8 @@ function showSwitchHint() {
  * Open a server's chat in its own session
  */
 export function connectTo(server: ServerEntry) {
+  // a stoat:// link nobody followed yet stays with the server it came for
+  if (current?.id !== server.id) clearPendingDeepLink();
   current = manager.markConnected(server.id);
   showView({
     kind: "chat",
@@ -233,6 +290,7 @@ export function connectTo(server: ServerEntry) {
 export function switchToSelector() {
   if (currentView.kind === "selector") return;
   current = null;
+  clearPendingDeepLink();
   setBadgeCount(0);
   // visible and focused even when asked from the tray while hidden
   showView({ kind: "selector" }, true);

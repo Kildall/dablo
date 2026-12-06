@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Nothing is loaded from anywhere: only the script below (by its hash; a
+       changed script needs a new one, which tests/ci/desktop-selector.bats
+       prints) and this page's own styles. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D/nxWq1nFENUaAgfgZn1LwODZgM1X+47iXYVWIYyPBU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stoat — Server Selector</title>
   <style>
@@ -407,23 +411,6 @@
       color: #8b96f5;
     }
 
-    .session-indicator {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--success);
-      font-weight: 500;
-    }
-
-    .session-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      flex-shrink: 0;
-    }
-
     .card-actions {
       display: flex;
       align-items: center;
@@ -631,6 +618,17 @@
       animation: fadeIn 0.2s ease;
     }
 
+    /* An auto-connect that is still trying */
+    .autoconnect-error.autoconnect-waiting {
+      background: var(--surface, #242424);
+      border-color: var(--border, #3a3a3a);
+      color: var(--text-muted, #a0a0a0);
+    }
+
+    .autoconnect-waiting .autoconnect-error-close {
+      color: inherit;
+    }
+
     .autoconnect-error-close {
       background: none;
       border: none;
@@ -787,18 +785,6 @@
         verBadge.className = "badge badge-version";
         verBadge.textContent = "v" + entry.serverVersion;
         badges.appendChild(verBadge);
-      }
-
-      if (entry.hasSession) {
-        const sessionEl = document.createElement("div");
-        sessionEl.className = "session-indicator";
-        const dot = document.createElement("span");
-        dot.className = "session-dot";
-        const text = document.createElement("span");
-        text.textContent = "Logged in";
-        sessionEl.appendChild(dot);
-        sessionEl.appendChild(text);
-        badges.appendChild(sessionEl);
       }
 
       cardTop.appendChild(info);
@@ -1088,16 +1074,17 @@
       renderList();
     }
 
-    // Auto-connect failure, passed by the main process as ?error=
-    function showAutoConnectError(message) {
+    // Auto-connect failure, passed by the main process as ?error=, or an
+    // auto-connect still under way, passed as ?connecting=<server name>
+    function showAutoConnectError(message, waiting) {
       const listSection = document.getElementById("list-section");
-      // Remove any existing error banner
+      // Remove any existing banner
       const existing = listSection.querySelector(".autoconnect-error");
       if (existing) existing.remove();
 
       const banner = document.createElement("div");
-      banner.className = "autoconnect-error";
-      banner.setAttribute("role", "alert");
+      banner.className = "autoconnect-error" + (waiting ? " autoconnect-waiting" : "");
+      banner.setAttribute("role", waiting ? "status" : "alert");
 
       const text = document.createElement("span");
       text.textContent = message;
@@ -1119,7 +1106,9 @@
     }
 
     const startError = new URLSearchParams(location.search).get("error");
+    const connecting = new URLSearchParams(location.search).get("connecting");
     if (startError) showAutoConnectError(startError);
+    else if (connecting) showAutoConnectError("Connecting to " + connecting + "\u2026", true);
 
     init();
   </script>

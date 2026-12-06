@@ -1,6 +1,10 @@
 # Desktop paths that differ from upstream stoatchat/for-desktop (relative to desktop/), sorted. assets/ is not listed.
 forge.config.ts
 src/main.ts
+src/native/autoLaunch.ts
+src/native/badges.ts
+src/native/config.ts
+src/native/deepLink.ts
 src/native/discordRpc.ts
 src/native/policy.test.ts
 src/native/policy.ts

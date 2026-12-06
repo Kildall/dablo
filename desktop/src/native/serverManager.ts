@@ -39,6 +39,69 @@ function normalise(input: string): string {
   return u.origin + u.pathname.replace(/\/+$/, "");
 }
 
+/**
+ * Where a server's configuration may be, in the order tried: under `/api/`
+ * when the user gave the site's address, at the root when they gave the API's.
+ * Adding a server and the auto-connect probe both go through this.
+ */
+export function configUrls(baseUrl: string): [api: string, root: string] {
+  return [`${baseUrl}/api/`, `${baseUrl}/`];
+}
+
+/** Waits after each failed auto-connect probe (30 s in all). */
+export const RETRY_DELAYS_MS: readonly number[] = [
+  1000, 2000, 4000, 8000, 15_000,
+];
+
+/** Time auto-connect may spend waiting before it gives up. */
+export const RETRY_BUDGET_MS = 30_000;
+
+export type RetryOptions = {
+  /** One probe, given its timeout; true once the server answers. */
+  attempt(timeoutMs: number): Promise<boolean>;
+  /** True once the result no longer matters (the user went elsewhere). */
+  cancelled?(): boolean;
+  /** Called once, after the first failure, before the first wait. */
+  onWaiting?(): void;
+  delays?: readonly number[];
+  budgetMs?: number;
+  /** Longest single probe, default 5000. */
+  attemptTimeoutMs?: number;
+  sleep?(ms: number): Promise<void>;
+  now?(): number;
+};
+
+/**
+ * Probe until the server answers, waiting `delays` between failures and
+ * giving up when they run out or the budget is spent (a probe that times
+ * out uses the budget too). Always probes at least once.
+ */
+export async function probeWithRetry(
+  o: RetryOptions,
+): Promise<"reachable" | "unreachable" | "cancelled"> {
+  const delays = o.delays ?? RETRY_DELAYS_MS;
+  const budgetMs = o.budgetMs ?? RETRY_BUDGET_MS;
+  const attemptTimeoutMs = o.attemptTimeoutMs ?? 5000;
+  const now = o.now ?? (() => Date.now());
+  const sleep =
+    o.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
+  const cancelled = () => o.cancelled?.() === true;
+
+  const start = now();
+  const left = () => budgetMs - (now() - start);
+  for (let i = 0; ; i++) {
+    // the last probe of a spent budget still gets a second
+    const timeoutMs = Math.max(1000, Math.min(attemptTimeoutMs, left()));
+    const reachable = await o.attempt(timeoutMs);
+    if (cancelled()) return "cancelled";
+    if (reachable) return "reachable";
+    if (i >= delays.length || left() <= 0) return "unreachable";
+    if (i === 0) o.onWaiting?.();
+    await sleep(Math.min(delays[i], left()));
+    if (cancelled()) return "cancelled";
+  }
+}
+
 function isValidUrl(value: string): boolean {
   try {
     new URL(value);
@@ -46,6 +109,27 @@ function isValidUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+type ServerConfig = {
+  revolt: string;
+  ws: string;
+  features: object;
+  app?: unknown;
+};
+
+/** Whether a JSON body is a Revolt/Stoat server's configuration. */
+function isServerConfig(value: unknown): value is ServerConfig {
+  if (typeof value !== "object" || value === null) return false;
+  const data = value as Record<string, unknown>;
+  return (
+    typeof data.revolt === "string" &&
+    data.revolt.length > 0 &&
+    typeof data.ws === "string" &&
+    isValidUrl(data.ws) &&
+    typeof data.features === "object" &&
+    data.features !== null
+  );
 }
 
 /** Server lifecycle: validation and CRUD, with all I/O injected. */
@@ -93,6 +177,25 @@ export class ServerManager {
     }
   }
 
+  /**
+   * The server's configuration answer: `/api/` first, then the root unless
+   * `/api/` timed out. The one place that decides where a server is asked.
+   */
+  private async fetchConfig(
+    baseUrl: string,
+    timeoutMs: number,
+  ): Promise<Probe | Error> {
+    const [api, root] = configUrls(baseUrl);
+    const res = await this.request(api, timeoutMs);
+    if (res instanceof Error && res.message === "TIMEOUT") return res;
+    if (!(res instanceof Error) && res.ok) return res;
+    const atRoot = await this.request(root, timeoutMs);
+    if (!(atRoot instanceof Error) && !atRoot.ok) {
+      return new Error("NETWORK_ERROR");
+    }
+    return atRoot;
+  }
+
   async validateServer(url: string): Promise<{
     baseUrl: string;
     appUrl: string;
@@ -107,28 +210,10 @@ export class ServerManager {
     if (duplicate) throw new Error("DUPLICATE_URL");
 
     const timeoutMs = this.deps.timeoutMs ?? 10_000;
-    let res = await this.request(`${baseUrl}/api/`, timeoutMs);
-    if (res instanceof Error && res.message === "TIMEOUT") throw res;
-    if (res instanceof Error || !res.ok) {
-      res = await this.request(`${baseUrl}/`, timeoutMs);
-      if (res instanceof Error) throw res;
-      if (!res.ok) throw new Error("NETWORK_ERROR");
-    }
-
-    if (res.data === NOT_JSON) throw new Error("INVALID_RESPONSE");
-    const data = res.data as Record<string, unknown>;
-    if (
-      typeof data !== "object" ||
-      data === null ||
-      typeof data.revolt !== "string" ||
-      data.revolt.length === 0 ||
-      typeof data.ws !== "string" ||
-      !isValidUrl(data.ws) ||
-      typeof data.features !== "object" ||
-      data.features === null
-    ) {
-      throw new Error("INVALID_RESPONSE");
-    }
+    const res = await this.fetchConfig(baseUrl, timeoutMs);
+    if (res instanceof Error) throw res;
+    if (!isServerConfig(res.data)) throw new Error("INVALID_RESPONSE");
+    const data = res.data;
 
     const app = typeof data.app === "string" ? data.app : null;
     return {
@@ -196,8 +281,12 @@ export class ServerManager {
     return { ...server, lastConnectedAt };
   }
 
+  /**
+   * Whether the server answers with its configuration now, asked the same
+   * way as when it was added
+   */
   async isReachable(server: ServerEntry, timeoutMs = 5000): Promise<boolean> {
-    const res = await this.request(`${server.baseUrl}/api/`, timeoutMs);
-    return !(res instanceof Error) && res.ok && res.data !== NOT_JSON;
+    const res = await this.fetchConfig(server.baseUrl, timeoutMs);
+    return !(res instanceof Error) && isServerConfig(res.data);
   }
 }

@@ -3,6 +3,10 @@ name: "Desktop: build (reusable)"
 on:
   workflow_call:
 
+# Never more than the caller grants, and never write.
+permissions:
+  contents: read
+
 jobs:
   # Pure modules (policy, server store/manager, screen picker): Node 24 strips
   # the TypeScript types itself, so the tests need no build step.
@@ -17,6 +21,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -24,7 +30,7 @@ jobs:
           node-version: 24
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           package_json_file: desktop/package.json
 
@@ -82,6 +88,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Node 24, not upstream's 26: cross-zip (the Windows zip maker) calls
       # fs.rmdir({recursive}), which Node 26 removed.
@@ -91,7 +99,7 @@ jobs:
           node-version: 24
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           package_json_file: desktop/package.json
 
@@ -130,6 +138,8 @@ jobs:
           DESKTOP_APP: ${{ github.workspace }}/${{ matrix.exe }}
           DESKTOP_EXTRA_ARGS: ${{ matrix.extra-args }}
           DESKTOP_EXPECT_VERSION: ${{ env.DABLO_VERSION }}
+        # no lockfile (none can be made without a Node toolchain on the dev
+        # machine): package.json pins exact versions, checked by bats
         run: |
           npm install --no-audit --no-fund --no-package-lock
           if [ "$RUNNER_OS" = Linux ]; then
@@ -174,13 +184,14 @@ jobs:
         run: pnpm run make ${{ matrix.make-args }}
 
       # Make repackaged without DABLO_E2E: the shipped build must keep the
-      # inspector fuse off.
+      # inspector fuse off. The CLI is pinned to the version in
+      # desktop/pnpm-lock.yaml.
       - name: Fuse check
         if: ${{ !matrix.e2e_only }}
         shell: bash
         working-directory: desktop
         run: |
-          out=$(npx --yes @electron/fuses read --app "$GITHUB_WORKSPACE/${{ matrix.fuse-app }}")
+          out=$(npx --yes @electron/fuses@1.8.0 read --app "$GITHUB_WORKSPACE/${{ matrix.fuse-app }}")
           echo "$out"
           echo "$out" | grep -Ei 'EnableNodeCliInspectArguments.*Disabled'
 
@@ -207,6 +218,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Node 24 like the build job (Node 26 breaks cross-zip); lint does not need 26.
       - name: Set up Node.js
@@ -215,7 +228,7 @@ jobs:
           node-version: 24
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           package_json_file: desktop/package.json
 

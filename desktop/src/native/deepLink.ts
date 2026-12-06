@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { app, ipcMain } from "electron";
 
-import { createMainWindow, mainWindow } from "./window";
+import { createMainWindow, fromActivePage, mainWindow } from "./window";
 
 /**
  * Link scheme (stoat://)
@@ -70,15 +70,26 @@ export function openDeepLink(link: string) {
 }
 
 /**
+ * Forget the waiting link: it was for the page the window showed when it
+ * arrived, and must not be followed on another server
+ */
+export function clearPendingDeepLink() {
+  pending = undefined;
+}
+
+/**
  * Let the page fetch the waiting link, and confirm once it has followed it
  *
  * A page reloaded before confirming fetches the same link again; following
  * it twice only opens the same page.
  */
 export function initDeepLinks() {
-  ipcMain.handle("takeNavigation", () => pending ?? null);
-  ipcMain.on("navigationDone", (_, id: number) => {
-    if (pending?.id === id) pending = undefined;
+  // only the active server's page gets the link or confirms it
+  ipcMain.handle("takeNavigation", (event) =>
+    fromActivePage(event) ? (pending ?? null) : null,
+  );
+  ipcMain.on("navigationDone", (event, id: number) => {
+    if (fromActivePage(event) && pending?.id === id) pending = undefined;
   });
 }
 

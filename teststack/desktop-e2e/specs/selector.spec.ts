@@ -42,6 +42,22 @@ async function launch(apps: ElectronApplication[], userDataDir?: string, args?: 
   return launched;
 }
 
+/** The text of every open window, joined (a view switch replaces the window). */
+async function bodyTexts(app: ElectronApplication): Promise<string> {
+  const texts = await Promise.all(
+    app
+      .windows()
+      .filter((p) => !p.isClosed())
+      .map((p) =>
+        p
+          .locator("body")
+          .innerText({ timeout: 2000 })
+          .catch(() => ""),
+      ),
+  );
+  return texts.join("\n");
+}
+
 const getKey = (page: Page) =>
   page.evaluate(() => ({
     local: localStorage.getItem("k"),
@@ -226,11 +242,85 @@ test("auto-connect", async () => {
     await expect.poll(windowCount(second)).toBe(1);
     expect(await quitApp(second, { keepUserData: true })).toBe("quit");
 
-    // unreachable: the selector, saying so
+    // unreachable: the selector says it is connecting, retries for about
+    // 30 s, then says it could not
     await stub.close();
     const third = (await launch(apps, first.userDataDir)).app;
-    const fallback = await selectorWindow(third);
-    await expect(fallback.locator("body")).toContainText("Could not connect to 127.0.0.1");
+    const waiting = await selectorWindow(third);
+    await expect(waiting.locator("body")).toContainText("Connecting to 127.0.0.1");
+    const started = Date.now();
+
+    // a second launch during the wait brings that window forward
+    const visible = () => third.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.isVisible()));
+    await third.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
+    await expect.poll(visible).toEqual([false]);
+    await third.evaluate(({ app }) => {
+      app.emit("second-instance", {}, [], "");
+    });
+    await expect.poll(visible).toEqual([true]);
+    expect(windowCount(third)()).toBe(1);
+
+    await expect
+      .poll(() => bodyTexts(third), { timeout: 60_000 })
+      .toContain("Could not connect to 127.0.0.1");
+    // not at the first failure
+    expect(Date.now() - started).toBeGreaterThan(20_000);
+    await expect.poll(windowCount(third)).toBe(1);
+  });
+});
+
+test("auto-connect waits for a server that comes back", async () => {
+  test.setTimeout(150_000);
+  await withStubs(1, async ([stub], apps) => {
+    const port = Number(new URL(stub.url).port);
+    const first = await launch(apps);
+    const sel = await selectorWindow(first.app);
+    await addServer(sel, stub.url);
+    await serverCard(sel, stub.url).locator(".autoconnect-toggle").click();
+    await expect.poll(() => sel.evaluate(() => (window as any).serverSelector.getAutoConnectServerId())).not.toBeNull();
+    expect(await quitApp(first.app, { keepUserData: true })).toBe("quit");
+
+    await stub.close();
+    const second = (await launch(apps, first.userDataDir)).app;
+    const waiting = await selectorWindow(second);
+    await expect(waiting.locator("body")).toContainText("Connecting to 127.0.0.1");
+
+    // the server comes back on the same address during the wait
+    const back = await startStub({ port });
+    try {
+      await windowAt(second, at(stub), 45_000);
+      await expect.poll(windowCount(second)).toBe(1);
+      expect(back.requests).toContain("GET /api/");
+    } finally {
+      await closeApp(second);
+      await back.close().catch(() => {});
+    }
+  });
+});
+
+test("a server added by its API address auto-connects", async () => {
+  test.setTimeout(150_000);
+  await withStubs(1, async ([web], apps) => {
+    // an API host: configuration at its root, naming the web app elsewhere
+    const apiHost = await startStub({ apiRoot: true, app: web.url });
+    try {
+      const first = await launch(apps);
+      const sel = await selectorWindow(first.app);
+      await addServer(sel, apiHost.url);
+      expect(apiHost.requests).toEqual(expect.arrayContaining(["GET /api/", "GET /"]));
+      await serverCard(sel, apiHost.url).locator(".autoconnect-toggle").click();
+      await expect.poll(() => sel.evaluate(() => (window as any).serverSelector.getAutoConnectServerId())).not.toBeNull();
+      expect(await quitApp(first.app, { keepUserData: true })).toBe("quit");
+
+      // probed where it validated: straight to its web app, no error
+      const second = (await launch(apps, first.userDataDir)).app;
+      await windowAt(second, at(web));
+      expect(second.windows().some((p) => /selector\/index\.html/.test(p.url()))).toBe(false);
+      await expect.poll(windowCount(second)).toBe(1);
+    } finally {
+      for (const a of apps) await closeApp(a);
+      await apiHost.close().catch(() => {});
+    }
   });
 });
 
@@ -272,12 +362,65 @@ test("navigation is locked", async () => {
     await sleep(1000);
     expect(chat.url().startsWith(stub.origin)).toBe(true);
 
+    // nor by a redirect from the server's own origin
+    await chat.evaluate(() => {
+      location.href = "/go?to=" + encodeURIComponent("https://example.invalid/");
+    });
+    await expect.poll(() => stub.requests.some((r) => r.startsWith("GET /go?"))).toBe(true);
+    await sleep(1000);
+    expect(chat.url().startsWith(stub.origin)).toBe(true);
+    expect(chat.url()).not.toContain("/go");
+    // a redirect that stays on the origin is followed
+    await chat.evaluate(() => {
+      location.href = "/go?to=" + encodeURIComponent("/after");
+    });
+    await expect.poll(() => chat.url()).toContain("/after");
+
     sel = await switchServer(app, chat);
     await sel.evaluate(() => {
       location.href = "file:///";
     });
     await sleep(1000);
     expect(sel.url()).toMatch(/selector\/index\.html/);
+  });
+});
+
+test("a stoat:// link is not carried over to another server", async () => {
+  test.setTimeout(120_000);
+  await withStubs(2, async ([a, b], apps) => {
+    type Nav = { native: { onNavigate(cb: (path: string) => void): void }; __nav?: string[] };
+    // the page says it is ready for links (once: the app then hands it every
+    // link, and takes each one as followed); returns what it was told to open
+    const listen = (page: Page) =>
+      page.evaluate(() => {
+        const w = window as unknown as Nav;
+        w.__nav = [];
+        w.native.onNavigate((path) => w.__nav?.push(path));
+      });
+    const followed = (page: Page) => page.evaluate(() => (window as unknown as Nav).__nav ?? []);
+    // a second launch with a link, as Windows and Linux deliver it
+    const sendLink = (app: ElectronApplication, link: string) =>
+      app.evaluate(({ app: electronApp }, l) => {
+        electronApp.emit("second-instance", {}, [l], "");
+      }, link);
+
+    const { app } = await launch(apps);
+    let sel = await selectorWindow(app);
+    await addServer(sel, a.url);
+    let chat = await connect(app, sel, a);
+    // arrives while server A is shown; its page has not asked for links yet
+    await sendLink(app, "stoat://channel/for-a");
+
+    sel = await switchServer(app, chat);
+    await addServer(sel, b.url);
+    chat = await connect(app, sel, b);
+    await listen(chat);
+    await sleep(1500);
+    expect(await followed(chat)).toEqual([]);
+
+    // a link that arrives for the server on screen is followed there
+    await sendLink(app, "stoat://channel/for-b");
+    await expect.poll(() => followed(chat)).toEqual(["/channel/for-b"]);
   });
 });
 

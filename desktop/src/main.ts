@@ -19,8 +19,17 @@ import {
   registerProtocol,
 } from "./native/deepLink";
 import { initDiscordRpc } from "./native/discordRpc";
-import { allowNavigation } from "./native/policy";
-import { initServers, openStartWindow } from "./native/servers";
+import {
+  RateLimit,
+  allowNavigation,
+  allowRedirect,
+  externalUrl,
+} from "./native/policy";
+import {
+  initServers,
+  openStartWindow,
+  revealStartWindow,
+} from "./native/servers";
 import { initTray } from "./native/tray";
 import { destroyVirtualMic, initVirtualMic } from "./native/virtualMic";
 import { activeOrigin, mainWindow } from "./native/window";
@@ -112,6 +121,9 @@ if (acquiredLock) {
     // create window and application contexts
     initDeepLinks();
     initServers();
+    // before the start window: an auto-connect server that does not answer
+    // is retried for a while, and the tray shows the app is running
+    initTray();
     await openStartWindow();
     startWindowOpen = true;
 
@@ -122,7 +134,6 @@ if (acquiredLock) {
       config.firstLaunch = false;
     }
 
-    initTray();
     initDiscordRpc();
     initVirtualMic();
     initAutoLaunch();
@@ -140,16 +151,16 @@ if (acquiredLock) {
   // it was launched with (Windows and Linux)
   app.on("second-instance", (_event, argv) => {
     const link = findDeepLink(argv);
-    if (link) {
-      if (startWindowOpen) {
-        openDeepLink(link);
-      } else {
-        pendingDeepLink = link;
-      }
+    if (link && startWindowOpen) {
+      openDeepLink(link);
       return;
     }
+    // a link waits for the start window
+    if (link) pendingDeepLink = link;
 
-    // no window yet while the auto-connect server is being probed
+    // the auto-connect server may still be probed, with no window yet: show
+    // the selector saying so
+    revealStartWindow();
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.show();
     mainWindow.restore();
@@ -174,6 +185,9 @@ if (acquiredLock) {
     }
   });
 
+  // a page may open a few links in the browser, not flood it: 5 per 10 s
+  const externalOpens = new RateLimit(5, 10_000);
+
   // ensure URLs launch in external context
   app.on("web-contents-created", (_, contents) => {
     // prevent navigation out of the active server's origin
@@ -183,15 +197,20 @@ if (acquiredLock) {
       }
     });
 
+    // a redirect is a navigation to where it leads: a 302 from the server's
+    // own origin must not take the window elsewhere
+    contents.on("will-redirect", (event) => {
+      if (!allowRedirect(event.url, event.isMainFrame, activeOrigin())) {
+        event.preventDefault();
+      }
+    });
+
     // handle links externally
     contents.setWindowOpenHandler(({ url }) => {
-      if (
-        url.startsWith("http:") ||
-        url.startsWith("https:") ||
-        url.startsWith("mailto:")
-      ) {
+      const target = externalUrl(url);
+      if (target !== null && externalOpens.take(Date.now())) {
         setImmediate(() => {
-          shell.openExternal(url);
+          shell.openExternal(target);
         });
       }
 
