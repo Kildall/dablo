@@ -94,7 +94,7 @@ async function waitForApp(page: Page, username: string): Promise<void> {
 export async function prepareContext(context: BrowserContext): Promise<void> {
   await installRtcCapture(context);
   await context.route("https://changelog.stoat.chat/**", (route) => route.abort());
-  if (!process.env.E2E_ALLOW_RNNOISE) {
+  if (!["1", "true"].includes(process.env.E2E_ALLOW_RNNOISE ?? "")) {
     await context.route("https://cdn.jsdelivr.net/gh/dadadah/livekit-rnnoise-processor*/**", (route) =>
       route.abort(),
     );

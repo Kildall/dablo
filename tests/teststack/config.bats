@@ -63,8 +63,9 @@ assert not any(c.get("sentry",{}).values())' "$R/Revolt.toml"
   [ "$status" -ne 0 ]
 }
 @test "configs mounted into non-root containers are world-readable, livekit keys quoted" {
-  [ "$(stat -f %Lp "$R/Revolt.toml" 2>/dev/null || stat -c %a "$R/Revolt.toml")" = "644" ]
-  [ "$(stat -f %Lp "$R/livekit.yml" 2>/dev/null || stat -c %a "$R/livekit.yml")" = "644" ]
+  # GNU stat first: on Linux, BSD-style `stat -f` succeeds but prints filesystem info.
+  [ "$(stat -c %a "$R/Revolt.toml" 2>/dev/null || stat -f %Lp "$R/Revolt.toml")" = "644" ]
+  [ "$(stat -c %a "$R/livekit.yml" 2>/dev/null || stat -f %Lp "$R/livekit.yml")" = "644" ]
   run yq '.keys | keys | .[0] | tag' "$R/livekit.yml"
   [ "$output" = "!!str" ]
 }
