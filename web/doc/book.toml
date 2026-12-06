@@ -1,8 +1,0 @@
-[book]
-authors = []
-language = "en"
-src = "src"
-title = "Stoat for Web & Friends"
-
-[preprocessor.katex]
-after = ["links"]
