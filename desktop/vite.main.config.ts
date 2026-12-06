@@ -27,9 +27,24 @@ const copyBadges = (): Plugin => ({
   },
 });
 
+// Copy the server selector page into the build output.
+const copySelector = (): Plugin => ({
+  name: "dablo:copy-selector",
+  apply: "build",
+  closeBundle() {
+    const root = this.environment.config.root;
+    const dest = path.join(root, ".vite", "build", "selector");
+    mkdirSync(dest, { recursive: true });
+    cpSync(
+      path.join(root, "src", "selector", "index.html"),
+      path.join(dest, "index.html"),
+    );
+  },
+});
+
 // https://vitejs.dev/config
 export default defineConfig({
-  plugins: [copyBadges()],
+  plugins: [copyBadges(), copySelector()],
   build: {
     rollupOptions: {
       external: ["node-pipewire"],

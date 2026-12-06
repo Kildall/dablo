@@ -107,10 +107,7 @@ const config: ForgeConfig = {
     executableName: STRINGS.execName,
     // open stoat:// links (on mac)
     protocols: [{ name: STRINGS.name, schemes: ["stoat"] }],
-    icon:
-      process.platform === "darwin"
-        ? `${ASSET_DIR}/icon.icon`
-        : `${ASSET_DIR}/icon`,
+    icon: `${ASSET_DIR}/icon`,
     // extraResource: [
     //   // include all the asset files
     //   ...globSync(ASSET_DIR + "/**/*"),
@@ -161,6 +158,11 @@ const config: ForgeConfig = {
           config: "vite.preload.config.ts",
           target: "preload",
         },
+        {
+          entry: "src/selectorPreload.ts",
+          config: "vite.preload.config.ts",
+          target: "preload",
+        },
       ],
       renderer: [],
     }),
@@ -171,7 +173,9 @@ const config: ForgeConfig = {
       [FuseV1Options.RunAsNode]: false,
       [FuseV1Options.EnableCookieEncryption]: true,
       [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
-      [FuseV1Options.EnableNodeCliInspectArguments]: false,
+      // on only for the e2e packaging (Playwright attaches through the inspector)
+      [FuseV1Options.EnableNodeCliInspectArguments]:
+        process.env.DABLO_E2E === "1",
       [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
       [FuseV1Options.OnlyLoadAppFromAsar]: true,
     }),
@@ -179,8 +183,8 @@ const config: ForgeConfig = {
   publishers: [
     new PublisherGithub({
       repository: {
-        owner: "stoatchat",
-        name: "for-desktop",
+        owner: "Kildall",
+        name: "dablo",
       },
     }),
   ],

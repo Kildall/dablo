@@ -28,6 +28,9 @@ contextBridge.exposeInMainWorld("native", {
   minimise: () => ipcRenderer.send("minimise"),
   maximise: () => ipcRenderer.send("maximise"),
   close: () => ipcRenderer.send("close"),
+  switchServer: () => ipcRenderer.send("switchServer"),
+  flashFrame: (flash?: boolean) =>
+    ipcRenderer.send("flashFrame", flash !== false),
 
   setBadgeCount: (count: number) => ipcRenderer.send("setBadgeCount", count),
 
@@ -38,6 +41,7 @@ contextBridge.exposeInMainWorld("native", {
         name: string;
         isFullScreen: boolean;
         image?: string;
+        thumbnail?: string;
       }[],
     ) => void,
   ) => {

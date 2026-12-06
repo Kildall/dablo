@@ -16,57 +16,7 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
-            artifact-name: desktop-linux
-          - os: macos-latest
-            artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
-            artifact-name: desktop-macos
-          - os: windows-latest
-            artifact-pattern: |
-              desktop/out/make/squirrel.windows/**/*
-              desktop/out/make/zip/win32/**/*.zip
-            artifact-name: desktop-windows
-
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          package_json_file: desktop/package.json
-
-      - name: Install dependencies
-        working-directory: desktop
-        run: pnpm install --frozen-lockfile
-
-      - name: Build
-        working-directory: desktop
-        env:
-          PLATFORM: ci
-        run: pnpm run make
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact-name }}
-          path: ${{ matrix.artifact-pattern }}
-          retention-days: 30
-          if-no-files-found: error
+    uses: ./.github/workflows/desktop-build.yml
 
   release:
     if: github.ref == 'refs/heads/main'
@@ -76,17 +26,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          sparse-checkout: desktop/package.json
+          sparse-checkout: |
+            scripts/desktop
+            desktop/package.json
           sparse-checkout-cone-mode: false
 
       - name: Read version
         id: version
-        run: echo "version=$(jq -r .version desktop/package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(scripts/desktop/version.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: desktop-*
           merge-multiple: true
 
       - name: Create release

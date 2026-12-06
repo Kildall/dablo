@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { IUpdateInfo, updateElectronApp } from "update-electron-app";
+import {
+  IUpdateInfo,
+  UpdateSourceType,
+  updateElectronApp,
+} from "update-electron-app";
 
 import { BrowserWindow, Notification, app, shell } from "electron";
 import started from "electron-squirrel-startup";
@@ -15,9 +19,11 @@ import {
   registerProtocol,
 } from "./native/deepLink";
 import { initDiscordRpc } from "./native/discordRpc";
+import { allowNavigation } from "./native/policy";
+import { initServers, openStartWindow } from "./native/servers";
 import { initTray } from "./native/tray";
 import { destroyVirtualMic, initVirtualMic } from "./native/virtualMic";
-import { BUILD_URL, createMainWindow, mainWindow } from "./native/window";
+import { activeOrigin, mainWindow } from "./native/window";
 
 // In Flatpak, we have to update the temp dir to a shared directory across host and sandbox;
 // otherwise, the icon will not show up in the tray when using app indicators.
@@ -63,8 +69,19 @@ if (acquiredLock) {
   if (process.platform === "linux") {
     app.setDesktopName("chat.stoat.StoatDesktop");
   } else {
-    // start auto update logic
-    updateElectronApp({ onNotifyUser });
+    // start auto update logic; a missing or broken updater (an unpackaged
+    // run, a platform without one) must never stop the app from starting
+    try {
+      updateElectronApp({
+        updateSource: {
+          type: UpdateSourceType.ElectronPublicUpdateService,
+          repo: "Kildall/dablo",
+        },
+        onNotifyUser,
+      });
+    } catch (error) {
+      console.error("auto-update unavailable:", error);
+    }
   }
 
   // facilitate stoat:// links
@@ -72,10 +89,13 @@ if (acquiredLock) {
 
   // necessary macOS glue
   let pendingDeepLink = findDeepLink(process.argv);
+  // links wait until the start window exists (the auto-connect probe takes a
+  // while), so they never open a window of their own meanwhile
+  let startWindowOpen = false;
   app.on("open-url", (event, url) => {
     event.preventDefault();
     // openDeepLink recreates the window if macOS closed it
-    if (app.isReady()) {
+    if (startWindowOpen) {
       openDeepLink(url);
     } else {
       pendingDeepLink = url;
@@ -83,10 +103,17 @@ if (acquiredLock) {
   });
 
   // create and configure the app when electron is ready
-  app.on("ready", () => {
+  app.on("ready", async () => {
+    // Windows specific fix for notifications (before the auto-connect hint)
+    if (process.platform === "win32") {
+      app.setAppUserModelId("chat.stoat.notifications");
+    }
+
     // create window and application contexts
     initDeepLinks();
-    createMainWindow();
+    initServers();
+    await openStartWindow();
+    startWindowOpen = true;
 
     // save first launch state
     if (config.firstLaunch) {
@@ -107,11 +134,6 @@ if (acquiredLock) {
       openDeepLink(pendingDeepLink);
       pendingDeepLink = undefined;
     }
-
-    // Windows specific fix for notifications
-    if (process.platform === "win32") {
-      app.setAppUserModelId("chat.stoat.notifications");
-    }
   });
 
   // Focus the window if we try to launch again, following any stoat:// link
@@ -119,10 +141,16 @@ if (acquiredLock) {
   app.on("second-instance", (_event, argv) => {
     const link = findDeepLink(argv);
     if (link) {
-      openDeepLink(link);
+      if (startWindowOpen) {
+        openDeepLink(link);
+      } else {
+        pendingDeepLink = link;
+      }
       return;
     }
 
+    // no window yet while the auto-connect server is being probed
+    if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.show();
     mainWindow.restore();
     mainWindow.focus();
@@ -139,7 +167,7 @@ if (acquiredLock) {
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow();
+      void openStartWindow();
     } else {
       mainWindow.show();
       mainWindow.focus();
@@ -148,9 +176,9 @@ if (acquiredLock) {
 
   // ensure URLs launch in external context
   app.on("web-contents-created", (_, contents) => {
-    // prevent navigation out of build URL origin
+    // prevent navigation out of the active server's origin
     contents.on("will-navigate", (event, navigationUrl) => {
-      if (new URL(navigationUrl).origin !== BUILD_URL.origin) {
+      if (!allowNavigation(navigationUrl, activeOrigin())) {
         event.preventDefault();
       }
     });
@@ -177,7 +205,10 @@ if (acquiredLock) {
     e.preventDefault();
     destroyVirtualMic().finally(() => {
       readyToQuit = true;
-      app.quit();
+      // Electron runs the microtasks queued by will-quit before it clears
+      // its "quitting" flag, and ignores quit() until then: an immediate
+      // teardown (every platform but Wayland) would leave the app running
+      setImmediate(() => app.quit());
     });
   });
 } else {

@@ -1,0 +1,14 @@
+{
+  "name": "dablo-desktop-e2e",
+  "private": true,
+  "description": "Playwright-Electron harness for the desktop app, run against a stub server (see DESKTOP_APP)",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  }
+}

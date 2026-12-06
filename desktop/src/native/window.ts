@@ -8,27 +8,50 @@ import {
   desktopCapturer,
   ipcMain,
   nativeImage,
-  session,
 } from "electron";
 
 import windowIconAsset from "../../assets/desktop/icon.png?asset";
 
 import { config } from "./config";
+import {
+  decidePermission,
+  flashAction,
+  isTrustedSender,
+  originOf,
+} from "./policy";
+import {
+  PickSlot,
+  THUMBNAIL_SIZE,
+  once,
+  resolvePick,
+  toPickerSources,
+} from "./screenPicker";
+import { switchToSelector } from "./servers";
 import { updateTrayMenu } from "./tray";
 import { startVirtualMic } from "./virtualMic";
 
 // global reference to main window
 export let mainWindow: BrowserWindow;
 
-// currently in-use build
-export const BUILD_URL = new URL(
-  app.commandLine.hasSwitch("force-server")
-    ? app.commandLine.getSwitchValue("force-server")
-    : /*MAIN_WINDOW_VITE_DEV_SERVER_URL ??*/ "https://stoat.chat/app",
-);
+// what the main window shows: the server selector or a server's chat
+export let currentView: WindowView = { kind: "selector" };
+
+/**
+ * Origin of the chat the window shows, or null on the selector
+ */
+export function activeOrigin(): string | null {
+  return currentView.kind === "chat" ? originOf(currentView.url) : null;
+}
+
+// the selector page, copied into `.vite/build/selector` by vite.main.config.ts
+const selectorFile = join(__dirname, "selector", "index.html");
 
 // internal window state
 let shouldQuit = false;
+let createdWindow = false;
+
+// the screen share request waiting for the page's pick (one at a time)
+const pendingPick = new PickSlot();
 
 // load the window icon
 const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
@@ -36,13 +59,27 @@ const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
 // windowIcon.setTemplateImage(true);
 
 /**
- * Create the main application window
+ * Create the main application window, showing the given view
+ *
+ * `visible` is given for a window that replaces another one (showView);
+ * otherwise only the first window of the process may start hidden.
  */
-export function createMainWindow() {
+export function createMainWindow(
+  view: WindowView = currentView,
+  visible?: boolean,
+) {
   // (CLI arg --hidden or config)
-  const startHidden =
+  let startHidden =
     app.commandLine.hasSwitch("hidden") || config.startMinimisedToTray;
+  if (visible !== undefined) startHidden = !visible;
+  else if (createdWindow) startHidden = false;
+  createdWindow = true;
   const isMacOS = process.platform === "darwin";
+  const isSelector = view.kind === "selector";
+  currentView = view;
+
+  // a pick the old window asked for has nobody left to answer it
+  pendingPick.cancel();
 
   // create the window
   mainWindow = new BrowserWindow({
@@ -58,11 +95,46 @@ export function createMainWindow() {
     show: !startHidden,
     webPreferences: {
       // relative to `.vite/build`
-      preload: join(__dirname, "preload.js"),
+      preload: join(
+        __dirname,
+        isSelector ? "selectorPreload.js" : "preload.js",
+      ),
+      // each server keeps its logins in a session of its own
+      ...(view.kind === "chat" && view.partition
+        ? { partition: view.partition }
+        : {}),
       contextIsolation: true,
       nodeIntegration: false,
-      spellcheck: true,
+      spellcheck: !isSelector && config.spellchecker,
     },
+  });
+
+  // permissions: only the page of the active server may use them; the
+  // handlers sit on this window's own session and read the view at call time
+  const windowSession = mainWindow.webContents.session;
+  windowSession.setPermissionRequestHandler(
+    (wc, permission, callback, details) => {
+      callback(
+        decidePermission({
+          permission,
+          topOrigin: originOf(wc.getURL()),
+          requestingOrigin: originOf(details.requestingUrl),
+          activeOrigin: activeOrigin(),
+        }),
+      );
+    },
+  );
+  windowSession.setPermissionCheckHandler((wc, permission, requestingOrigin) =>
+    decidePermission({
+      permission,
+      topOrigin: originOf(wc?.getURL() ?? requestingOrigin),
+      requestingOrigin: originOf(requestingOrigin),
+      activeOrigin: activeOrigin(),
+    }),
+  );
+  windowSession.setSpellCheckerEnabled(!isSelector && config.spellchecker);
+  windowSession.setDisplayMediaRequestHandler(handleDisplayMedia, {
+    useSystemPicker: true,
   });
 
   // hide the options
@@ -90,9 +162,21 @@ export function createMainWindow() {
   }
 
   // load the entrypoint
-  mainWindow
-    .loadURL(BUILD_URL.toString())
-    .then(() => mainWindow.webContents.reload());
+  const win = mainWindow;
+  if (view.kind === "selector") {
+    win
+      .loadFile(selectorFile, {
+        query: view.error ? { error: view.error } : {},
+      })
+      .catch((err) => console.error("Could not load the selector", err));
+  } else {
+    win
+      .loadURL(view.url)
+      .then(() => {
+        if (!win.isDestroyed()) win.webContents.reload();
+      })
+      .catch((err) => console.error(`Could not load ${view.url}`, err));
+  }
 
   // minimise window to tray
   mainWindow.on("close", (event) => {
@@ -101,6 +185,9 @@ export function createMainWindow() {
       mainWindow.hide();
     }
   });
+
+  // a window that has the user's attention stops asking for it
+  win.on("focus", () => win.flashFrame(false));
 
   // update tray menu when window is shown/hidden
   mainWindow.on("show", updateTrayMenu);
@@ -146,6 +233,14 @@ export function createMainWindow() {
     ) {
       event.preventDefault();
       mainWindow.webContents.reload();
+    } else if (
+      (input.control || input.meta) &&
+      input.shift &&
+      input.key.toLowerCase() === "s"
+    ) {
+      // switch server (Ctrl+Shift+S, Cmd+Shift+S on macOS)
+      event.preventDefault();
+      if (input.type === "keyDown") switchToSelector();
     }
   });
 
@@ -195,79 +290,6 @@ export function createMainWindow() {
     }
   });
 
-  // Create display media request handler
-  session.defaultSession.setDisplayMediaRequestHandler(
-    (request, originalCallback) => {
-      const callback = async (streams: Electron.Streams) => {
-        try {
-          if (streams.video) await startVirtualMic();
-        } catch (e) {
-          console.error("Virtual mic setup error", e);
-        } finally {
-          originalCallback(streams);
-        }
-      };
-      desktopCapturer
-        .getSources({ types: ["screen", "window"], fetchWindowIcons: true })
-        .then((sources) => {
-          // Shortcut for linux wayland.
-          if (sources.length == 1) {
-            if (request.audioRequested) {
-              callback({
-                video: sources[0],
-                audio: "loopback",
-              });
-            } else {
-              callback({
-                video: sources[0],
-              });
-            }
-            return;
-          }
-          ipcMain.once(
-            "screenPickerCallback",
-            (_, idx: number, audio: boolean) => {
-              if (idx < 0 || idx > sources.length) {
-                callback({});
-              } else {
-                if (audio) {
-                  callback({
-                    video: sources[idx],
-                    audio: "loopback",
-                  });
-                } else {
-                  callback({
-                    video: sources[idx],
-                  });
-                }
-              }
-            },
-          );
-          mainWindow.webContents.send(
-            "screenPicker",
-            sources.map((source, idx) => {
-              const image = source.appIcon;
-              if (image) {
-                if (image.getAspectRatio() > 1) {
-                  image.resize({ width: 256 });
-                } else {
-                  image.resize({ height: 256 });
-                }
-              }
-              return {
-                idx: idx,
-                name: source.name,
-                isFullScreen: source.id.startsWith("screen"),
-                image: image?.toDataURL(),
-              };
-            }),
-          );
-        })
-        .catch(() => originalCallback(null));
-    },
-    { useSystemPicker: true },
-  );
-
   // mainWindow.webContents.openDevTools();
 
   // let i = 0;
@@ -275,6 +297,185 @@ export function createMainWindow() {
   //   console.log(i);
   //   setBadgeCount((++i % 30) + 1);
   // }, 1000);
+}
+
+/**
+ * Whether an IPC message comes from the main frame of the active server's
+ * page in the main window
+ */
+function fromActivePage(event: Electron.IpcMainEvent): boolean {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  const { webContents } = mainWindow;
+  const frame = event.senderFrame;
+  return (
+    event.sender.id === webContents.id &&
+    frame !== null &&
+    frame === webContents.mainFrame &&
+    isTrustedSender(frame.url, frame === event.sender.mainFrame, activeOrigin())
+  );
+}
+
+/**
+ * Whether a frame is in the given window's page (its top frame is the
+ * window's main frame); false for a missing or disposed frame
+ */
+function inWindow(
+  frame: Electron.WebFrameMain | null,
+  win: BrowserWindow,
+): boolean {
+  try {
+    return frame !== null && frame.top === win.webContents.mainFrame;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Answer a getDisplayMedia request (installed on each window's session)
+ *
+ * Only the active server's page may capture. One source (Wayland's portal
+ * has already asked the user) is shared at once; otherwise the page gets the
+ * sources on `screenPicker` and answers on `screenPickerCallback`. Electron's
+ * callback is called exactly once whatever happens: denied, picked,
+ * cancelled, replaced by a newer request or a new window, or the page that
+ * asked reloaded, navigated away, crashed or closed.
+ */
+function handleDisplayMedia(
+  request: Electron.DisplayMediaRequestHandlerHandlerRequest,
+  originalCallback: (streams: Electron.Streams | null) => void,
+) {
+  // null denies; `{}` would make Electron throw
+  const answer = once((streams: Electron.Streams | null) => {
+    void (async () => {
+      try {
+        if (streams?.video) await startVirtualMic();
+      } catch (e) {
+        console.error("Virtual mic setup error", e);
+      } finally {
+        try {
+          originalCallback(streams);
+        } catch (e) {
+          console.error("Could not answer the screen share request", e);
+        }
+      }
+    })();
+  });
+
+  // only the active server's page in the current window may capture
+  const active = activeOrigin();
+  const win = mainWindow;
+  if (
+    active === null ||
+    originOf(request.securityOrigin) !== active ||
+    !win ||
+    win.isDestroyed() ||
+    !inWindow(request.frame, win)
+  ) {
+    answer(null);
+    return;
+  }
+
+  // a newer request or a new window cancels this one
+  const contents = win.webContents;
+  let listener:
+    | ((event: Electron.IpcMainEvent, idx: unknown, audio: unknown) => void)
+    | undefined;
+  const cleanUp = () => {
+    if (listener) ipcMain.removeListener("screenPickerCallback", listener);
+    listener = undefined;
+    contents.removeListener("did-navigate", drop);
+    contents.removeListener("render-process-gone", drop);
+    contents.removeListener("destroyed", drop);
+  };
+  const pick = pendingPick.hold(() => {
+    cleanUp();
+    answer(null);
+  });
+  const finish = (streams: Electron.Streams | null) => {
+    pick.release();
+    cleanUp();
+    answer(streams);
+  };
+  // the pick ends with the document that asked for it: a reload or another
+  // page (did-navigate is main frame only and skips in-page route changes),
+  // a crash, or the window closing without a replacement
+  function drop() {
+    finish(null);
+  }
+  contents.on("did-navigate", drop);
+  contents.on("render-process-gone", drop);
+  contents.on("destroyed", drop);
+
+  desktopCapturer
+    .getSources({
+      types: ["screen", "window"],
+      fetchWindowIcons: true,
+      thumbnailSize: THUMBNAIL_SIZE,
+    })
+    .then((sources) => {
+      // replaced meanwhile: already answered
+      if (!pick.isHeld()) return;
+      if (sources.length === 0) {
+        finish(null);
+        return;
+      }
+      // Shortcut for linux wayland.
+      if (sources.length == 1) {
+        if (request.audioRequested) {
+          finish({
+            video: sources[0],
+            audio: "loopback",
+          });
+        } else {
+          finish({
+            video: sources[0],
+          });
+        }
+        return;
+      }
+      listener = (event, idx, audio) => {
+        // not the active page's answer: keep waiting
+        if (!fromActivePage(event)) return;
+        const chosen = resolvePick(idx, audio, sources.length);
+        if (chosen === null) {
+          finish(null);
+        } else if (chosen.audio) {
+          finish({
+            video: sources[chosen.idx],
+            audio: "loopback",
+          });
+        } else {
+          finish({
+            video: sources[chosen.idx],
+          });
+        }
+      };
+      ipcMain.on("screenPickerCallback", listener);
+      win.webContents.send("screenPicker", toPickerSources(sources));
+    })
+    .catch((err) => {
+      console.error("Could not offer the screen share sources", err);
+      finish(null);
+    });
+}
+
+/**
+ * Replace the main window with a new one showing the given view
+ *
+ * The new window exists before the old one goes, so `window-all-closed`
+ * never fires in between, and the old one loses its listeners first so none
+ * of them writes the new window's state. The new window is as visible as the
+ * old one unless `visible` says otherwise.
+ */
+export function showView(view: WindowView, visible?: boolean) {
+  const old = mainWindow;
+  const alive = old !== undefined && !old.isDestroyed();
+  createMainWindow(view, visible ?? (alive ? old.isVisible() : undefined));
+  if (alive) {
+    old.removeAllListeners();
+    old.destroy();
+  }
+  updateTrayMenu();
 }
 
 // Push world events to the window
@@ -286,6 +487,17 @@ ipcMain.on("maximise", () =>
   mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize(),
 );
 ipcMain.on("close", () => mainWindow?.close());
+ipcMain.on("flashFrame", (event, flash) => {
+  if (!fromActivePage(event)) return;
+  switch (flashAction(flash, mainWindow.isFocused())) {
+    case "start":
+      mainWindow.flashFrame(true);
+      break;
+    case "stop":
+      mainWindow.flashFrame(false);
+      break;
+  }
+});
 
 /**
  * Quit the entire app
