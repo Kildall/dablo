@@ -2,7 +2,7 @@ name: "Docker: Web"
 
 on:
   push:
-    branches: [main]
+    branches: [main, upstream-refresh]
     paths:
       - "web/**"
       - "docker-compose.yml"
@@ -60,15 +60,17 @@ jobs:
           tags: ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-${{ matrix.suffix }}
           cache-from: type=gha,scope=web-${{ matrix.suffix }}
           cache-to: type=gha,mode=max,scope=web-${{ matrix.suffix }}
-          build-args: |
-            NODE_MEMORY=4096
-            VITE_SOURCEMAP=false
 
   merge:
     runs-on: ubuntu-latest
     needs: build
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -81,9 +83,12 @@ jobs:
 
       - name: Create and push manifest list
         run: |
+          T=()
+          while IFS= read -r tag; do
+            T+=(-t "${{ env.IMAGE_NAME }}:${tag}")
+          done < <(scripts/ci/image-tags.sh "${{ github.ref }}" "${{ github.sha }}")
           docker buildx imagetools create \
-            -t "${{ env.IMAGE_NAME }}:latest" \
-            -t "${{ env.IMAGE_NAME }}:sha-${{ github.sha }}" \
+            "${T[@]}" \
             "${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-amd64" \
             "${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-arm64"
 

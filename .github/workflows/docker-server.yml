@@ -2,9 +2,11 @@ name: "Docker: Server"
 
 on:
   push:
-    branches: [main]
+    branches: [main, upstream-refresh]
     paths:
       - "server/**"
+      - "docker/**"
+      - "scripts/ci/**"
       - "docker-compose.yml"
       - "config/**"
   workflow_dispatch:
@@ -78,7 +80,7 @@ jobs:
           source: .
           workdir: .
           files: |
-            server/docker-bake.hcl
+            docker/docker-bake.hcl
             ci-tags.json
           push: true
           set: |
@@ -92,6 +94,11 @@ jobs:
     needs: build
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -108,11 +115,18 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           IMAGES=(api events autumn january gifbox crond pushd voice-ingress)
+          TAG_ARGS=()
+          while IFS= read -r tag; do
+            TAG_ARGS+=("${tag}")
+          done < <(scripts/ci/image-tags.sh "${{ github.ref }}" "${SHA}")
           for img in "${IMAGES[@]}"; do
             echo "::group::Creating manifest for dablo-${img}"
+            T=()
+            for tag in "${TAG_ARGS[@]}"; do
+              T+=(-t "${REG}/dablo-${img}:${tag}")
+            done
             docker buildx imagetools create \
-              -t "${REG}/dablo-${img}:latest" \
-              -t "${REG}/dablo-${img}:sha-${SHA}" \
+              "${T[@]}" \
               "${REG}/dablo-${img}:sha-${SHA}-amd64" \
               "${REG}/dablo-${img}:sha-${SHA}-arm64"
             echo "::endgroup::"
