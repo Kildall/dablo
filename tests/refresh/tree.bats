@@ -23,7 +23,10 @@ setup() { load_pins; }
 ^crates/services/autumn/src/redirect\.rs$
 ^Revolt\.toml$
 ^crates/core/config/Revolt\.toml$'
-  run bash -c "git diff --name-only $SERVER_REF HEAD:server | grep -v -E -f <(printf '%s\n' '$allowed')"
+  run git diff --name-only "$SERVER_REF" HEAD:server
+  [ "$status" -eq 0 ]
+  changed="$output"
+  run bash -c "printf '%s\n' \"\$1\" | grep -v -E -f <(printf '%s\n' \"\$2\") || true" _ "$changed" "$allowed"
   [ -z "$output" ]
 }
 @test "livekit tree equals the pinned upstream" {
