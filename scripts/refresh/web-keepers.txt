@@ -5,6 +5,8 @@ packages/client/components/app/interface/settings/UserSettings.tsx
 packages/client/components/app/interface/settings/admin/RegistrationInvites.tsx
 packages/client/components/app/interface/settings/admin/inviteStatus.test.ts
 packages/client/components/app/interface/settings/admin/inviteStatus.ts
+packages/client/components/app/interface/settings/admin/inviteUsers.test.ts
+packages/client/components/app/interface/settings/admin/inviteUsers.ts
 packages/client/components/app/interface/settings/user/Advanced.tsx
 packages/client/components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 packages/client/components/app/interface/settings/user/appearance/CompactModeOption.tsx

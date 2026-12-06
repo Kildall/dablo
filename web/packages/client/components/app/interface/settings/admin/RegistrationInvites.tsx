@@ -1,4 +1,4 @@
-import { type JSX, For, Match, Show, Switch } from "solid-js";
+import { type JSX, For, Match, Show, Switch, createEffect } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { RegistrationInvite } from "@stoat/lib/dablo/types";
@@ -7,7 +7,6 @@ import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
-import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
 import {
   Avatar,
@@ -22,6 +21,14 @@ import {
 } from "@revolt/ui";
 
 import { type InviteStatus, inviteStatus } from "./inviteStatus";
+import {
+  collectUserIds,
+  createUserResolver,
+  isUserId,
+  userLabel,
+} from "./inviteUsers";
+
+const COLUMNS = 7;
 
 const QUERY_KEY = ["admin", "registration-invites"];
 
@@ -48,6 +55,21 @@ export default function RegistrationInvites() {
 
   // a malformed body must never reach the table
   const invites = () => (Array.isArray(query.data) ? query.data : undefined);
+
+  // names of creators and claimants: cached users cost nothing, the rest are
+  // fetched once each through a small queue (see inviteUsers.ts)
+  const resolver = createUserResolver({
+    isCached: (id) => client().users.has(id),
+    fetch: (id) => client().users.fetch(id),
+    concurrency: 2,
+    onError: (id, error) =>
+      console.warn(`Could not load user ${id} for the invite list`, error),
+  });
+  createEffect(() => {
+    const list = invites();
+    if (list) resolver.request(collectUserIds(list));
+  });
+  const nameOf = (id: string) => client().users.get(id)?.displayName;
 
   async function revokeInvite(code: string) {
     try {
@@ -132,6 +154,7 @@ export default function RegistrationInvites() {
                       <InviteRow
                         invite={item}
                         statusLabel={statusLabel}
+                        nameOf={nameOf}
                         onCopy={() => copyCode(item.code)}
                         onRevoke={() => revokeInvite(item.code)}
                       />
@@ -154,8 +177,6 @@ export default function RegistrationInvites() {
   );
 }
 
-const COLUMNS = 7;
-
 function MessageRow(props: { children: JSX.Element }) {
   return (
     <DataTable.Row>
@@ -169,11 +190,16 @@ function MessageRow(props: { children: JSX.Element }) {
 function InviteRow(props: {
   invite: RegistrationInvite;
   statusLabel: (status: InviteStatus) => string;
+  nameOf: (id: string) => string | undefined;
   onCopy: () => void;
   onRevoke: () => void;
 }) {
   const { t } = useLingui();
-  const creator = useUser(() => props.invite.created_by);
+  const client = useClient();
+  const creator = () =>
+    isUserId(props.invite.created_by)
+      ? client().users.get(props.invite.created_by)
+      : undefined;
   const status = () => inviteStatus(props.invite, new Date());
 
   return (
@@ -206,7 +232,10 @@ function InviteRow(props: {
             {(claim, index) => (
               <>
                 <Show when={index() > 0}>, </Show>
-                <Claimant userId={claim.user_id} claimedAt={claim.claimed_at} />
+                <Claimant
+                  label={userLabel(claim.user_id, props.nameOf)}
+                  claimedAt={claim.claimed_at}
+                />
               </>
             )}
           </For>
@@ -214,8 +243,12 @@ function InviteRow(props: {
       </DataTable.Cell>
       <DataTable.Cell>
         <Row align>
-          <Avatar src={creator().avatar} size={24} />
-          <Text class="label">{creator().username}</Text>
+          <Show when={creator()}>
+            {(user) => <Avatar src={user().animatedAvatarURL} size={24} />}
+          </Show>
+          <Text class="label">
+            {userLabel(props.invite.created_by, props.nameOf)}
+          </Text>
         </Row>
       </DataTable.Cell>
       <DataTable.Cell>
@@ -244,9 +277,7 @@ function InviteRow(props: {
 /**
  * A user that claimed an invite, with the claim time in a tooltip
  */
-function Claimant(props: { userId: string; claimedAt: string }) {
-  const user = useUser(() => props.userId);
-
+function Claimant(props: { label: string; claimedAt: string }) {
   return (
     <span
       use:floating={{
@@ -257,7 +288,7 @@ function Claimant(props: { userId: string; claimedAt: string }) {
         },
       }}
     >
-      {user().username}
+      {props.label}
     </span>
   );
 }
