@@ -25,7 +25,7 @@ import {
   Text,
   main,
 } from "@revolt/ui";
-import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
+import { VoiceSplitView } from "@revolt/ui/components/features/voice/split/VoiceSplitView";
 
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
@@ -192,6 +192,34 @@ export function TextChannel(props: ChannelPageProps) {
     ),
   );
 
+  /**
+   * Message list and composer, shared by the voice and text layouts below
+   */
+  const ChannelMessages = () => (
+    <>
+      <Messages
+        channel={props.channel}
+        lastReadId={lastId}
+        pendingMessages={(pendingProps) => (
+          <DraftMessages
+            channel={props.channel}
+            tail={pendingProps.tail}
+            sentIds={pendingProps.ids}
+          />
+        )}
+        highlightedMessageId={highlightMessageId}
+        clearHighlightedMessage={() => navigate(".")}
+        jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+        atEndFor={[atEndFor, setAtEndFor]}
+      />
+
+      <MessageComposition
+        channel={props.channel}
+        onMessageSend={() => jumpToBottomRef?.()}
+      />
+    </>
+  );
+
   return (
     <>
       <Header placement="primary">
@@ -217,29 +245,14 @@ export function TextChannel(props: ChannelPageProps) {
               </BelowFloatingHeader>
             }
           >
-            <VoiceChannelCallCardMount channel={props.channel} />
+            <VoiceSplitView channel={props.channel}>
+              <ChannelMessages />
+            </VoiceSplitView>
           </Show>
 
-          <Messages
-            channel={props.channel}
-            lastReadId={lastId}
-            pendingMessages={(pendingProps) => (
-              <DraftMessages
-                channel={props.channel}
-                tail={pendingProps.tail}
-                sentIds={pendingProps.ids}
-              />
-            )}
-            highlightedMessageId={highlightMessageId}
-            clearHighlightedMessage={() => navigate(".")}
-            jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-            atEndFor={[atEndFor, setAtEndFor]}
-          />
-
-          <MessageComposition
-            channel={props.channel}
-            onMessageSend={() => jumpToBottomRef?.()}
-          />
+          <Show when={!canConnect()}>
+            <ChannelMessages />
+          </Show>
         </main>
         <Show
           when={

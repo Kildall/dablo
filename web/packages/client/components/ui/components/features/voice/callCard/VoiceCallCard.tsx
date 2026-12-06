@@ -21,6 +21,7 @@ import { VoiceLayout } from "@revolt/rtc/state";
 import { useState } from "@revolt/state";
 import { SlideState } from "@revolt/ui/components/navigation/SlideDrawer";
 
+import { setInSplitPane } from "../split/splitMode";
 import { VoiceCallCardActiveRoom } from "./VoiceCallCardActiveRoom";
 import { VoiceCallCardPiP } from "./VoiceCallCardPiP";
 import { VoiceCallCardPreview } from "./VoiceCallCardPreview";
@@ -33,6 +34,8 @@ type Info = {
   pos: DOMRect;
   parentRect: DOMRect;
   drawer?: SlideState;
+  pane?: DOMRect;
+  hidden?: boolean;
 };
 
 const PAD = 16,
@@ -105,6 +108,7 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
     const inf = info();
     if (!ref) return;
     const sty = ref.style;
+    let inPane = false;
     resetEvents();
 
     //Set mode based on state
@@ -122,18 +126,34 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
       sty.width = `${inf.parentRect.width}px`;
       sty.height = `${inf.parentRect.height}px`;
       setMode();
-    } else if (inf?.pos && (!inf.drawer || inf.drawer === SlideState.SHOWN)) {
+    } else if (
+      inf?.pane &&
+      voice.layout() === undefined &&
+      (!inf.drawer || inf.drawer === SlideState.SHOWN)
+    ) {
+      sty.transform = `translate(${inf.pane.x}px, ${inf.pane.y}px)`;
+      sty.width = `${inf.pane.width}px`;
+      sty.height = `${inf.pane.height}px`;
+      setMode();
+      inPane = true;
+    } else if (
+      inf?.pos &&
+      !inf.hidden &&
+      (!inf.drawer || inf.drawer === SlideState.SHOWN)
+    ) {
       sty.transform = `translate(${inf.pos.x}px, ${inf.pos.y}px)`;
       sty.width = `${inf.pos.width}px`;
       sty.height = voice.layout() === "collapsed" ? "56px" : "";
       setMode();
-    } else if (!inCall()) {
+    } else if (!inCall() || inf?.hidden) {
       const y = inf?.pos.y ?? ref.getBoundingClientRect().y;
       sty.transform = `translate(${innerWidth + 50}px, ${y}px)`;
       sty.width = "";
       sty.height = "";
       setMode();
     } else if (!mode()) setFloat("tr");
+
+    setInSplitPane(inPane);
   });
 
   const channel = () => info()?.channel;
@@ -254,7 +274,13 @@ const Float = styled("div", {
 });
 
 /** 'Marker' to send position information for mounting the floating call card */
-export function VoiceChannelCallCardMount(props: { channel: Channel }) {
+export function VoiceChannelCallCardMount(props: {
+  channel: Channel;
+  /** Pane the card fills in the default layout, while it is shown */
+  pane?: () => HTMLElement | undefined;
+  /** The user hid the call: keep the card off-screen */
+  hidden?: boolean;
+}) {
   const voice = useVoice();
   const state = useState();
   const setInfo = useContext(callCardContext)!;
@@ -269,6 +295,8 @@ export function VoiceChannelCallCardMount(props: { channel: Channel }) {
             pos: ref!.getBoundingClientRect(),
             parentRect: ref!.parentElement!.getBoundingClientRect(),
             drawer: state.appDrawer()?.state,
+            pane: props.pane?.()?.getBoundingClientRect(),
+            hidden: props.hidden,
           }
         : undefined,
     );
@@ -281,6 +309,7 @@ export function VoiceChannelCallCardMount(props: { channel: Channel }) {
     if (!target) return;
 
     createResizeObserver(target, updateInfo);
+    createResizeObserver(() => props.pane?.(), updateInfo);
   });
   onCleanup(() => {
     setInfo();
