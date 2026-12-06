@@ -9,6 +9,7 @@ import { useVoice } from "@revolt/rtc";
 import { isScreenShareSupported } from "@revolt/rtc/support";
 import { useState } from "@revolt/state";
 import { Button, IconButton, useSnackbar } from "@revolt/ui/components/design";
+import { PanelToggleButtons } from "@revolt/ui/components/features/voice/split/PanelToggleButtons";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { ChangeQualityButton } from "./ChangeQualityButton";
@@ -169,6 +170,7 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
         </Show>
       </IconButton>
       <ChangeQualityButton size={props.size} />
+      <PanelToggleButtons size={props.size} />
       <Button
         size={props.size}
         variant="_error"
