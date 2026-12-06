@@ -5,7 +5,7 @@ redis:
   username: ""
   password: ""
 webhook:
-  api_key: ${TEST_LIVEKIT_KEY}
+  api_key: "${TEST_LIVEKIT_KEY}"
   urls:
     - "http://voice-ingress:8500/worldwide"
 room:
@@ -22,4 +22,4 @@ turn:
 logging:
   level: info
 keys:
-  ${TEST_LIVEKIT_KEY}: ${TEST_LIVEKIT_SECRET}
+  "${TEST_LIVEKIT_KEY}": "${TEST_LIVEKIT_SECRET}"

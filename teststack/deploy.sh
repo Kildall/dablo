@@ -35,7 +35,8 @@ render() {
   cp "$HERE/Caddyfile" "$out/Caddyfile"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/Revolt.toml.tmpl" >"$out/Revolt.toml"
   envsubst "$(printf '${%s} ' "${SECRET_VARS[@]}")" <"$HERE/livekit.yml.tmpl" >"$out/livekit.yml"
-  chmod 600 "$out/Revolt.toml" "$out/livekit.yml"
+  # Containers run as non-root (uid 65532), so these must be world-readable.
+  chmod 644 "$out/Revolt.toml" "$out/livekit.yml"
 }
 
 if [ -n "$RENDER_ONLY" ]; then
@@ -48,7 +49,15 @@ export PATH="/opt/homebrew/bin:$PATH"
 export LIMA_HOME="$HOME/.colima/_lima"
 
 # Load an existing .env from the Pi, or create it on first run.
-env_text="$(ssh "$PI" "cat $COMPOSE_DIR/.env 2>/dev/null" || true)"
+# Distinguish "no .env yet" (test -f fails, ssh exits 1) from an ssh failure (abort).
+if ssh "$PI" "test -f $COMPOSE_DIR/.env"; then
+  env_text="$(ssh "$PI" "cat $COMPOSE_DIR/.env")"
+elif [ "$?" -eq 1 ]; then
+  env_text=""
+else
+  echo "ssh to $PI failed; refusing to regenerate secrets" >&2
+  exit 1
+fi
 if [ -n "$env_text" ]; then
   while IFS= read -r line; do
     case "$line" in
@@ -86,5 +95,5 @@ render "$tmp"
 
 ssh "$PI" "mkdir -p $COMPOSE_DIR $DATA_DIR/config $DATA_DIR/mongo $DATA_DIR/minio $DATA_DIR/caddy-data $DATA_DIR/caddy-config"
 rsync -a "$tmp/compose.yaml" "$tmp/Caddyfile" "$PI:$COMPOSE_DIR/"
-rsync -a "$tmp/Revolt.toml" "$tmp/livekit.yml" "$PI:$DATA_DIR/config/"
+rsync -a --chmod=F644 "$tmp/Revolt.toml" "$tmp/livekit.yml" "$PI:$DATA_DIR/config/"
 ssh "$PI" "cd $COMPOSE_DIR && docker compose pull --ignore-buildable && docker compose up -d --build"

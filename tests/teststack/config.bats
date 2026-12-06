@@ -21,6 +21,8 @@ setup() {
 
 @test "no service that can reach real users" {
   run yq '.services | keys | .[]' "$R/compose.yaml"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *api* ]]
   [[ "$output" != *pushd* ]] && [[ "$output" != *tunnel* ]] && [[ "$output" != *cloudflared* ]]
 }
 @test "rendered Revolt.toml has no SMTP host, push credentials or Sentry DSN" {
@@ -33,10 +35,14 @@ assert not any(c.get("sentry",{}).values())' "$R/Revolt.toml"
   [ "$status" -eq 0 ]
 }
 @test "no hostname of the live instance appears anywhere" {
+  [ -s "$R/compose.yaml" ] && [ -s "$R/Caddyfile" ] && [ -s "$R/Revolt.toml" ] && [ -s "$R/livekit.yml" ]
   run grep -rn -E 'dablo\.kildall\.ar|turn\.kildall\.ar' "$R"
   [ "$status" -ne 0 ]
 }
 @test "every container name is prefixed and none collides with live" {
+  run yq '.services[].container_name' "$R/compose.yaml"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *dablotest_api* ]]
   run bash -c "yq '.services[].container_name' '$R/compose.yaml' | grep -v '^dablotest_'"
   [ -z "$output" ]
 }
@@ -55,4 +61,10 @@ assert not any(c.get("sentry",{}).values())' "$R/Revolt.toml"
 @test "rendered files contain no unexpanded placeholders" {
   run grep -rn '\${' "$R/Revolt.toml" "$R/livekit.yml"
   [ "$status" -ne 0 ]
+}
+@test "configs mounted into non-root containers are world-readable, livekit keys quoted" {
+  [ "$(stat -f %Lp "$R/Revolt.toml" 2>/dev/null || stat -c %a "$R/Revolt.toml")" = "644" ]
+  [ "$(stat -f %Lp "$R/livekit.yml" 2>/dev/null || stat -c %a "$R/livekit.yml")" = "644" ]
+  run yq '.keys | keys | .[0] | tag' "$R/livekit.yml"
+  [ "$output" = "!!str" ]
 }
