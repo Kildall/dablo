@@ -1,0 +1,137 @@
+import type { APIRequestContext } from "@playwright/test";
+
+import { type Credentials, expect, login, newClientPage, registerUser, test, uniqueSuffix } from "../lib/session";
+import { apiAs, closeAll, dialog, inviteOnly, newUser, openSettings, shot } from "../lib/social";
+
+// Tasks 10 and 11: the Instance Admin page and registration invites.
+// Needs plan 2's server (invite_only=true, /admin/invites) and an admin account:
+//   eval "$(teststack/e2e/make-admin.sh)"
+
+function adminCreds(): Credentials | undefined {
+  const email = process.env.E2E_ADMIN_EMAIL;
+  const password = process.env.E2E_ADMIN_PASSWORD;
+  // make-admin.sh gives the account the username equal to the email's local part.
+  return email && password ? { email, password, username: email.split("@")[0] } : undefined;
+}
+
+async function requireStack(request: APIRequestContext): Promise<Credentials> {
+  test.skip(!(await inviteOnly(request)), "stack is not invite_only (plan 2 / TEST_INVITE_ONLY=true)");
+  const admin = adminCreds();
+  test.skip(!admin, "E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set (eval \"$(teststack/e2e/make-admin.sh)\")");
+  return admin!;
+}
+
+test("a normal user has no Instance Admin and gets NotPrivileged", async ({ browser, baseURL, request }) => {
+  await requireStack(request);
+  const u = await newUser(browser, baseURL, "adm-normal");
+  try {
+    await openSettings(u.page, u.creds.username);
+    await expect(u.page.getByText("Advanced", { exact: true }).first()).toBeVisible();
+    await expect(u.page.getByText("Instance Admin", { exact: true })).toHaveCount(0);
+    await expect(u.page.getByText("Registration Invites", { exact: true })).toHaveCount(0);
+
+    const response = await u.page.request.get("/api/admin/invites", {
+      headers: { "x-session-token": (await apiAs(u.page)).token },
+    });
+    expect(response.ok()).toBe(false);
+    expect((await response.json()) as { type?: string }).toMatchObject({ type: "NotPrivileged" });
+  } finally {
+    await closeAll([u.page]);
+  }
+});
+
+test("admin creates an invite, it is used, then revoked", async ({ browser, baseURL, request }, testInfo) => {
+  const admin = await requireStack(request);
+  const code = `e2e-inv-${uniqueSuffix()}`;
+  const adminPage = await newClientPage(browser, baseURL);
+  const pages = [adminPage];
+  try {
+    await login(adminPage, admin);
+    await openSettings(adminPage, admin.username);
+    await adminPage.getByText("Registration Invites", { exact: true }).first().click();
+
+    await adminPage.getByRole("button", { name: "Create Invite" }).click();
+    const modal = dialog(adminPage, "Create Registration Invite");
+    await expect(modal).toBeVisible();
+    const input = (name: string) => modal.locator(`mdui-text-field[name="${name}"]`).locator("input");
+    await input("code").fill(code);
+    await input("maxUses").fill("2");
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    await input("expiresAt").fill(
+      `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T12:00`,
+    );
+    await modal.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+
+    const row = adminPage.getByRole("row").filter({ hasText: code });
+    await expect(row).toBeVisible();
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
+    await expect(row.getByText("0 / 2")).toBeVisible();
+    await shot(adminPage, testInfo, "admin-invites-created");
+
+    // First use: a fresh client registers with the code and reaches the app (no check-email step, W1).
+    const invitee = await newClientPage(browser, baseURL);
+    pages.push(invitee);
+    const inviteeCreds = await registerUser(invitee, "invitee", { invite: code });
+    await expect(invitee).not.toHaveURL(/\/login\/check/);
+
+    await adminPage.reload();
+    await openSettings(adminPage, admin.username);
+    await adminPage.getByText("Registration Invites", { exact: true }).first().click();
+    const row2 = adminPage.getByRole("row").filter({ hasText: code });
+    await expect(row2.getByText("1 / 2")).toBeVisible();
+    await expect(row2).toContainText(inviteeCreds.username);
+
+    await row2.getByRole("button", { name: "Revoke Invite" }).click();
+    await expect(row2.getByText("Revoked", { exact: true })).toBeVisible();
+    await expect(row2).toBeVisible();
+    await shot(adminPage, testInfo, "admin-invites-revoked");
+
+    // A revoked code no longer registers anyone.
+    const late = await newClientPage(browser, baseURL);
+    pages.push(late);
+    const field = (name: string) => late.locator(`mdui-text-field[name="${name}"]`).locator("input").first();
+    await late.goto("/login/create");
+    await field("email").fill(`e2e-late-${uniqueSuffix()}@example.invalid`);
+    await field("new-password").fill(`E2e-${uniqueSuffix()}-${Math.random().toString(36).slice(2, 10)}`);
+    await field("invite").fill(code);
+    await late.getByRole("button", { name: "Create account", exact: true }).click();
+    await expect(late.getByText("This invite code is invalid, expired or has no uses left.")).toBeVisible();
+    await expect(late).toHaveURL(/\/login\/create/);
+  } finally {
+    await closeAll(pages);
+  }
+});
+
+test("bad input is caught before the server", async ({ browser, baseURL, request }) => {
+  const admin = await requireStack(request);
+  const page = await newClientPage(browser, baseURL);
+  try {
+    await login(page, admin);
+    await openSettings(page, admin.username);
+    await page.getByText("Registration Invites", { exact: true }).first().click();
+
+    const posts: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && r.url().includes("/admin/invites")) posts.push(r.url());
+    });
+
+    await page.getByRole("button", { name: "Create Invite" }).click();
+    const modal = dialog(page, "Create Registration Invite");
+    const input = (name: string) => modal.locator(`mdui-text-field[name="${name}"]`).locator("input");
+
+    await input("code").fill("a!");
+    await modal.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(modal.getByRole("alert").filter({ hasText: "Use 3-64 letters, numbers, hyphens or underscores." })).toBeVisible();
+
+    await input("code").fill("");
+    await input("maxUses").fill("0");
+    await modal.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(modal.getByRole("alert").filter({ hasText: "Max uses must be a whole number of at least 1." })).toBeVisible();
+
+    expect(posts).toHaveLength(0);
+  } finally {
+    await closeAll([page]);
+  }
+});
