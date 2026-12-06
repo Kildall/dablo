@@ -58,6 +58,20 @@ async function expectStillOnSignupForm(page: Page): Promise<void> {
   await expect(page.getByText("Choose a username", { exact: true })).toHaveCount(0);
 }
 
+/**
+ * After a sign-up the server rejected, the form shows the error at its end: an
+ * ErrorContainer whose "error" symbol precedes the message (Form.tsx:316-326). At
+ * 1280x720 that is below the fold (after "Back"), so it is scrolled into view for the
+ * end-of-test screenshot. The message text itself is not asserted (readable invite
+ * errors are plan 4; upstream shows "Uncaught Stoat error: InvalidInvite").
+ */
+async function expectSignupErrorShown(page: Page): Promise<void> {
+  const symbol = page.locator("form").getByText("error", { exact: true });
+  await expect(symbol).toBeVisible();
+  await symbol.scrollIntoViewIfNeeded();
+  await expectStillOnSignupForm(page);
+}
+
 test("registration with a valid invite succeeds", async ({ page }) => {
   const creds = await registerUser(page, "inv", { invite: VALID });
   // The home screen shows the username only inside the account menu.
@@ -96,7 +110,7 @@ for (const [name, invite] of [
   test(`registration ${name} fails with InvalidInvite`, async ({ page }) => {
     const r = await submitSignup(page, { email: uniqueEmail(), password: strongPassword(), invite });
     expect(r).toEqual({ status: 400, type: "InvalidInvite" });
-    await expectStillOnSignupForm(page);
+    await expectSignupErrorShown(page);
   });
 }
 
@@ -108,7 +122,12 @@ test("two simultaneous sign-ups on a one-use invite: exactly one succeeds", asyn
     );
     expect(results.map((r) => r.status).sort()).toEqual([204, 400]);
     expect(results.find((r) => r.status === 400)?.type).toBe("InvalidInvite");
-    await expectStillOnSignupForm(pages[results.findIndex((r) => r.status === 400)]);
+    // Let both clients settle before the screenshots: the loser shows the error, the
+    // winner logs in and reaches onboarding (FlowCreate.tsx:88-90).
+    await expectSignupErrorShown(pages[results.findIndex((r) => r.status === 400)]);
+    await expect(
+      pages[results.findIndex((r) => r.status === 204)].getByText("Choose a username", { exact: true }),
+    ).toBeVisible({ timeout: 60_000 });
   } finally {
     for (const [i, p] of pages.entries()) {
       const label = `client-${"ab"[i]}`;
@@ -128,5 +147,5 @@ test("the used one-use invite is now exhausted", async ({ page }) => {
     status: 400,
     type: "InvalidInvite",
   });
-  await expectStillOnSignupForm(page);
+  await expectSignupErrorShown(page);
 });
