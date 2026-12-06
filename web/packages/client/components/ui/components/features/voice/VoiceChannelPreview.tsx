@@ -46,9 +46,18 @@ function VariantLive() {
     { onlySubscribed: false },
   );
 
+  const shares = useTracks([Track.Source.ScreenShare], {
+    onlySubscribed: false,
+  });
+
+  const isSharing = (identity: string) =>
+    shares().some((ref) => ref.participant.identity === identity);
+
   return (
     <Base>
-      <TrackLoop tracks={tracks}>{() => <ParticipantLive />}</TrackLoop>
+      <TrackLoop tracks={tracks}>
+        {() => <ParticipantLive isSharing={isSharing} />}
+      </TrackLoop>
     </Base>
   );
 }
@@ -71,7 +80,7 @@ function VariantPreview(props: { channel: Channel }) {
 /**
  * Live variant of participant
  */
-function ParticipantLive() {
+function ParticipantLive(props: { isSharing: (identity: string) => boolean }) {
   const participant = useEnsureParticipant();
 
   const isMuted = useIsMuted({
@@ -84,11 +93,6 @@ function ParticipantLive() {
     source: Track.Source.Camera,
   });
 
-  const isScreenShareMuted = useIsMuted({
-    participant,
-    source: Track.Source.ScreenShare,
-  });
-
   const isSpeaking = useIsSpeaking(participant);
 
   return (
@@ -98,7 +102,7 @@ function ParticipantLive() {
       muted={isMuted()}
       deafened={false}
       camera={!isCameraMuted()}
-      screenshare={!isScreenShareMuted()}
+      screenshare={props.isSharing(participant.identity)}
       isLive
     />
   );
