@@ -97,12 +97,14 @@ export const fakeScreenSharePublication = (
  * `set...Enabled()` calls
  */
 class FakeLocalParticipant {
+  isMicrophoneEnabled = false;
   isCameraEnabled = false;
   isScreenShareEnabled = false;
 
-  setMicrophoneEnabled = vi.fn(async (enabled: boolean) =>
-    publication(enabled),
-  );
+  setMicrophoneEnabled = vi.fn(async (enabled: boolean) => {
+    this.isMicrophoneEnabled = enabled;
+    return publication(enabled);
+  });
 
   setCameraEnabled = vi.fn(async (enabled: boolean) => {
     this.isCameraEnabled = enabled;

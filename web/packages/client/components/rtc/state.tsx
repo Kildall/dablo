@@ -315,6 +315,16 @@ export class Voice {
     room.addListener("reconnected", () => {
       this.#setState("CONNECTED");
       this.#reconnector.succeeded();
+      // Mute or Deafen pressed while the connection was away only changed
+      // the settings: publish what they ask for now
+      const enable = this.#settings.micOn && !this.#settings.deafen;
+      if (
+        this.speakingPermission &&
+        room.localParticipant.isMicrophoneEnabled !== enable
+      )
+        room.localParticipant
+          .setMicrophoneEnabled(enable)
+          .catch((e) => this.onErr(e));
     });
 
     room.addListener("localTrackPublished", (pub) => {
@@ -455,10 +465,29 @@ export class Voice {
     }
   }
 
+  /**
+   * Whether the current room can publish. It cannot while a call is
+   * connecting or reconnecting: during backoff it is the dropped room, during
+   * an attempt a room that has not joined yet.
+   */
+  #canPublish() {
+    return this.state() === "CONNECTED";
+  }
+
   async toggleDeafen(fromMute?: boolean) {
     try {
       const room = this.room();
       if (!room) throw "invalid state";
+
+      if (!this.#canPublish()) {
+        // only the settings change; the room's `connected` or `reconnected`
+        // handler publishes what they ask for
+        this.#settings.deafen = !this.#settings.deafen;
+        if (fromMute) this.#settings.micOn = true;
+        this.sound.playSound(this.#settings.deafen ? "deafen" : "undeafen");
+        return;
+      }
+
       await room.localParticipant.setMicrophoneEnabled(
         (this.#settings.micOn || !!fromMute) &&
           !room.localParticipant.isMicrophoneEnabled,
@@ -486,6 +515,14 @@ export class Voice {
     try {
       const room = this.room();
       if (!room) throw "invalid state";
+
+      if (!this.#canPublish()) {
+        // as in toggleDeafen: the settings change, the handlers apply them
+        this.#settings.micOn = !this.#settings.micOn;
+        this.sound.playSound(this.#settings.micOn ? "unmute" : "mute");
+        return;
+      }
+
       await room.localParticipant.setMicrophoneEnabled(
         !room.localParticipant.isMicrophoneEnabled,
       );

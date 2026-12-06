@@ -252,6 +252,111 @@ describe("Voice: reconnecting", () => {
     expect(settings.deafen).toBe(true);
   });
 
+  test("mute during backoff stays muted after reconnect", async () => {
+    const settings = settingsWith({ micOn: true });
+    const voice = await connectedVoice(settings);
+    const dropped = latestRoom();
+    drop();
+
+    await voice.toggleMute();
+    expect(settings.micOn).toBe(false);
+    expect(voice.microphone()).toBe(false);
+    // nothing is published on the dead room
+    expect(dropped.localParticipant.setMicrophoneEnabled).toHaveBeenCalledTimes(
+      1,
+    );
+
+    await nextAttempt();
+    latestRoom().completeConnect();
+    await flush();
+
+    const mic = latestRoom().localParticipant.setMicrophoneEnabled;
+    expect(FakeRoom.instances).toHaveLength(2);
+    expect(mic).toHaveBeenCalledWith(false);
+    expect(mic).not.toHaveBeenCalledWith(true);
+    expect(settings.micOn).toBe(false);
+  });
+
+  test("deafen during backoff stays deafened after reconnect", async () => {
+    const settings = settingsWith({ micOn: true, deafen: false });
+    const voice = await connectedVoice(settings);
+    const dropped = latestRoom();
+    drop();
+
+    await voice.toggleDeafen();
+    expect(settings.deafen).toBe(true);
+    expect(voice.deafen()).toBe(true);
+    expect(dropped.localParticipant.setMicrophoneEnabled).toHaveBeenCalledTimes(
+      1,
+    );
+
+    await nextAttempt();
+    latestRoom().completeConnect();
+    await flush();
+
+    const mic = latestRoom().localParticipant.setMicrophoneEnabled;
+    expect(mic).toHaveBeenCalledWith(false);
+    expect(mic).not.toHaveBeenCalledWith(true);
+    expect(settings.micOn).toBe(true);
+    expect(settings.deafen).toBe(true);
+  });
+
+  test("unmute while an attempt is connecting is published once it connects", async () => {
+    const settings = settingsWith({ micOn: false });
+    const voice = await connectedVoice(settings);
+    drop();
+    await nextAttempt();
+
+    await voice.toggleMute();
+    expect(settings.micOn).toBe(true);
+    const mic = latestRoom().localParticipant.setMicrophoneEnabled;
+    expect(mic).not.toHaveBeenCalled();
+
+    latestRoom().completeConnect();
+    await flush();
+    expect(mic).toHaveBeenCalledTimes(1);
+    expect(mic).toHaveBeenCalledWith(true);
+  });
+
+  test("mute while deafened during backoff undeafens with the microphone on", async () => {
+    const settings = settingsWith({ micOn: false, deafen: true });
+    const voice = await connectedVoice(settings);
+    drop();
+
+    await voice.toggleMute();
+    expect(settings.deafen).toBe(false);
+    expect(settings.micOn).toBe(true);
+  });
+
+  test("mute during an SDK reconnect is applied when it resumes", async () => {
+    const settings = settingsWith({ micOn: true });
+    const voice = await connectedVoice(settings);
+    const room = latestRoom();
+    const mic = room.localParticipant.setMicrophoneEnabled;
+
+    room.emit("reconnecting");
+    await voice.toggleMute();
+    expect(settings.micOn).toBe(false);
+    expect(mic).toHaveBeenCalledTimes(1);
+
+    room.emit("reconnected");
+    await flush();
+    expect(mic).toHaveBeenCalledTimes(2);
+    expect(mic).toHaveBeenLastCalledWith(false);
+    expect(FakeRoom.instances).toEqual([room]);
+  });
+
+  test("an SDK reconnect without a toggle publishes nothing new", async () => {
+    await connectedVoice();
+    const room = latestRoom();
+
+    room.emit("reconnecting");
+    room.emit("reconnected");
+    await flush();
+
+    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenCalledTimes(1);
+  });
+
   test("leaving during backoff cancels the pending attempt", async () => {
     const voice = await connectedVoice();
     device.releaseWakeLock.mockClear();
