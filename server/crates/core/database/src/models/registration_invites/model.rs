@@ -284,25 +284,25 @@ mod tests {
     #[tokio::test]
     async fn release_and_claim() {
         database_test!(|db| async move {
-            invite(&db, "rc", None, None).await;
+            invite(&db, "rel", None, None).await;
 
-            let reservation = RegistrationInvite::reserve(&db, "rc").await.unwrap();
+            let reservation = RegistrationInvite::reserve(&db, "rel").await.unwrap();
             reservation.release(&db).await.unwrap();
             assert_eq!(
-                db.fetch_registration_invite("rc").await.unwrap().times_used,
+                db.fetch_registration_invite("rel").await.unwrap().times_used,
                 0
             );
 
-            db.release_registration_invite_use("rc").await.unwrap();
+            db.release_registration_invite_use("rel").await.unwrap();
             assert_eq!(
-                db.fetch_registration_invite("rc").await.unwrap().times_used,
+                db.fetch_registration_invite("rel").await.unwrap().times_used,
                 0
             );
 
-            let reservation = RegistrationInvite::reserve(&db, "rc").await.unwrap();
+            let reservation = RegistrationInvite::reserve(&db, "rel").await.unwrap();
             reservation.claim(&db, "U1").await.unwrap();
 
-            let fetched = db.fetch_registration_invite("rc").await.unwrap();
+            let fetched = db.fetch_registration_invite("rel").await.unwrap();
             assert_eq!(fetched.times_used, 1);
             assert_eq!(fetched.claims.len(), 1);
             assert_eq!(fetched.claims[0].user_id, "U1");
