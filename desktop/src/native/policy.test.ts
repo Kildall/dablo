@@ -5,7 +5,6 @@ import {
   allowNavigation,
   decidePermission,
   flashAction,
-  isSelectorSender,
   isTrustedSender,
   originOf,
   resolveStartTarget,
@@ -116,15 +115,6 @@ test("trusted sender is the main frame on the active origin", () => {
   assert.equal(isTrustedSender("https://evil.example/", true, A), false);
   assert.equal(isTrustedSender(undefined, true, A), false);
   assert.equal(isTrustedSender(A, true, null), false);
-});
-
-test("selector sender", () => {
-  const s = "file:///opt/app/.vite/build/selector/index.html";
-  assert.equal(isSelectorSender(s + "?error=x", s), true);
-  assert.equal(isSelectorSender(s + "#h", s), true);
-  assert.equal(isSelectorSender("file:///etc/passwd", s), false);
-  assert.equal(isSelectorSender(A, s), false);
-  assert.equal(isSelectorSender(undefined, s), false);
 });
 
 test("flashAction", () => {

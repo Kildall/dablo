@@ -74,10 +74,13 @@ if (acquiredLock) {
 
   // necessary macOS glue
   let pendingDeepLink = findDeepLink(process.argv);
+  // links wait until the start window exists (the auto-connect probe takes a
+  // while), so they never open a window of their own meanwhile
+  let started = false;
   app.on("open-url", (event, url) => {
     event.preventDefault();
     // openDeepLink recreates the window if macOS closed it
-    if (app.isReady()) {
+    if (started) {
       openDeepLink(url);
     } else {
       pendingDeepLink = url;
@@ -86,10 +89,16 @@ if (acquiredLock) {
 
   // create and configure the app when electron is ready
   app.on("ready", async () => {
+    // Windows specific fix for notifications (before the auto-connect hint)
+    if (process.platform === "win32") {
+      app.setAppUserModelId("chat.stoat.notifications");
+    }
+
     // create window and application contexts
     initDeepLinks();
     initServers();
     await openStartWindow();
+    started = true;
 
     // save first launch state
     if (config.firstLaunch) {
@@ -110,11 +119,6 @@ if (acquiredLock) {
       openDeepLink(pendingDeepLink);
       pendingDeepLink = undefined;
     }
-
-    // Windows specific fix for notifications
-    if (process.platform === "win32") {
-      app.setAppUserModelId("chat.stoat.notifications");
-    }
   });
 
   // Focus the window if we try to launch again, following any stoat:// link
@@ -122,7 +126,11 @@ if (acquiredLock) {
   app.on("second-instance", (_event, argv) => {
     const link = findDeepLink(argv);
     if (link) {
-      openDeepLink(link);
+      if (started) {
+        openDeepLink(link);
+      } else {
+        pendingDeepLink = link;
+      }
       return;
     }
 

@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import {
   BrowserWindow,
@@ -36,15 +35,9 @@ export function activeOrigin(): string | null {
 // the selector page, copied into `.vite/build/selector` by vite.main.config.ts
 const selectorFile = join(__dirname, "selector", "index.html");
 
-/**
- * URL of the selector page (without query)
- */
-export function selectorFileUrl(): string {
-  return pathToFileURL(selectorFile).href;
-}
-
 // internal window state
 let shouldQuit = false;
+let createdWindow = false;
 
 // load the window icon
 const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
@@ -53,11 +46,20 @@ const windowIcon = nativeImage.createFromDataURL(windowIconAsset);
 
 /**
  * Create the main application window, showing the given view
+ *
+ * `visible` is given for a window that replaces another one (showView);
+ * otherwise only the first window of the process may start hidden.
  */
-export function createMainWindow(view: WindowView = currentView) {
+export function createMainWindow(
+  view: WindowView = currentView,
+  visible?: boolean,
+) {
   // (CLI arg --hidden or config)
-  const startHidden =
+  let startHidden =
     app.commandLine.hasSwitch("hidden") || config.startMinimisedToTray;
+  if (visible !== undefined) startHidden = !visible;
+  else if (createdWindow) startHidden = false;
+  createdWindow = true;
   const isMacOS = process.platform === "darwin";
   const isSelector = view.kind === "selector";
   currentView = view;
@@ -353,12 +355,14 @@ export function createMainWindow(view: WindowView = currentView) {
  *
  * The new window exists before the old one goes, so `window-all-closed`
  * never fires in between, and the old one loses its listeners first so none
- * of them writes the new window's state.
+ * of them writes the new window's state. The new window is as visible as the
+ * old one unless `visible` says otherwise.
  */
-export function showView(view: WindowView) {
+export function showView(view: WindowView, visible?: boolean) {
   const old = mainWindow;
-  createMainWindow(view);
-  if (old && !old.isDestroyed()) {
+  const alive = old !== undefined && !old.isDestroyed();
+  createMainWindow(view, visible ?? (alive ? old.isVisible() : undefined));
+  if (alive) {
     old.removeAllListeners();
     old.destroy();
   }

@@ -51,28 +51,6 @@ export function isTrustedSender(
   );
 }
 
-function withoutQueryAndHash(url: string): string | null {
-  try {
-    const u = new URL(url);
-    u.search = "";
-    u.hash = "";
-    return u.href;
-  } catch {
-    return null;
-  }
-}
-
-/** True when the frame is the selector page itself (query and hash ignored). */
-export function isSelectorSender(
-  frameUrl: string | null | undefined,
-  selectorFileUrl: string,
-): boolean {
-  if (typeof frameUrl !== "string") return false;
-  const a = withoutQueryAndHash(frameUrl);
-  const b = withoutQueryAndHash(selectorFileUrl);
-  return a !== null && a === b;
-}
-
 export function flashAction(
   flash: unknown,
   focused: boolean,

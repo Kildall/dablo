@@ -726,6 +726,7 @@
       if (!raw) return "An unexpected error occurred";
       const msg = String(raw);
       if (msg.includes("INVALID_URL")) return "Enter a web address such as chat.example.com.";
+      if (msg.includes("STORE_UNAVAILABLE")) return "Could not read your saved servers (servers.json). The file was left as it is.";
       if (msg.includes("TIMEOUT")) return "Server took too long to respond. Check the URL and try again.";
       if (msg.includes("INVALID_RESPONSE")) return "Not a valid Revolt/Stoat server at this address.";
       if (msg.includes("DUPLICATE")) return "This server is already in your list.";
@@ -858,15 +859,24 @@
       toggleText.textContent = "Auto-connect on launch";
 
       toggleInput.addEventListener("change", async () => {
-        if (toggleInput.checked) {
-          await window.serverSelector.setAutoConnect(entry.id);
+        const wanted = toggleInput.checked;
+        cardError.textContent = "";
+        cardError.classList.remove("visible");
+        try {
+          await window.serverSelector.setAutoConnect(wanted ? entry.id : null);
+        } catch (err) {
+          toggleInput.checked = !wanted;
+          cardError.textContent = mapError(err && err.message);
+          cardError.classList.add("visible");
+          return;
+        }
+        if (wanted) {
           autoConnectServerId = entry.id;
           // Uncheck all other toggles
           document.querySelectorAll(".autoconnect-checkbox").forEach((cb) => {
             if (cb !== toggleInput) cb.checked = false;
           });
         } else {
-          await window.serverSelector.setAutoConnect(null);
           autoConnectServerId = null;
         }
       });
@@ -1071,6 +1081,9 @@
         servers = [];
         lastServerId = null;
         autoConnectServerId = null;
+        // say so rather than show an empty list (servers may still exist)
+        showAutoConnectError(mapError(err && err.message));
+        return;
       }
       renderList();
     }

@@ -2,11 +2,7 @@ import { Notification, app, ipcMain, net, session } from "electron";
 import Store from "electron-store";
 
 import { setBadgeCount } from "./badges";
-import {
-  isSelectorSender,
-  isTrustedSender,
-  resolveStartTarget,
-} from "./policy";
+import { isTrustedSender, resolveStartTarget } from "./policy";
 import { ServerManager } from "./serverManager";
 import {
   type KeyValue,
@@ -15,13 +11,7 @@ import {
   ServerStore,
   partitionFor,
 } from "./serverStore";
-import {
-  activeOrigin,
-  currentView,
-  mainWindow,
-  selectorFileUrl,
-  showView,
-} from "./window";
+import { activeOrigin, currentView, mainWindow, showView } from "./window";
 
 function forcedUrl(): string | null {
   const { commandLine } = app;
@@ -39,27 +29,57 @@ export const FORCED_URL = forcedUrl();
 let store: ServerStore;
 let manager: ServerManager;
 
+// set when `servers.json` cannot be read; the file is then left untouched
+// and the selector's calls fail with STORE_UNAVAILABLE
+let storeUnavailable = false;
+const UNAVAILABLE: KeyValue = {
+  get: () => undefined,
+  set: () => {
+    throw new Error("STORE_UNAVAILABLE");
+  },
+};
+
 // the server the window is connected to, if any
 let current: ServerEntry | null = null;
 
-// guards against a second connect while one is being handled
-let connecting = false;
-
 // the start window being resolved (the auto-connect probe takes a while)
 let starting: Promise<void> | undefined;
+
+/**
+ * Whether an IPC call comes from the selector page shown in the main window
+ *
+ * Checked by identity rather than by comparing URL text, which can differ
+ * from Chromium's spelling of the install path.
+ */
+function fromSelector(event: Electron.IpcMainInvokeEvent): boolean {
+  if (
+    currentView.kind !== "selector" ||
+    !mainWindow ||
+    mainWindow.isDestroyed()
+  ) {
+    return false;
+  }
+  const { webContents } = mainWindow;
+  const frame = event.senderFrame;
+  return (
+    event.sender.id === webContents.id &&
+    frame !== null &&
+    frame === webContents.mainFrame &&
+    frame.url.startsWith("file:")
+  );
+}
 
 /**
  * Register a `server:*` handler that only the selector page may call
  */
 function handleFromSelector(
   channel: string,
-  handler: (event: Electron.IpcMainInvokeEvent, arg: unknown) => unknown,
+  handler: (arg: unknown) => unknown,
 ) {
   ipcMain.handle(channel, (event, arg: unknown) => {
-    if (!isSelectorSender(event.senderFrame?.url, selectorFileUrl())) {
-      throw new Error("FORBIDDEN");
-    }
-    return handler(event, arg);
+    if (!fromSelector(event)) throw new Error("FORBIDDEN");
+    if (storeUnavailable) throw new Error("STORE_UNAVAILABLE");
+    return handler(arg);
   });
 }
 
@@ -69,14 +89,28 @@ function stringArg(value: unknown): string {
 }
 
 /**
+ * Open the server list, or a stand-in that fails every write if it cannot
+ * be read (never overwriting the user's file)
+ */
+function openServerList(): KeyValue {
+  try {
+    const file = new Store({
+      name: SERVER_STORE_NAME,
+      defaults: { ...SERVER_STORE_DEFAULTS },
+    });
+    return file as never as KeyValue;
+  } catch (err) {
+    console.error("Could not read the server list", err);
+    storeUnavailable = true;
+    return UNAVAILABLE;
+  }
+}
+
+/**
  * Set up the server list and the selector's IPC (once, when ready)
  */
 export function initServers() {
-  const file = new Store({
-    name: SERVER_STORE_NAME,
-    defaults: { ...SERVER_STORE_DEFAULTS },
-  });
-  store = new ServerStore(file as never as KeyValue);
+  store = new ServerStore(openServerList());
   manager = new ServerManager(store, {
     fetch: (url, init) => net.fetch(url, init),
     clearServerData: (id) =>
@@ -86,24 +120,13 @@ export function initServers() {
   });
 
   handleFromSelector("server:list", () => manager.listServers());
-  handleFromSelector("server:add", (_event, url) =>
-    manager.addServer(stringArg(url)),
-  );
-  handleFromSelector("server:remove", (_event, id) =>
+  handleFromSelector("server:add", (url) => manager.addServer(stringArg(url)));
+  handleFromSelector("server:remove", (id) =>
     manager.removeServer(stringArg(id)),
   );
-  handleFromSelector("server:connect", (event, id) => {
+  // a second connect from the same page finds the chat on screen (FORBIDDEN)
+  handleFromSelector("server:connect", (id) => {
     const serverId = stringArg(id);
-    // only the selector on screen connects, and only once
-    if (
-      connecting ||
-      currentView.kind !== "selector" ||
-      !mainWindow ||
-      mainWindow.isDestroyed() ||
-      event.sender.id !== mainWindow.webContents.id
-    ) {
-      return;
-    }
     const server = manager.listServers().find((s) => s.id === serverId);
     if (!server) throw new Error("SERVER_NOT_FOUND");
     connectTo(server);
@@ -112,7 +135,7 @@ export function initServers() {
   handleFromSelector("server:getAutoConnectServerId", () =>
     store.getAutoConnectServerId(),
   );
-  handleFromSelector("server:setAutoConnect", (_event, id) =>
+  handleFromSelector("server:setAutoConnect", (id) =>
     manager.setAutoConnect(id === null ? null : stringArg(id)),
   );
 
@@ -143,6 +166,7 @@ export function openStartWindow(): Promise<void> {
 }
 
 async function openStart() {
+  const before = mainWindow;
   try {
     const target = resolveStartTarget({
       forced: FORCED_URL,
@@ -153,7 +177,11 @@ async function openStart() {
     if (target.kind === "forced") {
       showView({ kind: "chat", url: target.url });
     } else if (target.kind === "server") {
-      if (target.probe && !(await manager.isReachable(target.server))) {
+      const reachable =
+        !target.probe || (await manager.isReachable(target.server));
+      // the user connected somewhere while the probe ran: keep that
+      if (mainWindow !== before && currentView.kind === "chat") return;
+      if (!reachable) {
         showView({
           kind: "selector",
           error: `Could not connect to ${target.server.label}. The server may be unreachable.`,
@@ -191,18 +219,12 @@ function showSwitchHint() {
  * Open a server's chat in its own session
  */
 export function connectTo(server: ServerEntry) {
-  if (connecting) return;
-  connecting = true;
-  try {
-    current = manager.markConnected(server.id);
-    showView({
-      kind: "chat",
-      url: server.appUrl,
-      partition: partitionFor(server.id),
-    });
-  } finally {
-    connecting = false;
-  }
+  current = manager.markConnected(server.id);
+  showView({
+    kind: "chat",
+    url: server.appUrl,
+    partition: partitionFor(server.id),
+  });
 }
 
 /**
@@ -212,7 +234,9 @@ export function switchToSelector() {
   if (currentView.kind === "selector") return;
   current = null;
   setBadgeCount(0);
-  showView({ kind: "selector" });
+  // visible and focused even when asked from the tray while hidden
+  showView({ kind: "selector" }, true);
+  mainWindow.focus();
 }
 
 /**
