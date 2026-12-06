@@ -242,6 +242,23 @@ export async function quitApp(
   const proc = app.process();
   proc.stdout?.on("data", record);
   proc.stderr?.on("data", record);
+  // how far the quit got, shown if it stalls
+  await app
+    .evaluate(({ app: electronApp, BrowserWindow }) => {
+      const g = globalThis as unknown as { __quitTrace: string[] };
+      g.__quitTrace = [];
+      const t0 = Date.now();
+      const rec = (what: string) =>
+        g.__quitTrace.push(`${Date.now() - t0}ms ${what} (windows ${BrowserWindow.getAllWindows().length})`);
+      for (const ev of ["before-quit", "will-quit", "quit", "window-all-closed"] as const) {
+        electronApp.on(ev as "quit", () => rec(ev));
+      }
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.on("close", () => rec(`close ${w.id}`));
+        w.on("closed", () => rec(`closed ${w.id}`));
+      }
+    })
+    .catch(() => {});
   app.evaluate(({ app: electronApp }) => electronApp.quit()).catch(() => {});
   const result = await Promise.race([exited, timeout(opts.quitTimeoutMs ?? 10_000)]);
   proc.stdout?.off("data", record);
@@ -251,8 +268,12 @@ export async function quitApp(
     afterExit(app, opts.keepUserData === true);
     return;
   }
+  const trace = await Promise.race([
+    app.evaluate(() => (globalThis as unknown as { __quitTrace?: string[] }).__quitTrace).catch(String),
+    timeout(3_000),
+  ]);
   console.log(
-    `quitApp: app.quit() did not exit within ${Date.now() - started} ms; falling back to closeApp. App output meanwhile: ${JSON.stringify(output)}`,
+    `quitApp: app.quit() did not exit within ${Date.now() - started} ms; falling back to closeApp. Quit trace: ${JSON.stringify(trace)}. App output meanwhile: ${JSON.stringify(output)}`,
   );
   await closeApp(app, opts);
 }
