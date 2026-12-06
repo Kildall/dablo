@@ -1,7 +1,7 @@
 import { createRoot } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { DisconnectReason } from "livekit-client";
+import { DisconnectReason, VideoPresets } from "livekit-client";
 
 import { reconnectDelay, shouldReconnect } from "./reconnect";
 import { FakeRoom } from "./testing/fakeLivekit";
@@ -424,5 +424,14 @@ describe("Voice: reconnecting", () => {
     expect(FakeRoom.instances).toHaveLength(1);
     expect(voice.state()).toBe("DISCONNECTED");
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("Room is created with adaptiveStream and dynacast and upstream's 720p defaults", async () => {
+    await connectedVoice();
+    const o = FakeRoom.instances[0].options;
+    expect(o?.adaptiveStream).toBe(true);
+    expect(o?.dynacast).toBe(true);
+    expect(o?.publishDefaults?.audioPreset).toBeUndefined(); // no musicHighQuality
+    expect(o?.publishDefaults?.videoEncoding).toBe(VideoPresets.h720.encoding);
   });
 });
