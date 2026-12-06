@@ -218,6 +218,57 @@ wait is inside livekit-client, before dablo's own reconnect loop and its 10 s li
 
 This supersedes the first known limit below.
 
+## Results: merged tree, plans 2 to 5 (2026-12-06, branch `refresh/integ`)
+
+Images built by CI from commit `28b2239296ed90f82509ad5844621a4e9b7f86c1` (plans 2, 4 and 5
+with plan 3 merged, plan 5's Task 9 and the first-join retry):
+`ghcr.io/kildall/dablo-{api,events,autumn,january,crond,voice-ingress}:sha-28b2239296ed90f82509ad5844621a4e9b7f86c1`,
+`ghcr.io/kildall/dablo-web:sha-28b2239296ed90f82509ad5844621a4e9b7f86c1`, LiveKit
+`ghcr.io/kildall/dablo-livekit:refresh` (digest `sha256:771a1aa8f075…8758`, clean upstream 1.9.14).
+CI on that commit: `Upstream test suites` 47655846866, `Docker: Server` 47655846885,
+`Docker: Web` 47655846860, `Desktop: branch build` 47655846869, `Repo tests` 47655846845, all green.
+The image tags of every `dablotest_*` container and `/api/`'s `invite_only` were read before and
+after each run below and did not change within a run.
+
+| Stack | Run | Result |
+|---|---|---|
+| `invite_only=false` | `run.sh --project=chromium` (all specs) | 47 passed, 12 skipped, 0 failed, 21.6 min |
+| | `E2E_ALLOW_RNNOISE=1 run.sh --project=chromium specs/noise.spec.ts` | 1 passed |
+| | `run.sh --project=firefox` smoke, call, callui | 4 passed, 14 skipped (Chromium only) |
+| | `scripts/desktop/pi-e2e.sh` (Linux arm64 build of run 47655846869) | 5 passed |
+| `TEST_INVITE_ONLY=true` | `invites.spec.ts` chromium, after `invites-prepare.sh` | 6 passed |
+| | `invites.spec.ts` firefox, after a new `invites-prepare.sh` | 6 passed |
+| | `admin-invites.spec.ts` + `signup.spec.ts` chromium, after `make-admin.sh` | 4 passed |
+
+Chromium full run per spec: add-friend 3, call 2, callui 13, friend-requests 6, home 4,
+invite-to-server 1, peer 1, reconnect 4 (with the rebuilt-room scenario), removals 3,
+screenshare 6, settings 2, smoke 2. The 12 skips are the specs that need the other stack mode
+or flag: invites 6, admin-invites 3, signup 1, noise 1 (run separately, above), and callui's
+Firefox smoke. No scenario is parked as `test.fixme`. No join failed in these runs, so the
+first-join retry (`web/packages/client/components/rtc/firstJoinRetry.test.ts`) is covered by its
+unit tests only.
+
+Desktop live checks (`teststack/desktop-e2e/live/teststack.spec.ts`), packaged app version 1.6.1:
+add by address; register, restart, still logged in; screen share through the picker dialog to
+a browser viewer; single source without the picker; and two new checks:
+- the picker dialog draws the thumbnails the app sends: two `img[src^="data:image/png"]` tiles,
+  decoded at 288x180, and offers 15/30/60 FPS (picking 15 relabels the tier `720p 15FPS`);
+- a friend request sent by a browser user to the desktop user, with the window blurred and
+  desktop notifications allowed: the main process saw `setBadgeCount(1)` and `flashFrame(true)`
+  on the IPC channels and called `app.setBadgeCount(1)` and `BrowserWindow.flashFrame(true)`.
+  The check turns Playwright's focus emulation off (`Emulation.setFocusEmulationEnabled`),
+  otherwise `document.hasFocus()` stays true and the client does not alert.
+
+macOS build of the same run on the Mac mini (ad-hoc signature, 1.6.1, quarantine cleared): both
+`scripts/desktop/smoke.sh` launches passed (selector page; `--force-server` reached
+`https://dablo-test.kildall.ar/login`); no `stoat-desktop` process was left.
+
+The desktop builds are those of run 47655846869; the commits after `28b223929` change only the
+live spec and documentation, not `desktop/`, `web/` or `server/`.
+
+Afterwards: the 17 e2e registration invites that still had uses were revoked, and the stack was
+left on the tags above with `invite_only` `false` (`smoke.spec.ts` 2/2 on chromium).
+
 ## Home DNS entry (added 2026-12-05, owner-approved)
 
 `dablo-test.kildall.ar → 10.0.10.91` exists as a rewrite entry on both AdGuard servers

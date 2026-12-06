@@ -26,6 +26,7 @@ import {
   uniqueSuffix,
   watchScreenShare,
 } from "../.e2e-lib/session";
+import { railTab, waitForSettingPersisted } from "../.e2e-lib/social";
 
 /**
  * Live checks of the packaged desktop app against the Pi test stack
@@ -309,19 +310,33 @@ test("an incoming friend request sets the badge and flashes the frame", async ({
     const desk = await registerUser(chat, "desk-badge");
     const me = await request.get(`${BASE}/api/users/@me`, { headers: { "x-session-token": await sessionToken(chat) } });
     expect(me.ok()).toBe(true);
-    const { discriminator } = (await me.json()) as { discriminator: string };
+    const { _id: id, discriminator } = (await me.json()) as { _id: string; discriminator: string };
 
     sender = await newClientPage(browser, baseURL);
     const from = await registerUser(sender, "badge-sender");
 
     await recordBadgeAndFlash(app);
-    // a window in the background: the app only flashes an unfocused window
+    // The web client alerts outside the app only with desktop notifications
+    // "allowed" (shouldAlertDesktop). It turns the setting on at the first click
+    // after load; the desktop app has already granted the permission.
+    await expect(async () => {
+      await railTab(chat!, "online").click();
+      await waitForSettingPersisted(chat!, id, "notifications:desktop", "allowed");
+    }).toPass({ timeout: 45_000 });
+    // a window in the background: the client only alerts, and the app only
+    // flashes, when the window is not focused
     const focused = await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
       win?.blur();
       return win?.isFocused() ?? false;
     });
-    console.log(`desktop window focused after blur: ${focused}`);
+    // Playwright makes every page it drives report focus; turn that off so
+    // the page sees the window's real state
+    const cdp = await chat.context().newCDPSession(chat);
+    await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: false });
+    const hasFocus = () => chat!.evaluate(() => document.hasFocus());
+    await expect.poll(hasFocus, { timeout: 5_000 }).toBe(false);
+    console.log(`desktop window focused after blur: ${focused}; document.hasFocus(): false`);
 
     const sent = await request.post(`${BASE}/api/users/friend`, {
       headers: { "x-session-token": await sessionToken(sender) },
