@@ -368,6 +368,7 @@ export type Modals =
         name: string;
         isFullScreen: boolean;
         image?: string;
+        thumbnail?: string;
       }[];
       onCancel: () => void;
     }

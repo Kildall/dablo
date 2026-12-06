@@ -2,12 +2,20 @@ import { Trans, useLingui } from "@lingui/solid/macro";
 import { createFormControl, createFormGroup } from "solid-forms";
 
 import { useState } from "@revolt/state";
-import { ScreenShareQualityName } from "@revolt/state/stores/Voice";
+import {
+  ScreenShareFrameRates,
+  ScreenShareQualityName,
+} from "@revolt/state/stores/Voice";
 import { Avatar, Column, Dialog, DialogProps, Form2, Ripple } from "@revolt/ui";
 
-import { createMemo } from "solid-js";
+import { For, Show } from "solid-js";
 import { styled } from "styled-system/jsx";
 import { Modals } from "../types";
+import {
+  pickerFrameRate,
+  pickerQualityLabel,
+  pickerThumbnail,
+} from "./screenSharePicker";
 
 export function ScreenSharePickerModal(
   props: DialogProps & Modals & { type: "screen_share_picker" },
@@ -19,11 +27,19 @@ export function ScreenSharePickerModal(
     qualityName: createFormControl<ScreenShareQualityName>(
       voice.screenShareQuality || "low",
     ),
+    frameRate: createFormControl(String(voice.screenShareFrameRate)),
     audio: createFormControl(voice.screenShareAudio),
-    idx: createFormControl([0], { required: true }),
+    idx: createFormControl([props.sources[0]?.idx ?? 0], { required: true }),
   });
 
   async function onSubmit() {
+    // the share's quality is applied after this dialog: it reads the frame
+    // rate from the settings, as it does after the settings dialog
+    voice.screenShareFrameRate = pickerFrameRate(
+      group.controls.frameRate.value,
+      voice.screenShareFrameRate,
+    );
+
     props.callback(
       group.controls.idx.value[0],
       group.controls.qualityName.value,
@@ -33,12 +49,6 @@ export function ScreenSharePickerModal(
   }
 
   const submit = Form2.useSubmitHandler(group, onSubmit);
-
-  const sources = createMemo(() =>
-    props.sources.map((source) => {
-      return { item: source, value: source.idx };
-    }),
-  );
 
   return (
     <Dialog
@@ -62,35 +72,77 @@ export function ScreenSharePickerModal(
     >
       <form onSubmit={submit}>
         <Column>
-          <Form2.VirtualSelect
-            control={group.controls.idx}
-            items={sources()}
-            selectHeight="max(30vh, 200px)"
-            isMaxHeight={true}
-            itemHeight={60}
-          >
-            {(val, selected) => (
-              <Item selected={selected}>
-                <Ripple />
-                <Avatar
-                  src={val.image}
-                  fallback={val.name}
-                  size={36}
-                  shape="rounded-square"
-                />
-                <span>{val.name}</span>
-              </Item>
-            )}
-          </Form2.VirtualSelect>
+          <Grid role="radiogroup" aria-label={t`Pick a Screen to Share`}>
+            <For each={props.sources}>
+              {(source) => {
+                const selected = () =>
+                  group.controls.idx.value[0] === source.idx;
+
+                return (
+                  <Tile
+                    type="button"
+                    role="radio"
+                    aria-checked={selected()}
+                    selected={selected()}
+                    title={source.name}
+                    data-source-idx={source.idx}
+                    onClick={() => group.controls.idx.setValue([source.idx])}
+                    onDblClick={() => {
+                      group.controls.idx.setValue([source.idx]);
+                      onSubmit();
+                    }}
+                  >
+                    <Ripple />
+                    <Preview>
+                      <Show
+                        when={pickerThumbnail(source)}
+                        fallback={
+                          <Avatar
+                            src={source.image}
+                            fallback={source.name}
+                            size={48}
+                            shape="rounded-square"
+                          />
+                        }
+                      >
+                        {(thumbnail) => (
+                          <Thumbnail
+                            src={thumbnail()}
+                            alt=""
+                            draggable={false}
+                          />
+                        )}
+                      </Show>
+                    </Preview>
+                    <Name>{source.name}</Name>
+                  </Tile>
+                );
+              }}
+            </For>
+          </Grid>
           <Form2.ButtonGroup
             control={group.controls.qualityName}
             buttonDefinitions={props.qualities.map((quality) => {
               return {
-                children: quality.fullName,
+                children: pickerQualityLabel(
+                  quality,
+                  group.controls.frameRate.value,
+                ),
                 value: quality.name,
               };
             })}
           />
+          <Show when={group.controls.qualityName.value !== "text"}>
+            <Form2.ButtonGroup
+              control={group.controls.frameRate}
+              buttonDefinitions={ScreenShareFrameRates.map((frameRate) => {
+                return {
+                  children: t`${frameRate} FPS`,
+                  value: String(frameRate),
+                };
+              })}
+            />
+          </Show>
           <Form2.Checkbox control={group.controls.audio}>
             <Trans>Share audio</Trans>
           </Form2.Checkbox>
@@ -100,14 +152,32 @@ export function ScreenSharePickerModal(
   );
 }
 
-const Item = styled("div", {
+const Grid = styled("div", {
   base: {
-    height: "60px",
-    display: "flex",
-    position: "relative",
-    alignItems: "center",
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(168px, 1fr))",
     gap: "var(--gap-md)",
-    padding: "var(--gap-md)",
+    maxHeight: "max(40vh, 240px)",
+    overflowY: "auto",
+    padding: "2px",
+  },
+});
+
+const Tile = styled("button", {
+  base: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: "var(--gap-sm)",
+    minWidth: 0,
+    padding: "var(--gap-sm)",
+    border: "none",
+    font: "inherit",
+    color: "inherit",
+    textAlign: "center",
+    cursor: "pointer",
+    background: "transparent",
     borderRadius: "var(--borderRadius-sm)",
   },
   variants: {
@@ -117,5 +187,34 @@ const Item = styled("div", {
         background: "var(--md-sys-color-primary)",
       },
     },
+  },
+});
+
+const Preview = styled("div", {
+  base: {
+    width: "100%",
+    aspectRatio: "16/9",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: "var(--borderRadius-sm)",
+    background: "var(--md-sys-color-surface-container-highest)",
+  },
+});
+
+const Thumbnail = styled("img", {
+  base: {
+    width: "100%",
+    height: "100%",
+    objectFit: "contain",
+  },
+});
+
+const Name = styled("span", {
+  base: {
+    overflow: "hidden",
+    whiteSpace: "nowrap",
+    textOverflow: "ellipsis",
   },
 });

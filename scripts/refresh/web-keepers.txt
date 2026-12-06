@@ -10,6 +10,7 @@ packages/client/components/app/interface/settings/admin/inviteStatus.ts
 packages/client/components/app/interface/settings/admin/inviteUsers.test.ts
 packages/client/components/app/interface/settings/admin/inviteUsers.ts
 packages/client/components/app/interface/settings/user/Advanced.tsx
+packages/client/components/app/interface/settings/user/Native.tsx
 packages/client/components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 packages/client/components/app/interface/settings/user/appearance/CompactModeOption.tsx
 packages/client/components/app/interface/settings/user/subscriptions/EditSubscription.tsx
@@ -40,6 +41,7 @@ packages/client/components/modal/modals.tsx
 packages/client/components/modal/modals/AddFriend.tsx
 packages/client/components/modal/modals/CreateRegistrationInvite.tsx
 packages/client/components/modal/modals/RevokeRegistrationInvite.tsx
+packages/client/components/modal/modals/ScreenSharePicker.tsx
 packages/client/components/modal/modals/ScreenShareQualityChange.tsx
 packages/client/components/modal/modals/ScreenShareSettings.tsx
 packages/client/components/modal/modals/addFriend/LookupPreview.tsx
@@ -48,6 +50,8 @@ packages/client/components/modal/modals/addFriend/lookupScheduler.ts
 packages/client/components/modal/modals/registrationInvitePayload.dst.test.ts
 packages/client/components/modal/modals/registrationInvitePayload.test.ts
 packages/client/components/modal/modals/registrationInvitePayload.ts
+packages/client/components/modal/modals/screenSharePicker.test.ts
+packages/client/components/modal/modals/screenSharePicker.ts
 packages/client/components/modal/modals/submitGuard.test.ts
 packages/client/components/modal/modals/submitGuard.ts
 packages/client/components/modal/types.ts
@@ -55,6 +59,7 @@ packages/client/components/rtc/boostAudioContext.test.ts
 packages/client/components/rtc/camera.test.ts
 packages/client/components/rtc/components/InRoom.tsx
 packages/client/components/rtc/components/RoomAudioManager.tsx
+packages/client/components/rtc/firstJoinRetry.test.ts
 packages/client/components/rtc/reconnect.test.ts
 packages/client/components/rtc/reconnect.ts
 packages/client/components/rtc/screenShareChange.test.ts

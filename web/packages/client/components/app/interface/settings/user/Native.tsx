@@ -37,6 +37,7 @@ declare global {
             name: string;
             isFullScreen: boolean;
             image?: string;
+            thumbnail?: string;
           }[],
         ) => void,
       ): void;

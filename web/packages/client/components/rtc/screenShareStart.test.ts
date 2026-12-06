@@ -214,4 +214,57 @@ describe("Voice: starting a screen share", () => {
       error: refused,
     });
   });
+
+  test("the desktop picker's sources reach its dialog and its frame rate is applied", async () => {
+    const settings = settingsWith({
+      screenShareQualityAsk: true,
+      screenShareQuality: "low",
+      screenShareFrameRate: 30,
+      screenShareAudio: true,
+    });
+    let offer: (sources: unknown[]) => void = () => {};
+    const native = {
+      onceScreenPicker: vi.fn((cb: (sources: unknown[]) => void) => {
+        offer = cb;
+      }),
+      screenPickerCallback: vi.fn(),
+    };
+    vi.stubGlobal("window", { native });
+
+    const sources = [
+      { idx: 0, name: "Screen 1", isFullScreen: true, thumbnail: "data:a" },
+      { idx: 1, name: "Editor", isFullScreen: false, image: "data:b" },
+    ];
+    const voice = await connectedVoice(settings);
+    const pub = fakeScreenSharePublication();
+    const participant = latestRoom().localParticipant;
+    participant.setScreenShareEnabled.mockImplementationOnce(async () => {
+      // the desktop app asks the page to pick while the capture is pending
+      offer(sources);
+      const dialog = modals.openModal.mock.calls[0][0];
+      expect(dialog.type).toBe("screen_share_picker");
+      expect(dialog.sources).toEqual(sources);
+      // the dialog stores the picked frame rate, then answers
+      (settings as { screenShareFrameRate: number }).screenShareFrameRate = 60;
+      dialog.callback(1, "high", false);
+      participant.isScreenShareEnabled = true;
+      return pub;
+    });
+
+    await voice.toggleScreenshare();
+    await flush();
+
+    expect(native.screenPickerCallback).toHaveBeenCalledWith(1, false);
+    // no second dialog after the picker
+    expect(modals.openModal).toHaveBeenCalledTimes(1);
+    const apply = pub.videoTrack.applyScreenShareConstraints;
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith(
+      {
+        resolution: { width: 1920, height: 1080, frameRate: 60 },
+        contentHint: "motion",
+      },
+      { maxBitrate: 8_000_000, maxFramerate: 60 },
+    );
+  });
 });
