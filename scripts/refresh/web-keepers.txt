@@ -5,10 +5,17 @@ packages/client/components/app/interface/settings/UserSettings.tsx
 packages/client/components/app/interface/settings/admin/RegistrationInvites.tsx
 packages/client/components/app/interface/settings/admin/inviteStatus.test.ts
 packages/client/components/app/interface/settings/admin/inviteStatus.ts
+packages/client/components/app/interface/settings/user/Advanced.tsx
+packages/client/components/app/interface/settings/user/appearance/AppearanceMenu.tsx
+packages/client/components/app/interface/settings/user/appearance/CompactModeOption.tsx
+packages/client/components/app/menus/ChannelContextMenu.tsx
 packages/client/components/app/menus/InviteToServerSubMenu.tsx
+packages/client/components/app/menus/MessageContextMenu.tsx
+packages/client/components/app/menus/ServerContextMenu.tsx
 packages/client/components/app/menus/UserContextMenu.tsx
 packages/client/components/app/menus/inviteToServer.test.ts
 packages/client/components/app/menus/inviteToServer.ts
+packages/client/components/app/menus/shared/GifboxContextMenu.tsx
 packages/client/components/auth/src/flows/FlowCreate.tsx
 packages/client/components/auth/src/flows/Form.tsx
 packages/client/components/auth/src/flows/signupAutoLogin.test.ts
@@ -28,6 +35,7 @@ packages/client/components/modal/modals/addFriend/lookupScheduler.ts
 packages/client/components/modal/modals/registrationInvitePayload.test.ts
 packages/client/components/modal/modals/registrationInvitePayload.ts
 packages/client/components/modal/types.ts
+packages/client/components/state/stores/Settings.ts
 packages/client/components/ui/components/design/Snackbar.tsx
 packages/client/components/ui/components/design/snackbarActions.test.ts
 packages/client/components/ui/components/design/snackbarActions.ts

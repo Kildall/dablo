@@ -338,11 +338,6 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               title: <Trans>Advanced</Trans>,
             },
             {
-              href: "https://ko-fi.com/stoatchat",
-              icon: <Symbol size={20}>coffee</Symbol>,
-              title: <Trans>Donate</Trans>,
-            },
-            {
               id: "logout",
               icon: (
                 <Symbol size={20} color="var(--md-sys-color-error)">

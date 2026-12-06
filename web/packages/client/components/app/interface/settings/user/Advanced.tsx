@@ -1,5 +1,7 @@
 import { For } from "solid-js";
 
+import { Trans } from "@lingui/solid/macro";
+
 import { useState } from "@revolt/state";
 import {
   AVAILABLE_EXPERIMENTS,
@@ -17,34 +19,12 @@ export default function AdvancedSettings() {
     <Column gap="xl">
       <Column>
         <Checkbox
-          checked={state.settings.getValue("appearance:compact_mode")}
-          onChange={(e) =>
-            state.settings.setValue(
-              "appearance:compact_mode",
-              e.currentTarget.checked,
-            )
-          }
-        >
-          Compact mode
-        </Checkbox>
-        <Checkbox
           checked={state.settings.getValue("advanced:copy_id")}
           onChange={(e) =>
             state.settings.setValue("advanced:copy_id", e.currentTarget.checked)
           }
         >
-          Show 'copy ID' in context menus
-        </Checkbox>
-        <Checkbox
-          checked={state.settings.getValue("advanced:admin_panel")}
-          onChange={(e) =>
-            state.settings.setValue(
-              "advanced:admin_panel",
-              e.currentTarget.checked,
-            )
-          }
-        >
-          Show admin panel shortcuts in context menus
+          <Trans>Show 'copy ID' in context menus</Trans>
         </Checkbox>
       </Column>
       <CategoryButton.Group>
