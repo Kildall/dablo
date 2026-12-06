@@ -480,9 +480,9 @@ Everything above works without any DNS change, because the scripted clients and 
 
 ## Done when
 
-- `bats tests/` passes locally (image tags, tree, backup guards, test stack config).
+- `bats -r tests` passes locally (image tags, tree, backup guards, test stack config).
 - The three docker workflows and `checks.yml` are green on `upstream-refresh`, and `:latest` digests are unchanged from before the work.
 - A verified backup exists on Tarismo and the live images carry local `pre-refresh` tags.
-- The Pi test stack runs upstream v0.16.5 / web 0.18.3 / LiveKit 1.9.14 on a copy of live data at migration revision 55.
+- The Pi test stack runs upstream v0.16.5 / web 0.18.3 / LiveKit (stoat tag v1.9.14, reports 1.13.4) on a copy of live data at migration revision 55.
 - `teststack/e2e/run.sh` passes on Chromium and Firefox.
 - `docs/superpowers/specs/2026-12-05-unlisted-changes.md` exists and its `ask` items have been sent to the owner.

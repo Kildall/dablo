@@ -349,6 +349,20 @@ which describes the old layout (vendored `stoat.js`, `js-lingui-solid`, the
   memory pages; live also runs plain Redis); AdGuard rewrite
   `dablo-test.kildall.ar → 10.0.10.91` exists on both resolvers and is removed with the
   stack in plan 6.
+- **Live MongoDB is a standalone node** (`rs.status()` → NoReplicationEnabled, URL
+  `mongodb://database`), while server v0.16.5 uses transactions and the trial ran on a
+  single-node replica set (`--replSet rs0`, `?replicaSet=rs0`). Cutover (plan 6) must
+  convert the live Mongo to a single-node replica set in place and change the URL, and
+  must rehearse exactly that: an in-place upgrade of a copy of the live data directory,
+  not only dump-and-restore.
+- **Owner of the "Keep, updated" glue row** (root `docker-compose.yml`, `config/`,
+  `push-images.sh`, `.env.example`, `README.md`, root `CLAUDE.md` rewrite): plan 6,
+  except `config/Revolt.toml` (plan 2).
+- **Merging `upstream-refresh` to `main` is a release event**: all three image workflows
+  move `:latest` on ten images and the desktop workflow builds a (now draft) release.
+  Merge only at cutover.
+- `checks.yml` and `repo-tests.yml` must gain `main` in their push triggers at cutover;
+  `:refresh` tags go stale after it.
 
 ## Left to the builder
 

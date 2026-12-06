@@ -49,7 +49,7 @@ the restore.
 Fixes found by the first real deploy: Caddy image is built from `Dockerfile.caddy` (the Pi's
 builder does not support `dockerfile_inline`, and the go cache must be cleaned in the same
 layer); Redis is `redis:7-alpine` (KeyDB's jemalloc aborts on the Pi 5's 16K pages); Caddy
-strips the `/api`, `/ws`, `/autumn`, `/january` prefixes like the live Caddyfile does.
+strips the `/api`, `/ws`, `/autumn`, `/january` prefixes like the deployed live Caddyfile (the repo's `config/Caddyfile` does not strip prefixes).
 
 TLS: Caddy obtained a real Let's Encrypt certificate for `dablo-test.kildall.ar` by Cloudflare
 DNS challenge on first start (no `tls internal` needed). Entry point from the Mac:
@@ -59,6 +59,7 @@ DNS challenge on first start (no `tls internal` needed). Entry point from the Ma
 ## Home DNS entry (added 2026-12-05, owner-approved)
 
 `dablo-test.kildall.ar → 10.0.10.91` exists as a rewrite entry on both AdGuard servers
-(`10.0.10.10` and `10.0.10.11`), added through the AdGuard API. It must be removed when
-this stack is destroyed: AdGuard UI → Filters → DNS rewrites, on both servers (the
-rewrites list is not synced between them).
+(`10.0.10.10` and `10.0.10.11`). The rewrites list is not synced between them, so it was
+added to each server individually, through the AdGuard API. It must be removed when
+this stack is destroyed: AdGuard UI → Filters → DNS rewrites, on both servers
+individually.
