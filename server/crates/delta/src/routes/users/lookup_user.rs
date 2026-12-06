@@ -1,4 +1,4 @@
-use revolt_database::{Database, User};
+use revolt_database::{Database, RelationshipStatus, User};
 use revolt_models::v0;
 use revolt_result::{create_error, Result};
 use rocket::{serde::json::Json, State};
@@ -19,6 +19,14 @@ pub async fn lookup_user(
     }
 
     let target = db.fetch_user_by_username(username, discriminator).await?;
+
+    // A block in either direction hides the user, as if the name were unknown.
+    if matches!(
+        user.relationship_with(&target.id),
+        RelationshipStatus::Blocked | RelationshipStatus::BlockedOther
+    ) {
+        return Err(create_error!(NotFound));
+    }
 
     let mut result = target.into(db, &user).await;
     result.online = false;
@@ -167,6 +175,70 @@ mod tests {
             res.into_json::<Error>().await.unwrap().error_type,
             ErrorType::NotFound,
         ));
+    }
+
+    async fn assert_not_found(res: LocalResponse<'_>) {
+        assert_eq!(res.status(), Status::NotFound);
+        assert!(matches!(
+            res.into_json::<Error>().await.unwrap().error_type,
+            ErrorType::NotFound,
+        ));
+    }
+
+    #[rocket::async_test]
+    async fn lookup_hides_user_who_blocked_caller() {
+        let harness = TestHarness::new().await;
+        let (_, caller_session, caller) = harness.new_user().await;
+        let (_, _, target) = harness.new_user().await;
+
+        // The target blocks the caller: both sides of the relationship.
+        harness
+            .db
+            .set_relationship(&target.id, &caller.id, &RelationshipStatus::Blocked)
+            .await
+            .expect("target blocks caller");
+        harness
+            .db
+            .set_relationship(&caller.id, &target.id, &RelationshipStatus::BlockedOther)
+            .await
+            .expect("caller blocked by target");
+
+        let res = lookup(
+            &harness,
+            session_auth(&caller_session),
+            &target.username,
+            &target.discriminator,
+        )
+        .await;
+        assert_not_found(res).await;
+    }
+
+    #[rocket::async_test]
+    async fn lookup_hides_user_caller_blocked() {
+        let harness = TestHarness::new().await;
+        let (_, caller_session, caller) = harness.new_user().await;
+        let (_, _, target) = harness.new_user().await;
+
+        // The caller blocks the target: both sides of the relationship.
+        harness
+            .db
+            .set_relationship(&caller.id, &target.id, &RelationshipStatus::Blocked)
+            .await
+            .expect("caller blocks target");
+        harness
+            .db
+            .set_relationship(&target.id, &caller.id, &RelationshipStatus::BlockedOther)
+            .await
+            .expect("target blocked by caller");
+
+        let res = lookup(
+            &harness,
+            session_auth(&caller_session),
+            &target.username,
+            &target.discriminator,
+        )
+        .await;
+        assert_not_found(res).await;
     }
 
     #[rocket::async_test]
