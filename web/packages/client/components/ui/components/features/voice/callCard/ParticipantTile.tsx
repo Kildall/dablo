@@ -22,6 +22,7 @@ import { OverflowingText } from "@revolt/ui/components/utils";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { VoiceStatefulUserIcons } from "../VoiceStatefulUserIcons";
+import { ConnectionQualityIcon } from "./ConnectionQualityIcon";
 import { ScreenShareAudioControls } from "./ScreenShareAudioControls";
 
 type TileProps = {
@@ -153,6 +154,7 @@ export function ParticipantTile(props: TileProps) {
           <OverlayInner>
             <OverflowingText>{user().username}</OverflowingText>
             <Row gap="md">
+              <ConnectionQualityIcon participant={participant} />
               {isScreenShare() ? (
                 <Show
                   when={participant.isLocal}
