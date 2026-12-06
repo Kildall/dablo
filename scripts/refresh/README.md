@@ -39,3 +39,24 @@ git subtree merge --squash --prefix=server refs/upstream/server/<tag>^{commit}
 
 Prefixes: `server`, `web`, `desktop`, `livekit`, `web/packages/solid-livekit-components`.
 Then update the matching `*_REF` in `pins.env` and the tree tests.
+
+## web keepers allow-list
+
+`web/` must equal upstream except for submodule plumbing and the dablo features
+re-added as small named commits. `web-keepers.txt` lists, one exact path per line
+relative to `web/` (no globs, `#` comments, sorted), every path such a commit
+creates, edits or deletes. `tests/refresh/tree.bats` fails if `web/` differs from
+`WEB_REF` anywhere not listed, if a listed path does not really differ, or if the
+generated i18n catalogs are touched. Append the paths in the same commit that
+changes them.
+
+`web/packages/client/assets/` (dablo's brand assets, restored in plan 4 Task 14)
+must be kept, not deleted, when a future subtree merge reports the assets
+gitlink modify/delete conflict.
+
+## Web toolchain on the Pi
+
+The Mac has no Node toolchain. `scripts/dev/pi-web.sh <install|unit|typecheck|lint|fmt|lock>`
+rsyncs `web/` to the Pi and runs the task in a throwaway `node:24-alpine`
+container (`--rm`, named `dablo-webdev-*`). `fmt <paths>` and `lock` copy their
+results back. CI remains the gate.

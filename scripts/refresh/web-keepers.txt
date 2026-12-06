@@ -1,0 +1,3 @@
+# Paths under web/ (relative to web/) that dablo deliberately differs from upstream on.
+# One exact path per line, no globs, kept sorted. Every dablo commit inside web/
+# appends its created/edited/deleted paths here; tests/refresh/tree.bats enforces it.

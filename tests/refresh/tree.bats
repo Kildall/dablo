@@ -13,8 +13,18 @@ setup() { load_pins; }
   run git diff --quiet "$LIVEKIT_REF" HEAD:livekit
   [ "$status" -eq 0 ]
 }
-@test "web differs from upstream only by submodule plumbing" {
-  run bash -c "git diff --name-only $WEB_REF HEAD:web | grep -v -E '^(\.gitmodules|packages/client/assets|packages/solid-livekit-components(/|\$))'"
+@test "web differs from upstream only by plumbing and listed keepers" {
+  run bash -c "git diff --name-only $WEB_REF HEAD:web \
+    | grep -v -E '^(\.gitmodules|packages/client/assets(/|\$)|packages/solid-livekit-components(/|\$))' \
+    | grep -v -x -F -f <(grep -v -E '^(#|\$)' scripts/refresh/web-keepers.txt)"
+  [ -z "$output" ]
+}
+@test "every listed keeper really differs from upstream" {
+  run bash -c "comm -13 <(git diff --name-only $WEB_REF HEAD:web | sort) <(grep -v -E '^(#|\$)' scripts/refresh/web-keepers.txt | sort)"
+  [ -z "$output" ]
+}
+@test "generated i18n catalogs are never edited" {
+  run git diff --name-only "$WEB_REF" HEAD:web -- packages/client/components/i18n/catalogs
   [ -z "$output" ]
 }
 @test "solid-livekit-components equals the pinned commit" {
