@@ -177,7 +177,10 @@ const button = cva({
 
     color: "var(--color)",
     fill: "var(--color)",
-    outline: "none",
+
+    "&:focus:not(:focus-visible)": {
+      outline: "none",
+    },
   },
   variants: {
     /**
