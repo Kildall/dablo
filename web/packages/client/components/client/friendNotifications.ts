@@ -33,7 +33,8 @@ export type FriendToastKind = "incoming" | "accepted";
 /** The part of a user the toast bookkeeping reads */
 export type FriendToastUser = {
   id: string;
-  relationship?: RelationshipStatus | null;
+  /** the SDK types this as a plain string */
+  relationship?: string | null;
 };
 
 /**
