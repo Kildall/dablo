@@ -3,6 +3,9 @@ import type { APIRequestContext } from "@playwright/test";
 import { type Credentials, expect, login, newClientPage, registerUser, test, uniqueSuffix } from "../lib/session";
 import { adminSession, apiAs, closeAll, dialog, escapeRegExp, inviteOnly, newUser, openSettings, shot, whoAmI } from "../lib/social";
 
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
+const BARE_USER = /^\/api\/users\/[0-9A-HJKMNP-TV-Z]{26}$/i;
+
 // Tasks 10 and 11: the Instance Admin page and registration invites.
 // Needs plan 2's server (invite_only=true, /admin/invites) and an admin account:
 //   eval "$(teststack/e2e/make-admin.sh)"
@@ -81,21 +84,21 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
     // While the admin page loads its table: no user lookup for a non-user creator such as
     // "CLI" and no 429 from the users route (RegistrationInvites.tsx / inviteUsers.ts).
     const badLookups: string[] = [];
-    const rateLimited: string[] = [];
-    const usersLog: string[] = [];
+    const usersLog: string[] = []; // evidence, attached below
+    const lookups: { path: string; status: number }[] = []; // bare /users/<id> responses only
     const t0 = Date.now();
+    const stamp = () => `${((Date.now() - t0) / 1000).toFixed(1)}s`;
     adminPage.on("request", (r) => {
-      const id = new URL(r.url()).pathname.match(/\/api\/users\/([^/]+)(?:\/|$)/)?.[1];
-      if (id && r.url().includes("/api/users/")) usersLog.push(`${((Date.now() - t0) / 1000).toFixed(1)}s >> ${new URL(r.url()).pathname.replace("/api", "")}`);
-      if (id && id !== "@me" && id !== "lookup" && id !== "friend" && !/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id)) {
-        badLookups.push(r.url());
-      }
+      const path = new URL(r.url()).pathname;
+      const id = path.match(/^\/api\/users\/([^/]+)(?:\/|$)/)?.[1];
+      if (id) usersLog.push(`${stamp()} >> ${path.replace("/api", "")}`);
+      if (id && id !== "@me" && id !== "lookup" && id !== "friend" && !ULID.test(id)) badLookups.push(r.url());
     });
     adminPage.on("response", (r) => {
-      if (r.url().includes("/api/users/")) {
-        usersLog.push(`${((Date.now() - t0) / 1000).toFixed(1)}s << ${r.status()} ${new URL(r.url()).pathname.replace("/api", "")}`);
-        if (r.status() === 429) rateLimited.push(r.url());
-      }
+      const path = new URL(r.url()).pathname;
+      if (!path.startsWith("/api/users/")) return;
+      usersLog.push(`${stamp()} << ${r.status()} ${path.replace("/api", "")}`);
+      if (BARE_USER.test(path)) lookups.push({ path, status: r.status() });
     });
     await adminPage.reload();
     await openSettings(adminPage, admin.username);
@@ -125,16 +128,19 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
     await testInfo.attach("users-requests", { body: usersLog.join("\n"), contentType: "text/plain" });
     // The page's lookups share the users route's bucket (20 per 10 s) with the app's own
     // avatar/profile requests, so a 429 can happen on a long invite list; the page then
-    // pauses for retry_after and asks again. That must recover: every id that got a 429
-    // later gets a 200, and no row this test created shows a raw 26-character id.
-    testInfo.annotations.push({ type: "users-429-count", description: String(rateLimited.length) });
+    // pauses for retry_after and asks again. That must recover: every bare /users/<id>
+    // lookup that got a 429 later gets a 200, and no row this test created shows a raw 26-character id.
+    testInfo.annotations.push({
+      type: "users-429-count",
+      description: String(lookups.filter((l) => l.status === 429).length),
+    });
     await expect
       .poll(
-        () => {
-          const ids429 = [...new Set(rateLimited.map((u) => new URL(u).pathname))];
-          return ids429.filter((path) => !usersLog.some((l) => l.includes(`<< 200 ${path.replace("/api", "")}`) && !l.includes("/default_avatar") && !l.includes("/profile")));
-        },
-        { message: "ids that got a 429 and never a 200\n" + usersLog.join("\n"), timeout: 45_000 },
+        () =>
+          [...new Set(lookups.filter((l) => l.status === 429).map((l) => l.path))].filter(
+            (path) => !lookups.some((l) => l.path === path && l.status === 200),
+          ),
+        { message: "lookups that got a 429 and never a 200\n" + usersLog.join("\n"), timeout: 45_000 },
       )
       .toEqual([]);
     const rawId = /\b[0-9A-HJKMNP-TV-Z]{26}\b/;
