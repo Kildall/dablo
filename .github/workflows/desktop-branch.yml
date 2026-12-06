@@ -1,0 +1,22 @@
+name: "Desktop: branch build"
+
+on:
+  push:
+    branches: [upstream-refresh, "refresh/**"]
+    paths:
+      - "desktop/**"
+      - "teststack/desktop-e2e/**"
+      - "scripts/desktop/**"
+      - ".github/workflows/desktop-*.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-branch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/desktop-build.yml

@@ -1,0 +1,94 @@
+name: "Desktop: build (reusable)"
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            targets: "@electron-forge/maker-zip"
+            artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
+            artifact-name: desktop-linux
+          - os: macos-latest
+            targets: "@electron-forge/maker-zip"
+            artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
+            artifact-name: desktop-macos
+          - os: windows-latest
+            targets: "@electron-forge/maker-squirrel,@electron-forge/maker-zip"
+            artifact-pattern: |
+              desktop/out/make/squirrel.windows/**/*
+              desktop/out/make/zip/win32/**/*.zip
+            artifact-name: desktop-windows
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: desktop/package.json
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Set version
+        shell: bash
+        run: |
+          v=$(scripts/desktop/version.sh)
+          echo "DABLO_VERSION=$v" >> "$GITHUB_ENV"
+          cd desktop && npm pkg set version="$v"
+
+      # Flatpak is deliberately not a target: it needs flatpak-builder and
+      # Linux users install the zip, as with 1.1.13.
+      - name: Make
+        working-directory: desktop
+        run: pnpm run make --targets ${{ matrix.targets }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: ${{ matrix.artifact-pattern }}
+          retention-days: 30
+          if-no-files-found: error
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: desktop/package.json
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        working-directory: desktop
+        run: pnpm run lint
+
+      - name: Format
+        working-directory: desktop
+        run: pnpm run fmt
