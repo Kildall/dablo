@@ -1,4 +1,4 @@
-import { expectMediaFlowing } from "../lib/rtc";
+import { expectAudible, expectMediaFlowing } from "../lib/rtc";
 import { startScreenShare, test, watchScreenShare } from "../lib/session";
 
 // Setup (two fresh users, a new server with a voice channel, both clients in
@@ -7,6 +7,8 @@ import { startScreenShare, test, watchScreenShare } from "../lib/session";
 test("two clients in a voice channel receive each other's audio", async ({ twoInCall: { a, b } }) => {
   await expectMediaFlowing(a, "audio");
   await expectMediaFlowing(b, "audio");
+  await expectAudible(a);
+  await expectAudible(b);
 });
 
 test.describe("screen share", () => {

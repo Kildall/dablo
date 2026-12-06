@@ -36,15 +36,26 @@ while IFS= read -r name; do
   envs+="-e $(printf '%q' "$name=${!name}") "
 done < <(compgen -e | grep '^E2E_' || true)
 
+# Stale results from an earlier run must not be mistaken for this run's.
+ssh "$PI" "rm -rf $REMOTE/test-results $REMOTE/playwright-report"
+
 status=0
 ssh "$PI" "cd $COMPOSE_DIR && docker compose --profile e2e run --rm -T $envs e2e npx playwright test $args" || status=$?
 
 for dir in test-results playwright-report; do
   rm -rf "${HERE:?}/$dir"
+done
+found=0
+for dir in test-results playwright-report; do
   if ssh "$PI" "test -d $REMOTE/$dir"; then
+    found=1
     rsync -a "$PI:$REMOTE/$dir/" "$HERE/$dir/"
   fi
 done
+if [ "$found" -eq 0 ]; then
+  echo "no results produced (install or startup failed); nothing copied back" >&2
+  exit "$status"
+fi
 
 echo "results: $HERE/test-results (report: $HERE/playwright-report/index.html)"
 exit "$status"

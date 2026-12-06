@@ -289,6 +289,14 @@ export async function joinServer(page: Page, inviteCode: string): Promise<void> 
 }
 
 /**
+ * A call status text ("Connected" ...) inside the call card, which renders in
+ * the #floating portal; scoping keeps same-worded text elsewhere from matching.
+ */
+export function callStatus(page: Page, text: "Connected" | "Reconnecting" | "Disconnected"): Locator {
+  return page.locator("#floating").getByText(text, { exact: true });
+}
+
+/**
  * Join a voice channel through the UI. A voice-capable channel renders the call
  * card (src/interface/channels/text/TextChannel.tsx:78-79,205-221); while not in a
  * call its preview reads "Join the voice channel" and connects on click
@@ -306,7 +314,7 @@ export async function joinVoice(page: Page, serverId: string, channelId: string)
   await expect(page.getByRole("button", { name: "End call" }).first()).toBeVisible({ timeout: 30_000 });
   try {
     await expect(
-      page.getByText("Connected", { exact: true }).first(),
+      callStatus(page, "Connected"),
       "voice call could not be established: the call card never reported Connected",
     ).toBeAttached({ timeout: 30_000 });
     await waitForPeerConnected(page);
@@ -377,9 +385,12 @@ export const test = base.extend<{ twoInCall: TwoInCall }>({
     await use(page);
   },
   twoInCall: async ({ browser, baseURL }, use, testInfo) => {
-    const a = await newClientPage(browser, baseURL);
-    const b = await newClientPage(browser, baseURL);
+    const pages: { label: string; page: Page }[] = [];
     try {
+      const a = await newClientPage(browser, baseURL);
+      pages.push({ label: "client-a", page: a });
+      const b = await newClientPage(browser, baseURL);
+      pages.push({ label: "client-b", page: b });
       const ca = await registerUser(a, "caller-a");
       const cb = await registerUser(b, "caller-b");
       const server = await createServerWithVoiceChannel(a, "call-smoke");
@@ -388,19 +399,20 @@ export const test = base.extend<{ twoInCall: TwoInCall }>({
       await joinVoice(b, server.serverId, server.voiceChannelId);
       await use({ a, b, ca, cb, server });
     } finally {
-      for (const [label, page] of [
-        ["client-a", a],
-        ["client-b", b],
-      ] as const) {
-        const path = testInfo.outputPath(`${label}.png`);
-        const shot = await page.screenshot({ path }).then(
-          () => true,
-          () => false,
-        );
-        if (shot) await testInfo.attach(label, { path, contentType: "image/png" });
-      }
-      await a.context().close();
-      await b.context().close();
+      // Each client is captured and closed on its own: a failure for one (or a
+      // client that was never created) must not leak the other.
+      await Promise.allSettled(
+        pages.map(async ({ label, page }) => {
+          try {
+            const path = testInfo.outputPath(`${label}.png`);
+            await page.screenshot({ path });
+            await testInfo.attach(label, { path, contentType: "image/png" });
+          } catch {
+            // no screenshot of a page that is already gone
+          }
+          await page.context().close();
+        }),
+      );
     }
   },
 });
