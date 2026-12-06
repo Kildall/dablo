@@ -78,6 +78,19 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
     const inviteeCreds = await registerUser(invitee, "invitee", { invite: code });
     await expect(invitee).not.toHaveURL(/\/login\/check/);
 
+    // While the admin page loads its table: no user lookup for a non-user creator such as
+    // "CLI" and no 429 from the users route (RegistrationInvites.tsx / inviteUsers.ts).
+    const badLookups: string[] = [];
+    const rateLimited: string[] = [];
+    adminPage.on("request", (r) => {
+      const id = new URL(r.url()).pathname.match(/\/api\/users\/([^/]+)(?:\/|$)/)?.[1];
+      if (id && id !== "@me" && id !== "lookup" && id !== "friend" && !/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id)) {
+        badLookups.push(r.url());
+      }
+    });
+    adminPage.on("response", (r) => {
+      if (r.url().includes("/api/users/") && r.status() === 429) rateLimited.push(r.url());
+    });
     await adminPage.reload();
     await openSettings(adminPage, admin.username);
     await adminPage.getByText("Registration Invites", { exact: true }).first().click();
@@ -91,15 +104,18 @@ test("admin creates an invite, it is used, then revoked", async ({ browser, base
     expect(
       (listed as { code: string; claims: { user_id: string }[] }[]).find((i) => i.code === code)?.claims.map((c) => c.user_id),
     ).toEqual([inviteeId]);
-    // ... and the page shows the name. The page fetches every creator/claimant one by one
-    // (RegistrationInvites.tsx useUser), so on a stack with many invites the users route
-    // answers 429 and the name stays "Unknown User" (product finding in task-15-report.md):
-    // record that instead of failing on the rate limit.
-    const named = await expect(row2).toContainText(inviteeCreds.username, { timeout: 10_000 }).then(
-      () => true,
-      () => false,
-    );
-    testInfo.annotations.push({ type: "claimed-by-name-shown", description: String(named) });
+    // ... and the page shows the name under Claimed by.
+    await expect(row2).toContainText(inviteeCreds.username);
+
+    // make-admin.sh created one invite with the server CLI (created_by "CLI"), whose code is
+    // the admin's username: its Created by cell shows the creator text, not "Unknown User".
+    const cliRow = adminPage.getByRole("row").filter({ hasText: admin.username });
+    await expect(cliRow.first()).toContainText("CLI");
+    await expect(adminPage.getByText("Unknown User")).toHaveCount(0);
+    await adminPage.waitForTimeout(1500); // let the queued user fetches finish
+    expect(badLookups, "lookups of non-user ids").toEqual([]);
+    expect(rateLimited, "429 from the users route").toEqual([]);
+    await expect(adminPage.getByText("Unknown User")).toHaveCount(0);
 
     await row2.getByRole("button", { name: "Revoke Invite" }).click();
     await expect(row2.getByText("Revoked", { exact: true })).toBeVisible();
