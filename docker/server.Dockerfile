@@ -39,7 +39,7 @@ RUN case "${TARGETARCH}" in \
     esac
 
 # Install cargo-chef
-RUN cargo install cargo-chef --locked
+RUN cargo install cargo-chef --locked --version 0.1.78
 
 # Set cross-compilation environment
 RUN case "${TARGETARCH}" in \
@@ -99,8 +99,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARG
 # ===== Runtime Targets =====
 FROM debian:13 AS debian
 
-# libdav1d is linked dynamically (image "avif-native" via dav1d-sys); collect the
-# runtime shared library for the distroless images that need it (mirrors upstream).
+# libdav1d is linked dynamically (image "avif-native" via dav1d-sys). Upstream copies it into autumn and january; dablo's crond also links it through revolt-files, so it gets it too.
 FROM debian:13 AS dav1d
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libdav1d7 && \
@@ -159,6 +158,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot AS crond
 LABEL org.opencontainers.image.source=https://github.com/Kildall/dablo
 COPY --from=builder /home/rust/src/target/release/revolt-crond ./
 COPY --from=dav1d /runtime-libs/ /
+COPY --from=debian /usr/bin/uname /usr/bin/uname
 USER nonroot
 CMD ["./revolt-crond"]
 
