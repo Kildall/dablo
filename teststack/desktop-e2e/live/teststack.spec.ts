@@ -239,6 +239,21 @@ test("screen share through the desktop picker reaches a browser viewer", async (
     }
     console.log(`picker dialog lists ${listed} of ${names.length} sources`);
     expect(listed).toBeGreaterThanOrEqual(1);
+    // plan 5 Task 9: the thumbnails the app sends are drawn, and they decode
+    const thumbs = picker.locator('img[src^="data:image/png"]');
+    await expect(thumbs.first()).toBeVisible();
+    const sizes = await thumbs.evaluateAll((imgs) =>
+      imgs.map((img) => `${(img as HTMLImageElement).naturalWidth}x${(img as HTMLImageElement).naturalHeight}`),
+    );
+    console.log(`picker thumbnails: ${JSON.stringify(sizes)}`);
+    expect(sizes.length).toBeGreaterThanOrEqual(1);
+    for (const size of sizes) expect(size).not.toMatch(/^0x|x0$/);
+    // and the frame rate of plan 3's quality tiers can be chosen here
+    for (const rate of ["15 FPS", "30 FPS", "60 FPS"]) {
+      await expect(picker.getByText(rate, { exact: true }).first()).toBeVisible();
+    }
+    await picker.getByText("15 FPS", { exact: true }).first().click();
+    await expect(picker.getByText("720p 15FPS", { exact: true }).first()).toBeVisible();
     await shot(chat, "picker");
     await picker.getByRole("button", { name: "Go", exact: true }).click();
     await expect(picker).toHaveCount(0);
@@ -254,4 +269,85 @@ test("with one capture source the screen is shared without the picker", async ({
     await startScreenShare(chat);
     await expect(pickerDialog(chat)).toHaveCount(0);
   });
+});
+
+type NativeEvent = [string, unknown];
+
+/**
+ * Record, in the main process, what the page asks for over the badge and flash
+ * channels and what the app then calls on Electron.
+ */
+async function recordBadgeAndFlash(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ app: electronApp, ipcMain, BrowserWindow }) => {
+    const events: [string, unknown][] = [];
+    (globalThis as unknown as { __e2eNative: [string, unknown][] }).__e2eNative = events;
+    ipcMain.on("setBadgeCount", (_event, count) => events.push(["ipc:setBadgeCount", count]));
+    ipcMain.on("flashFrame", (_event, flash) => events.push(["ipc:flashFrame", flash]));
+    const setBadge = electronApp.setBadgeCount.bind(electronApp);
+    electronApp.setBadgeCount = (count?: number) => {
+      events.push(["app.setBadgeCount", count]);
+      return setBadge(count);
+    };
+    const flash = BrowserWindow.prototype.flashFrame;
+    BrowserWindow.prototype.flashFrame = function (flag: boolean) {
+      events.push(["win.flashFrame", flag]);
+      return flash.call(this, flag);
+    };
+  });
+}
+
+function nativeEvents(app: ElectronApplication): Promise<NativeEvent[]> {
+  return app.evaluate(() => (globalThis as unknown as { __e2eNative: [string, unknown][] }).__e2eNative);
+}
+
+test("an incoming friend request sets the badge and flashes the frame", async ({ browser, request, baseURL }) => {
+  let app: ElectronApplication | undefined;
+  let chat: Page | undefined;
+  let sender: Page | undefined;
+  try {
+    ({ app, chat } = await launchAndConnect());
+    const desk = await registerUser(chat, "desk-badge");
+    const me = await request.get(`${BASE}/api/users/@me`, { headers: { "x-session-token": await sessionToken(chat) } });
+    expect(me.ok()).toBe(true);
+    const { discriminator } = (await me.json()) as { discriminator: string };
+
+    sender = await newClientPage(browser, baseURL);
+    const from = await registerUser(sender, "badge-sender");
+
+    await recordBadgeAndFlash(app);
+    // a window in the background: the app only flashes an unfocused window
+    const focused = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
+      win?.blur();
+      return win?.isFocused() ?? false;
+    });
+    console.log(`desktop window focused after blur: ${focused}`);
+
+    const sent = await request.post(`${BASE}/api/users/friend`, {
+      headers: { "x-session-token": await sessionToken(sender) },
+      data: { username: `${desk.username}#${discriminator}` },
+    });
+    expect(sent.ok(), `POST /users/friend: ${sent.status()}`).toBe(true);
+
+    const has = (events: NativeEvent[], name: string, ok: (value: unknown) => boolean) =>
+      events.some(([n, v]) => n === name && ok(v));
+    const positive = (v: unknown) => typeof v === "number" && v >= 1;
+    await expect
+      .poll(async () => has(await nativeEvents(app!), "ipc:setBadgeCount", positive), { timeout: 30_000 })
+      .toBe(true);
+    await expect
+      .poll(async () => has(await nativeEvents(app!), "ipc:flashFrame", (v) => v === true), { timeout: 30_000 })
+      .toBe(true);
+    await expect
+      .poll(async () => has(await nativeEvents(app!), "app.setBadgeCount", positive), { timeout: 15_000 })
+      .toBe(true);
+    const events = await nativeEvents(app);
+    console.log(`badge and flash events: ${JSON.stringify(events)}`);
+    if (!focused) expect(has(events, "win.flashFrame", (v) => v === true)).toBe(true);
+    await expect(chat.getByText(`${from.username} sent you a friend request`).first()).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await shot(chat, "badge");
+    if (sender) await sender.context().close().catch(() => {});
+    if (app) await closeApp(app);
+  }
 });
