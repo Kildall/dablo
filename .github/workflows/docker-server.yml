@@ -115,10 +115,9 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           IMAGES=(api events autumn january gifbox crond pushd voice-ingress)
-          TAG_ARGS=()
-          while IFS= read -r tag; do
-            TAG_ARGS+=("${tag}")
-          done < <(scripts/ci/image-tags.sh "${{ github.ref }}" "${SHA}")
+          tags="$(scripts/ci/image-tags.sh "$GITHUB_REF" "$GITHUB_SHA")"
+          [ -n "$tags" ] || { echo "no tags produced" >&2; exit 1; }
+          TAG_ARGS=($tags)
           for img in "${IMAGES[@]}"; do
             echo "::group::Creating manifest for dablo-${img}"
             T=()

@@ -69,6 +69,7 @@ jobs:
           if-no-files-found: error
 
   release:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -95,4 +96,6 @@ jobs:
           name: Desktop v${{ steps.version.outputs.version }}
           files: artifacts/**/*
           fail_on_unmatched_files: true
-          make_latest: true
+          # Always a draft: a human must publish after the Windows update test.
+          draft: true
+          make_latest: false

@@ -1,3 +1,16 @@
+<!-- BEGIN upstream-refresh banner -->
+## Branch `upstream-refresh`: read this first
+
+- `server/`, `web/`, `desktop/`, `livekit/` are pristine upstream subtrees at the versions in `scripts/refresh/pins.env`. Change nothing inside them except as a named dablo commit from plans 2-5.
+- Never bump version files or release-please manifests inside them; the "Versioning" section below is suspended on this branch.
+- dablo's server image build lives in `docker/` (`server.Dockerfile`, `docker-bake.hcl`). The web image is upstream's `web/Dockerfile`: it serves on port 5000, is configured by `VITE_*` env at start, and does not read `Revolt.toml`.
+- `web/packages/stoat.js` and `web/packages/js-lingui-solid` no longer exist (the SDK is at `web/packages/client/src/lib`).
+- Root `docker-compose.yml`, `push-images.sh`, `.env.example`, `config/` and the README quick-start still describe the old layout and do not work against this tree. Updating them is plan 6 work (`config/Revolt.toml`: plan 2).
+- How to test: CI workflows on push; the Pi test stack in `teststack/` (see its README); `bats -r tests` from the repo root (plain `bats tests/` runs nothing).
+- Never run the `Desktop` workflow expecting artifacts only: on `main` it creates a draft release.
+- Design and plans: `docs/superpowers/`.
+<!-- END upstream-refresh banner -->
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.

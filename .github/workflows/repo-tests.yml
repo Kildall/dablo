@@ -1,0 +1,45 @@
+name: Repo tests
+
+# Runs the bats suites that need nothing but yq, envsubst and python.
+# tests/ops (live backup script) and tests/refresh (needs the upstream refs
+# fetched into this clone) stay local-only.
+
+on:
+  push:
+    branches: [main, upstream-refresh]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: repo-tests-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bats and gettext (envsubst)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bats gettext-base
+
+      - name: Install yq (mikefarah)
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/yq \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+          sudo chmod +x /usr/local/bin/yq
+          yq --version
+
+      - name: Run suites
+        run: bats tests/ci tests/teststack

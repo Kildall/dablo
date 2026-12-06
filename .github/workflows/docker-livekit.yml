@@ -5,6 +5,7 @@ on:
     branches: [main, upstream-refresh]
     paths:
       - "livekit/**"
+      - "scripts/ci/**"
   workflow_dispatch:
 
 concurrency:
@@ -96,10 +97,12 @@ jobs:
 
       - name: Create and push manifest list
         run: |
+          tags="$(scripts/ci/image-tags.sh "$GITHUB_REF" "$GITHUB_SHA")"
+          [ -n "$tags" ] || { echo "no tags produced" >&2; exit 1; }
           T=()
-          while IFS= read -r tag; do
+          for tag in $tags; do
             T+=(-t "${{ env.IMAGE_NAME }}:${tag}")
-          done < <(scripts/ci/image-tags.sh "${{ github.ref }}" "${{ github.sha }}")
+          done
           docker buildx imagetools create \
             "${T[@]}" \
             "${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-amd64" \
