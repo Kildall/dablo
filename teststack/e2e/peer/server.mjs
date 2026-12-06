@@ -5,8 +5,11 @@
 // and nothing on the LAN can reach either listener.
 //   POST /net/cut                 drop everything to and from the stack
 //   POST /net/loss?percent=1..90  drop that share of packets, each direction
+//   POST /net/refuse              refuse everything to the stack at once (TCP reset,
+//                                 ICMP unreachable) and drop what comes from it: an
+//                                 outage that fails fast, where a cut only times out
 //   POST /net/restore             remove all rules
-//   GET  /net                     {"state":"up"|"cut"|"loss"}, read from the kernel
+//   GET  /net                     {"state":"up"|"cut"|"loss"|"refuse"}, read from the kernel
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { promisify } from "node:util";
@@ -30,9 +33,24 @@ async function dropStack(match = []) {
   }
 }
 
+/** Refuse what goes to the stack so that it fails at once; drop what comes from it. */
+async function refuseStack() {
+  await iptables("-F", CHAIN);
+  for (const ip of STACK) {
+    // The kernel's own refusals carry the stack's address as their source and
+    // leave through OUTPUT, which also jumps here: let them reach the browser.
+    await iptables("-A", CHAIN, "-s", ip, "-p", "tcp", "--tcp-flags", "RST", "RST", "-j", "ACCEPT");
+    await iptables("-A", CHAIN, "-s", ip, "-p", "icmp", "-j", "ACCEPT");
+    await iptables("-A", CHAIN, "-s", ip, "-j", "DROP");
+    await iptables("-A", CHAIN, "-d", ip, "-p", "tcp", "-j", "REJECT", "--reject-with", "tcp-reset");
+    await iptables("-A", CHAIN, "-d", ip, "-j", "REJECT", "--reject-with", "icmp-port-unreachable");
+  }
+}
+
 async function state() {
   const rules = (await iptables("-S", CHAIN)).split("\n").filter((r) => r.startsWith("-A "));
   if (rules.length === 0) return "up";
+  if (rules.some((r) => r.includes("REJECT"))) return "refuse";
   return rules.some((r) => r.includes("statistic")) ? "loss" : "cut";
 }
 
@@ -64,6 +82,7 @@ const routes = {
     }
     return dropStack(["-m", "statistic", "--mode", "random", "--probability", String(percent / 100)]);
   },
+  "POST /net/refuse": () => refuseStack(),
   "POST /net/restore": () => iptables("-F", CHAIN),
   "GET /net": () => {},
 };

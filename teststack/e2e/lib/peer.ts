@@ -23,7 +23,7 @@ import {
  * stays up during a cut. E2E_PEER is the peer's control address (compose.yaml).
  */
 
-export type NetworkState = "up" | "cut" | "loss";
+export type NetworkState = "up" | "cut" | "loss" | "refuse";
 
 function peerAddress(): string {
   const peer = process.env.E2E_PEER;
@@ -53,6 +53,15 @@ export async function cutNetwork(): Promise<void> {
 /** Drop `percent` (1-90) of the peer's packets to and from the stack, each direction. */
 export async function lossyNetwork(percent: number): Promise<void> {
   await control("POST", `/net/loss?percent=${percent}`);
+}
+
+/**
+ * Refuse all of the peer's traffic to the stack at once (TCP reset, ICMP
+ * unreachable) and drop what comes from it: an outage in which every request
+ * fails fast, where a cut makes each one wait for its timeout.
+ */
+export async function refuseNetwork(): Promise<void> {
+  await control("POST", "/net/refuse");
 }
 
 /** Remove every rule: the peer's network is back to normal. */

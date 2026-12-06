@@ -35,7 +35,9 @@ client in it reaches Caddy and LiveKit like a real one. Specs drive it through
 
 It can cut its own network for real: `POST /net/cut` drops all its traffic to and from
 `10.0.10.91` and `10.0.10.92`, `POST /net/loss?percent=1..90` drops that share of packets
-each way, `POST /net/restore` removes the rules, `GET /net` reports `up`, `cut` or `loss`.
+each way, `POST /net/refuse` refuses its traffic to them at once (TCP reset, ICMP
+unreachable: an outage that fails fast instead of timing out), `POST /net/restore` removes
+the rules, `GET /net` reports `up`, `cut`, `loss` or `refuse`.
 The rules are iptables (nf_tables backend) in chain `E2E_NETCUT` inside the peer's own
 network namespace (`cap_add: NET_ADMIN`, not privileged); nothing changes on the Pi host.
 Browser offline emulation would not do, because WebRTC media bypasses it.
@@ -125,6 +127,40 @@ Known limits:
   (`web/packages/client/assets`), 13 of the 14 fallback sounds are the same file.
 - Once in about 60 call joins on the Pi a join failed straight to "Disconnected" (no retry on a first
   join); a rerun passed.
+
+## Results: reconnect review fixes (2026-12-06, later run)
+
+Web image `ghcr.io/kildall/dablo-web:sha-aa4b3d3ca12efd1b6d1e6b7324184e033543f854`
+(server and LiveKit tag `refresh`), checked on `dablotest_web` before and after each run.
+
+| Run | Result |
+|---|---|
+| `run.sh --project=chromium` (all specs) | 27 passed, 2 skipped, 1 failed, 16.8 min |
+| `run.sh --project=chromium specs/screenshare.spec.ts` (rerun of the failed spec) | 6 passed |
+| `run.sh --project=chromium specs/reconnect.spec.ts -g rebuilt` on the previous image `sha-7ce3010a2…` | 1 failed, as intended |
+
+Per spec in the full run: smoke 2, call 2, peer 1, reconnect 4, screenshare 5 of 6,
+callui 13 (1 skipped, Firefox smoke), noise skipped. The one failure was the known
+first-join flake below, in the fixture of `changing quality mid-share keeps the viewer's
+stream` (client B's join went straight to a closed connection before any share started);
+the spec passed 6/6 when rerun.
+
+New scenario `a call the SDK gave up on is rebuilt: Mute pressed meanwhile is kept and the
+camera returns` (`reconnect.spec.ts`) exercises the app's own rebuilt room, which the first
+three scenarios never reach. B's network refuses (`POST /net/refuse`) until the SDK has
+used up its retries (about 50 s) and the app starts its own attempt; B presses Mute at that
+point; the network returns. Observed: Connected about 2 s after the restore with no user
+action, one `join_call` by B (a rebuilt room, not a resume), A audible on B, B silent on A
+and showing "Unmute", A's camera tile with frames and inbound video on B's new connection,
+two tiles on each side, and B audible on A after unmuting. On the previous image the same
+scenario fails at the Mute step (the click was lost while reconnecting).
+
+A silent cut (`/net/cut`) cannot force the rebuild: with every packet dropped the LiveKit
+SDK was still on its third resume attempt after 3 minutes (one of its requests waited
+145 s for a connection timeout), and the call card read "Reconnecting" throughout. That
+wait is inside livekit-client, before dablo's own reconnect loop and its 10 s limits start.
+
+This supersedes the first known limit below.
 
 ## Home DNS entry (added 2026-12-05, owner-approved)
 

@@ -1,6 +1,9 @@
+import { writeFile } from "node:fs/promises";
+
 import type { Locator, Page, TestInfo } from "@playwright/test";
 
-import { cutNetwork, expect, restoreNetwork, test } from "../lib/peer";
+import { cameraTileOf } from "../lib/callui";
+import { cutNetwork, expect, refuseNetwork, restoreNetwork, test } from "../lib/peer";
 import {
   expectAudibleByReport,
   expectMediaFlowingByReport,
@@ -24,6 +27,16 @@ import { callStatus } from "../lib/session";
  * signal is `/rtc`) and `join_call` requests (each one is an app-level rebuilt
  * room fetching a fresh token: rtc/state.tsx #open). URLs are logged without
  * their query and token-like strings are redacted.
+ *
+ * Scenario 4 forces the app-level rebuilt room that the first three never
+ * reach (LiveKit's own resume or rejoin wins those). A silent cut does not do
+ * it: with every packet dropped the SDK was still retrying after 5 minutes
+ * (Pi run 2026-12-06), each of its attempts waiting for a timeout. So B's
+ * network refuses instead (lib/peer.ts refuseNetwork): the SDK's attempts
+ * fail at once and it gives up after its retries. The outage lasts until the
+ * app starts its own attempt, seen as the app's latency probe (a GET of the
+ * LiveKit node's https URL, rtc/state.tsx #open), and the rebuild is proved
+ * by B's `join_call` request after it.
  *
  * Energy and packet checks are the report-by-report variants from lib/rtc.ts:
  * across a reconnect, reports of closed connections and removed tracks vanish,
@@ -59,6 +72,8 @@ type Diagnostics = {
   timelines(): Promise<string>;
   /** join_call requests made by a client since the test body started (ms). */
   joinCalls(label: string): number[];
+  /** App latency probes (one per attempt to build a room) by a client since the test body started (ms). */
+  probes(label: string): number[];
   /** Attach everything to the test and print the timelines. */
   attach(testInfo: TestInfo): Promise<void>;
 };
@@ -135,6 +150,7 @@ async function watchCall(clients: Record<string, Page>): Promise<Diagnostics> {
   const t0 = Date.now();
   const events: string[] = [];
   const joins: Record<string, number[]> = {};
+  const probes: Record<string, number[]> = {};
   const log = (label: string, text: string) => {
     if (events.length >= 3000) return;
     events.push(`+${((Date.now() - t0) / 1000).toFixed(1)}s ${label} ${redact(text).slice(0, 800)}`);
@@ -142,6 +158,7 @@ async function watchCall(clients: Record<string, Page>): Promise<Diagnostics> {
 
   for (const [label, page] of Object.entries(clients)) {
     joins[label] = [];
+    probes[label] = [];
     page.on("console", (message) => log(label, `console.${message.type()}: ${message.text()}`));
     page.on("pageerror", (error) => log(label, `pageerror: ${error.message}`));
     page.on("requestfailed", (request) =>
@@ -151,6 +168,12 @@ async function watchCall(clients: Record<string, Page>): Promise<Diagnostics> {
       if (stripQuery(request.url()).endsWith("/join_call")) {
         joins[label].push(Date.now() - t0);
         log(label, "join_call request");
+      }
+      // rtc/state.tsx #open fetches the node's public_url as https before
+      // every room it builds; the SDK's own requests go below /livekit/rtc.
+      if (request.method() === "GET" && stripQuery(request.url()).replace(/\/$/, "").endsWith("/livekit")) {
+        probes[label].push(Date.now() - t0);
+        log(label, "latency probe request (the app builds a room)");
       }
     });
     // Only the status: the body carries the LiveKit token.
@@ -191,6 +214,7 @@ async function watchCall(clients: Record<string, Page>): Promise<Diagnostics> {
     statuses,
     timelines,
     joinCalls: (label) => [...(joins[label] ?? [])],
+    probes: (label) => [...(probes[label] ?? [])],
     async attach(testInfo) {
       const lines = await timelines();
       console.log(lines);
@@ -202,14 +226,24 @@ async function watchCall(clients: Record<string, Page>): Promise<Diagnostics> {
         const at = list.map((t) => `+${(t / 1000).toFixed(1)}s`).join(", ") || "none";
         testInfo.annotations.push({ type: `join_call ${label}`, description: at });
       }
+      for (const [label, list] of Object.entries(probes)) {
+        const at = list.map((t) => `+${(t / 1000).toFixed(1)}s`).join(", ") || "none";
+        testInfo.annotations.push({ type: `latency probe ${label}`, description: at });
+      }
       const body = [lines, "", ...rtc, "", "Events:", ...events].join("\n");
-      await testInfo.attach("call-diagnostics", { body, contentType: "text/plain" });
+      // As a file, so that it is also copied back with test-results/.
+      const path = testInfo.outputPath("call-diagnostics.txt");
+      await writeFile(path, body);
+      await testInfo.attach("call-diagnostics", { path, contentType: "text/plain" });
     },
   };
 }
 
 /** A call-card button by its exact accessible name (tooltip text). */
-function callButton(page: Page, name: "Mute" | "Unmute" | "Deafen" | "Undeafen"): Locator {
+function callButton(
+  page: Page,
+  name: "Mute" | "Unmute" | "Deafen" | "Undeafen" | "Start camera" | "Stop camera",
+): Locator {
   return page.locator("#floating").getByRole("button", { name, exact: true });
 }
 
@@ -345,6 +379,104 @@ test("a deafened client stays deafened and silent after reconnecting", async ({
 
     await expect(callButton(b, "Undeafen"), "B's deafen button after reconnecting").toBeVisible();
     await expectNotAudibleByReport(a);
+  } finally {
+    await diag.attach(testInfo);
+  }
+});
+
+/** `username`'s camera tile on `page` holds a video that has frames. */
+async function expectCameraShown(page: Page, username: string, what: string): Promise<void> {
+  const video = cameraTileOf(page, username).locator("video");
+  await expect(video, `${what}: a video in the tile`).toHaveCount(1, { timeout: 30_000 });
+  await expect
+    .poll(() => video.evaluate((v) => (v as HTMLVideoElement).videoWidth), {
+      message: `${what}: the tile's video should have frames`,
+      timeout: 20_000,
+    })
+    .toBeGreaterThan(0);
+}
+
+test("a call the SDK gave up on is rebuilt: Mute pressed meanwhile is kept and the camera returns", async ({
+  peerInCall: { a, b, ca, cb },
+}, testInfo) => {
+  test.setTimeout(600_000);
+  const diag = await watchCall({ A: a, B: b });
+  try {
+    await expect(callButton(b, "Mute"), "B starts unmuted").toBeVisible();
+    await expectAudibleByReport(a);
+
+    // A's camera, watched by B: what must come back after the rebuild.
+    await callButton(a, "Start camera").click();
+    await expect(callButton(a, "Stop camera")).toBeVisible();
+    await expectCameraShown(b, ca.username, "B before the cut");
+    await expectMediaFlowingByReport(b, "video");
+
+    // Outage until the SDK has given up and the app starts building a room
+    // itself. How long the SDK takes is its business (its retry policy), so
+    // the outage lasts as long as that takes.
+    const probesBefore = diag.probes("B").length;
+    await refuseNetwork();
+    const cutStarted = Date.now();
+    const cutAt = diag.mark("network refusing (until the app rebuilds the room)");
+    await expectStatus(b, "Reconnecting", 30_000, diag);
+    diag.mark("B shows Reconnecting");
+    try {
+      await expect
+        .poll(() => diag.probes("B").length, {
+          message: "B's app should start an attempt of its own once the SDK has given up",
+          timeout: 180_000,
+          intervals: [250],
+        })
+        .toBeGreaterThan(probesBefore);
+    } catch (error) {
+      throw new Error(`${(error as Error).message}\n${await diag.timelines()}`, { cause: error });
+    }
+    diag.mark(`B's app attempt started, ${Date.now() - cutStarted} ms into the outage`);
+
+    // Mute while the app is between rooms: the dropped one is gone, the new
+    // one has not joined. The button must follow at once.
+    await callButton(b, "Mute").click();
+    await expect(callButton(b, "Unmute"), "B's mic button right after Mute while reconnecting").toBeVisible();
+    await expect(callStatus(b, "Reconnecting"), "B still reconnecting when Mute was pressed").toBeAttached();
+
+    await restoreNetwork();
+    const restoredAt = diag.mark("network restored");
+
+    // Back without any user action.
+    await expectStatus(b, "Connected", 120_000, diag);
+    diag.mark("B shows Connected");
+    const rebuilt = diag.joinCalls("B").filter((t) => t >= cutAt);
+    expect(
+      rebuilt.length,
+      `B should have asked for a new token (join_call) after the cut: a rebuilt room, not an SDK resume\n${await diag.timelines()}`,
+    ).toBeGreaterThanOrEqual(1);
+    diag.mark(`join_call by B after the cut: ${rebuilt.length} (first ${rebuilt[0] - restoredAt} ms after the restore)`);
+
+    // A to B flows again; B, muted meanwhile, is silent and shows it.
+    await expectMediaFlowingByReport(b, "audio");
+    await expectAudibleByReport(b);
+    await expect(callButton(b, "Unmute"), "B's mic button after the rebuild").toBeVisible();
+    await b.waitForTimeout(1_000);
+    await expectNotAudibleByReport(a);
+
+    // A's camera is back on B: a tile with frames, and video arriving on the
+    // new connections (a tile left over from the dropped room receives none).
+    await expectCameraShown(b, ca.username, "B after the rebuild");
+    await expectMediaFlowingByReport(b, "video");
+
+    // No ghosts on either side.
+    await expect(tiles(a).filter({ hasText: cb.username }), "tiles with B's username on A").toHaveCount(1, {
+      timeout: 30_000,
+    });
+    await expect(tiles(a), "A's call shows A and B").toHaveCount(2);
+    await expect(tiles(b), "B's call shows A and B").toHaveCount(2);
+
+    // B to A works in the rebuilt room once B unmutes.
+    await callButton(b, "Unmute").click();
+    await expect(callButton(b, "Mute")).toBeVisible();
+    await expectMediaFlowingByReport(a, "audio");
+    await expectAudibleByReport(a);
+    await expect(callStatus(b, "Disconnected")).toHaveCount(0);
   } finally {
     await diag.attach(testInfo);
   }
