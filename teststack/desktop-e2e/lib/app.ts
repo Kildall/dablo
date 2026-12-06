@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -80,14 +81,23 @@ export async function openedExternal(app: ElectronApplication): Promise<string[]
  */
 export async function closeApp(app: ElectronApplication): Promise<void> {
   const proc = app.process();
+  const pid = proc.pid;
   const exited = new Promise<void>((resolve) => {
     if (proc.exitCode !== null || proc.signalCode !== null) resolve();
     else proc.once("exit", () => resolve());
   });
   const timeout = (ms: number) => new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms));
+  const started = Date.now();
   app.close().catch(() => {});
-  if ((await Promise.race([exited, timeout(15_000)])) === "timeout") {
+  const graceful = (await Promise.race([exited, timeout(15_000)])) !== "timeout";
+  if (!graceful) {
     proc.kill("SIGKILL");
     await Promise.race([exited, timeout(10_000)]);
   }
+  // Windows: helper processes can outlive the main one and keep the test
+  // worker from exiting; kill whatever is left of the tree.
+  if (process.platform === "win32" && pid) {
+    spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
+  }
+  console.log(`closeApp: ${graceful ? "graceful" : "killed"} after ${Date.now() - started} ms`);
 }
