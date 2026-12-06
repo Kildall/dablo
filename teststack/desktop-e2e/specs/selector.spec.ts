@@ -388,19 +388,16 @@ test("navigation is locked", async () => {
 test("a stoat:// link is not carried over to another server", async () => {
   test.setTimeout(120_000);
   await withStubs(2, async ([a, b], apps) => {
-    type Nav = { native: { onNavigate(cb: (path: string) => void): void } };
-    // what the page is told to open once it says it is ready for links
-    const followed = (page: Page) =>
-      page.evaluate(
-        () =>
-          new Promise<string | null>((resolve) => {
-            let got: string | null = null;
-            (window as unknown as Nav).native.onNavigate((path) => {
-              got = path;
-            });
-            setTimeout(() => resolve(got), 1500);
-          }),
-      );
+    type Nav = { native: { onNavigate(cb: (path: string) => void): void }; __nav?: string[] };
+    // the page says it is ready for links (once: the app then hands it every
+    // link, and takes each one as followed); returns what it was told to open
+    const listen = (page: Page) =>
+      page.evaluate(() => {
+        const w = window as unknown as Nav;
+        w.__nav = [];
+        w.native.onNavigate((path) => w.__nav?.push(path));
+      });
+    const followed = (page: Page) => page.evaluate(() => (window as unknown as Nav).__nav ?? []);
     // a second launch with a link, as Windows and Linux deliver it
     const sendLink = (app: ElectronApplication, link: string) =>
       app.evaluate(({ app: electronApp }, l) => {
@@ -417,11 +414,13 @@ test("a stoat:// link is not carried over to another server", async () => {
     sel = await switchServer(app, chat);
     await addServer(sel, b.url);
     chat = await connect(app, sel, b);
-    expect(await followed(chat)).toBeNull();
+    await listen(chat);
+    await sleep(1500);
+    expect(await followed(chat)).toEqual([]);
 
     // a link that arrives for the server on screen is followed there
     await sendLink(app, "stoat://channel/for-b");
-    expect(await followed(chat)).toBe("/channel/for-b");
+    await expect.poll(() => followed(chat)).toEqual(["/channel/for-b"]);
   });
 });
 

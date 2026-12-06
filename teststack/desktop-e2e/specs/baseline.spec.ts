@@ -54,14 +54,6 @@ test("links to other sites open outside the app, not in it", async () => {
     await page.click("#pop");
     await expect.poll(() => openedExternal(app)).toEqual(["https://example.invalid/"]);
 
-    // a plain link is not followed inside the app
-    // noWaitAfter: the app cancels the navigation, and Playwright would wait for it
-    await page.click("#away", { noWaitAfter: true });
-    await page.waitForTimeout(1000);
-    expect(app.windows().length).toBe(1);
-    expect(page.url().startsWith(stub.origin)).toBe(true);
-    expect(await openedExternal(app)).toEqual(["https://example.invalid/"]);
-
     // only web and mail links leave the app, and a burst is capped (5 per 10 s)
     await page.evaluate(() => {
       const b = document.createElement("button");
@@ -74,13 +66,20 @@ test("links to other sites open outside the app, not in it", async () => {
       };
       document.body.append(b);
     });
-    await page.click("#burst");
+    await page.click("#burst", { noWaitAfter: true });
     await expect.poll(async () => (await openedExternal(app)).length).toBe(5);
     await page.waitForTimeout(1000);
     const opened = await openedExternal(app);
     expect(opened).toHaveLength(5);
     expect(opened.every((u) => u.startsWith("https://example.invalid/"))).toBe(true);
+
+    // a plain link is not followed inside the app
+    // noWaitAfter: the app cancels the navigation, and Playwright would wait for it
+    await page.click("#away", { noWaitAfter: true });
+    await page.waitForTimeout(1000);
     expect(app.windows().length).toBe(1);
+    expect(page.url().startsWith(stub.origin)).toBe(true);
+    expect(await openedExternal(app)).toEqual(opened);
   } finally {
     if (app) await closeApp(app);
     await stub.close();
