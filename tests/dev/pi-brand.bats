@@ -88,3 +88,11 @@ STUB
   run "$SCRIPT" check
   ! grep -q 'pnpm-store' "$BATS_TMPDIR/calls"
 }
+@test "unit applies the rules and runs upstream's vitest on the branded copy" {
+  run "$SCRIPT" unit
+  [ "$status" -eq 0 ]
+  grep -q 'node:24-alpine' "$BATS_TMPDIR/calls"
+  grep -q 'brand/dev/client-check.sh.*unit' "$BATS_TMPDIR/calls"
+  grep -q 'dablo-branddev-store:/pnpm-store' "$BATS_TMPDIR/calls"
+  grep -q 'run test:unit' "$BATS_TEST_DIRNAME/../../brand/dev/client-check.sh"
+}

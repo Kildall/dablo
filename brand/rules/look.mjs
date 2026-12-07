@@ -1,0 +1,294 @@
+// Task 4: the spec's "The look". Corners follow the corner table (radius tokens
+// here, literal radii in CSS by brand/postcss-radius.cjs), connected button groups
+// follow the selector rule, icons are Material Symbols Rounded filled, IBM Plex
+// Sans and soft-square avatars are the defaults, and stored profiles are moved to
+// them once (brand/look/moveProfile.ts). Runs after name.mjs and wording.mjs.
+import { substitute, writeFile } from "../engine.mjs";
+
+const C = "packages/client";
+
+const POSTCSS_CONFIG = `${C}/postcss.config.cjs`;
+const WEB_THEME = `${C}/components/ui/themes/stoatWebTheme.ts`;
+const BUTTON = `${C}/components/ui/components/design/Button.tsx`;
+const THEME_STORE = `${C}/components/state/stores/Theme.ts`;
+const APPEARANCE = `${C}/components/app/interface/settings/user/appearance/AppearanceMenu.tsx`;
+const SYMBOL = `${C}/components/ui/components/utils/Symbol.tsx`;
+
+// A circle of 22px or more becomes a soft square (32%).
+const SOFT = '"32%"';
+
+// The plugin is copied next to postcss.config.cjs and required relatively, so the
+// same rules work in the image (/build) and in any scratch copy.
+const corners = [
+  writeFile({ id: "look/postcss-radius-plugin", file: `${C}/postcss-radius.cjs`, from: "postcss-radius.cjs" }),
+  substitute({
+    id: "look/postcss-radius-register",
+    file: POSTCSS_CONFIG,
+    find: '  plugins: [require("@pandacss/dev/postcss")()],\n',
+    replace: `  plugins: [
+    require("@pandacss/dev/postcss")(),
+    // Dablo: corner table for literal radii (brand/postcss-radius.cjs)
+    require("./postcss-radius.cjs")(),
+  ],
+`,
+  }),
+  // The tokens are set on <body> at runtime, so the PostCSS plugin never sees them.
+  substitute({
+    id: "look/radius-tokens",
+    file: WEB_THEME,
+    find: `    xs: "4px",
+    sm: "8px",
+    md: "12px",
+    lg: "16px",
+    li: "20px",
+    xl: "28px",
+    xli: "32px",
+    xxl: "48px",
+    full: "calc(infinity * 1px)",
+`,
+    replace: `    xs: "3px",
+    sm: "6px",
+    md: "8px",
+    lg: "10px",
+    li: "12px",
+    xl: "12px",
+    xli: "16px",
+    xxl: "16px",
+    full: "10px",
+`,
+  }),
+  // Radii set from script, outside PostCSS: an 8px radius borrowed from a gap
+  // token, and the drop-target outline of drag and drop.
+  substitute({
+    id: "look/file-carousel-radius",
+    file: `${C}/components/ui/components/features/messaging/composition/FileCarousel.tsx`,
+    find: 'borderRadius: "var(--gap-md)",',
+    replace: 'borderRadius: "var(--borderRadius-sm)",',
+    count: 2,
+  }),
+  substitute({
+    id: "look/drop-target-radius",
+    file: `${C}/components/ui/components/utils/Draggable.tsx`,
+    find: 'borderRadius: "4px",',
+    replace: 'borderRadius: "3px",',
+  }),
+];
+
+// Option selectors (connected groups): one shape, 2px gaps (Row gap="xs"), outer
+// ends 10px, inner corners 0, and the chosen option keeps the shape. Pill buttons
+// are 10px (--max-radius), a round 36px icon button a soft square.
+const MAX_RADIUS = { xs: "16px", sm: "20px", md: "28px", lg: "48px", xl: "68px" };
+const selector = [
+  substitute({
+    id: "look/selector-one-shape",
+    file: BUTTON,
+    find: `  const shape = () =>
+    style.group
+      ? style.groupActive !== (style.group === "standard")
+        ? "round"
+        : "square"
+      : style.shape;
+`,
+    replace: `  // Dablo: in a connected group the chosen option keeps the group's shape and
+  // differs by colour only; standard groups keep upstream's shape change.
+  const shape = () =>
+    style.group
+      ? style.group === "standard" && !style.groupActive
+        ? "round"
+        : "square"
+      : style.shape;
+`,
+  }),
+  ...Object.entries(MAX_RADIUS).map(([size, px]) =>
+    substitute({
+      id: `look/button-max-radius-${size}`,
+      file: BUTTON,
+      find: `"--max-radius": "${px}",`,
+      replace: '"--max-radius": "10px",',
+    }),
+  ),
+  substitute({
+    id: "look/button-max-radius-icon",
+    file: BUTTON,
+    find: '        height: "36px",\n        "--max-radius": "18px",\n',
+    replace: `        height: "36px",\n        "--max-radius": ${SOFT},\n`,
+  }),
+];
+
+// Circles: 22px or more become soft squares (32%), smaller ones (status dots,
+// slider thumbs, badges, role dots, the 16px mention avatars) stay round.
+const soft = (id, file, find, count = 1) =>
+  substitute({ id, file, find, replace: find.replace(/"(?:var\(--borderRadius-(?:full|circle)\)|50%|100%)"/, SOFT), count });
+
+const circles = [
+  // Avatars with an explicit circle shape (server icons, rail buttons, the bot
+  // picker); avatars without a shape follow the avatar-shape setting.
+  substitute({
+    id: "look/avatar-circle-soft",
+    file: `${C}/components/ui/components/design/Avatar.tsx`,
+    find: `              !props.shape
+                ? { "border-radius": \`\${state.theme.avatarRadius}%\` }
+                : {}
+`,
+    replace: `              !props.shape
+                ? { "border-radius": \`\${state.theme.avatarRadius}%\` }
+                : props.shape === "circle" && (props.size ?? 32) >= 22
+                  ? { "border-radius": ${SOFT} }
+                  : {}
+`,
+  }),
+  soft("look/server-rail-fold-ring", `${C}/src/interface/navigation/servers/ServerList.tsx`, 'borderRadius: "var(--borderRadius-circle)",'),
+  soft("look/icon-button-round", `${C}/components/ui/components/design/IconButton.tsx`, 'borderRadius: "var(--borderRadius-full)",'),
+  soft("look/category-button-icon", `${C}/components/ui/components/design/CategoryButton.tsx`, 'borderRadius: "var(--borderRadius-full)",'),
+  soft(
+    "look/autocomplete-user-avatar",
+    `${C}/components/ui/components/features/texteditor/codeMirrorAutoComplete.ts`,
+    '    "object-fit": "cover",\n    padding: "var(--gap-xxs)",\n    "border-radius": "var(--borderRadius-circle)",\n',
+  ),
+  soft("look/voice-speaking-ring", `${C}/components/ui/components/features/voice/VoiceChannelPreview.tsx`, 'borderRadius: "var(--borderRadius-circle)",'),
+  soft("look/voice-pip-avatar", `${C}/components/ui/components/features/voice/callCard/VoiceCallCardPiP.tsx`, 'borderRadius: "var(--borderRadius-circle)",'),
+  soft("look/file-input-round-preview", `${C}/components/ui/components/utils/files/FileInput.tsx`, 'borderRadius: "50%",', 2),
+  soft("look/role-editor-preview-avatar", `${C}/components/app/interface/settings/server/roles/ServerRoleEditor.tsx`, 'borderRadius: "50%",'),
+  soft("look/skeleton-avatar", `${C}/components/ui/components/utils/ListView2.tsx`, 'borderRadius: "var(--borderRadius-full)",'),
+  // role colour swatches that fill a 36px CategoryButton icon
+  soft("look/role-list-swatch", `${C}/components/app/interface/settings/server/roles/ServerRoleOverview.tsx`, 'borderRadius: "100%",'),
+  soft(
+    "look/channel-permissions-role-swatch",
+    `${C}/components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx`,
+    'borderRadius: "100%",',
+  ),
+  soft("look/message-avatar-container", `${C}/components/app/interface/channels/text/Message.tsx`, 'borderRadius: "var(--borderRadius-circle)",'),
+  soft("look/image-cropper-circle", `${C}/components/ui/components/design/ImageCropper.tsx`, 'borderRadius: "100%",'),
+  soft("look/colour-swatch", `${C}/components/ui/components/design/ColourPicker.tsx`, 'borderRadius: "50%",\n    cursor: "pointer",'),
+];
+
+// Icons: Material Symbols Rounded, filled. Call sites passing fill={...} for a
+// state (favourite stars, per-user mutes) keep it.
+const icons = [
+  substitute({
+    id: "look/symbol-rounded",
+    file: SYMBOL,
+    find: 'class={`material-symbols-${local.type ?? "outlined"} ',
+    replace: 'class={`material-symbols-${local.type ?? "rounded"} ',
+  }),
+  substitute({
+    id: "look/symbol-filled",
+    file: SYMBOL,
+    find: '"FILL" ${local.fill ? 1 : 0}',
+    replace: '"FILL" ${local.fill !== false ? 1 : 0}',
+  }),
+  substitute({
+    id: "look/mention-widget-at-icon",
+    file: `${C}/components/ui/components/features/texteditor/codeMirrorWidgets.ts`,
+    find: '      icon.innerText = "at";\n      icon.classList.add("material-symbols-outlined");\n',
+    replace:
+      '      icon.innerText = "at";\n      icon.classList.add("material-symbols-rounded");\n      icon.style.fontVariationSettings = \'"FILL" 1\';\n',
+  }),
+  substitute({
+    id: "look/channel-widget-icon",
+    file: `${C}/components/ui/components/features/texteditor/codeMirrorWidgets.ts`,
+    find: '    icon.innerText = getChannelIcon(this.channel, "mention");\n    icon.classList.add("material-symbols-outlined");\n',
+    replace:
+      '    icon.innerText = getChannelIcon(this.channel, "mention");\n    icon.classList.add("material-symbols-rounded");\n    icon.style.fontVariationSettings = \'"FILL" 1\';\n',
+  }),
+  substitute({
+    id: "look/category-button-chevron-selector",
+    file: `${C}/components/ui/components/design/CategoryButton.tsx`,
+    find: ".material-symbols-outlined",
+    replace: ".material-symbols-rounded",
+    count: 2,
+  }),
+  substitute({
+    id: "look/server-sidebar-chevron-selector",
+    file: `${C}/src/interface/navigation/channels/ServerSidebar.tsx`,
+    find: ".material-symbols-outlined",
+    replace: ".material-symbols-rounded",
+    count: 2,
+  }),
+  // Outlined by style choice, not by state: filled like every other icon.
+  substitute({
+    id: "look/incident-notice-icon-filled",
+    file: `${C}/components/ui/components/design/LoadingScreen.tsx`,
+    find: '              fill={current.impact === "maintenance"}\n',
+    replace: "",
+  }),
+  substitute({
+    id: "look/emoji-picker-history-filled",
+    file: `${C}/components/ui/components/features/messaging/composition/picker/EmojiPicker.tsx`,
+    find: '                      symbol: "history",\n                      fill: false,\n',
+    replace: '                      symbol: "history",\n                      fill: true,\n',
+  }),
+];
+
+// Defaults, the avatar-shape preset, and the one-time move of stored profiles.
+const profile = [
+  writeFile({
+    id: "look/move-profile-module",
+    file: `${C}/components/state/stores/dabloMoveProfile.ts`,
+    from: "look/moveProfile.ts",
+  }),
+  substitute({
+    id: "look/move-profile-import",
+    file: THEME_STORE,
+    find: 'import { AbstractStore } from ".";\n',
+    replace: 'import { AbstractStore } from ".";\nimport { moveProfile } from "./dabloMoveProfile";\n',
+  }),
+  substitute({
+    id: "look/move-profile-marker-field",
+    file: THEME_STORE,
+    find: "  avatarRadius: number;\n};\n",
+    replace: `  avatarRadius: number;
+
+  /**
+   * Dablo: whether this profile was moved to Dablo's look (dabloMoveProfile.ts)
+   */
+  dabloLookMoved: boolean;
+};
+`,
+  }),
+  substitute({
+    id: "look/default-font",
+    file: THEME_STORE,
+    find: '      interfaceFont: "Inter",\n',
+    replace: '      interfaceFont: "IBM Plex Sans Variable",\n',
+  }),
+  substitute({
+    id: "look/default-avatar-radius",
+    file: THEME_STORE,
+    find: "      avatarRadius: 50,\n    };\n",
+    replace: "      avatarRadius: 32,\n      dabloLookMoved: true,\n    };\n",
+  }),
+  // clean() validates the stored theme when it is hydrated (components/state/index.tsx).
+  substitute({
+    id: "look/move-profile-on-hydrate",
+    file: THEME_STORE,
+    find: "  clean(input: Partial<TypeTheme>): TypeTheme {\n    const data: TypeTheme = this.default();\n",
+    replace: `  clean(stored: Partial<TypeTheme>): TypeTheme {
+    // Dablo: move an upstream profile to Dablo's look once
+    const input = moveProfile(stored);
+    const data: TypeTheme = this.default();
+`,
+  }),
+  substitute({
+    id: "look/avatar-preset-rounded-active",
+    file: APPEARANCE,
+    find: "groupActive={state.theme.avatarRadius === 15}",
+    replace: "groupActive={state.theme.avatarRadius === 32}",
+  }),
+  substitute({
+    id: "look/avatar-preset-rounded-set",
+    file: APPEARANCE,
+    find: "onPress={() => (state.theme.avatarRadius = 15)}",
+    replace: "onPress={() => (state.theme.avatarRadius = 32)}",
+  }),
+  substitute({
+    id: "look/avatar-preset-custom",
+    file: APPEARANCE,
+    find: `(state.theme.avatarRadius > 0 && state.theme.avatarRadius < 15) ||
+            (state.theme.avatarRadius > 15 && state.theme.avatarRadius < 50)`,
+    replace: `(state.theme.avatarRadius > 0 && state.theme.avatarRadius < 32) ||
+            (state.theme.avatarRadius > 32 && state.theme.avatarRadius < 50)`,
+  }),
+];
+
+export default [...corners, ...selector, ...circles, ...icons, ...profile];

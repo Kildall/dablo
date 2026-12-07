@@ -1,0 +1,147 @@
+// Task 4: the one-time move of stored themes (brand/look/moveProfile.ts, the same
+// file the rules copy into the client) and the look rules applied to the real
+// client (BRAND_WEB_ROOT; `scripts/dev/pi-brand.sh test` sets it).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { applyRules } from "../engine.mjs";
+import rules from "../rules/index.mjs";
+import { moveProfile } from "../look/moveProfile.ts";
+
+const BRAND = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const WEB = process.env.BRAND_WEB_ROOT;
+const skip = !WEB && "BRAND_WEB_ROOT is not set (run via scripts/dev/pi-brand.sh test)";
+const CLIENT = "packages/client";
+const PLEX = "IBM Plex Sans Variable";
+
+test("an upstream profile with Inter and round avatars is moved once", () => {
+  assert.deepEqual(moveProfile({ interfaceFont: "Inter", avatarRadius: 50, mode: "dark" }), {
+    interfaceFont: PLEX,
+    avatarRadius: 32,
+    mode: "dark",
+    dabloLookMoved: true,
+  });
+});
+
+test("a moved profile is returned unchanged, even with Inter and circles", () => {
+  const stored = { interfaceFont: "Inter", avatarRadius: 50, dabloLookMoved: true };
+  assert.equal(moveProfile(stored), stored);
+  assert.deepEqual(stored, { interfaceFont: "Inter", avatarRadius: 50, dabloLookMoved: true });
+});
+
+test("other stored choices are kept", () => {
+  assert.deepEqual(moveProfile({ interfaceFont: "Lexend", avatarRadius: 20 }), {
+    interfaceFont: "Lexend",
+    avatarRadius: 20,
+    dabloLookMoved: true,
+  });
+});
+
+test("a missing theme is unchanged", () => {
+  assert.equal(moveProfile(undefined), undefined);
+  assert.equal(moveProfile(null), null);
+});
+
+test("the stored object is not mutated", () => {
+  const stored = { interfaceFont: "Inter", avatarRadius: 50 };
+  moveProfile(stored);
+  assert.deepEqual(stored, { interfaceFont: "Inter", avatarRadius: 50 });
+});
+
+let root;
+// Built once: copying the client and applying every rule takes a few seconds.
+function branded() {
+  if (!root) {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "look-"));
+    fs.cpSync(path.join(WEB, CLIENT), path.join(root, CLIENT), {
+      recursive: true,
+      filter: (src) => path.basename(src) !== "node_modules",
+    });
+    applyRules(root, rules);
+  }
+  return root;
+}
+const read = (rel) => fs.readFileSync(path.join(branded(), CLIENT, rel), "utf8");
+
+test("the shipped move is the tested move, run when the theme is hydrated", { skip }, () => {
+  assert.equal(
+    read("components/state/stores/dabloMoveProfile.ts"),
+    fs.readFileSync(path.join(BRAND, "look/moveProfile.ts"), "utf8"),
+  );
+  const theme = read("components/state/stores/Theme.ts");
+  assert.match(theme, /import \{ moveProfile \} from "\.\/dabloMoveProfile";/);
+  assert.match(theme, /clean\(stored: Partial<TypeTheme>\): TypeTheme \{[^}]*const input = moveProfile\(stored\);/);
+  assert.match(theme, /dabloLookMoved: boolean;/);
+});
+
+test("new profiles get IBM Plex Sans, soft-square avatars and the marker", { skip }, () => {
+  const theme = read("components/state/stores/Theme.ts");
+  const defaults = theme.slice(theme.indexOf("default(): TypeTheme {"), theme.indexOf("clean("));
+  assert.match(defaults, /interfaceFont: "IBM Plex Sans Variable",/);
+  assert.match(defaults, /avatarRadius: 32,/);
+  assert.match(defaults, /dabloLookMoved: true,/);
+});
+
+test("the avatar 'Rounded' preset is 32 and Custom excludes it", { skip }, () => {
+  const menu = read("components/app/interface/settings/user/appearance/AppearanceMenu.tsx");
+  assert.ok(!/avatarRadius (===|=|<|>) 15\b/.test(menu));
+  assert.match(menu, /groupActive=\{state\.theme\.avatarRadius === 32\}/);
+  assert.match(menu, /\(state\.theme\.avatarRadius = 32\)/);
+  assert.match(menu, /avatarRadius > 0 && state\.theme\.avatarRadius < 32\) \|\|\s+\(state\.theme\.avatarRadius > 32 && state\.theme\.avatarRadius < 50\)/);
+});
+
+test("the PostCSS plugin is shipped and registered after Panda", { skip }, () => {
+  assert.equal(read("postcss-radius.cjs"), fs.readFileSync(path.join(BRAND, "postcss-radius.cjs"), "utf8"));
+  const config = read("postcss.config.cjs");
+  assert.ok(config.indexOf('require("@pandacss/dev/postcss")()') < config.indexOf('require("./postcss-radius.cjs")()'));
+});
+
+test("radius tokens follow the corner table; full is 10px, circle stays", { skip }, () => {
+  const theme = read("components/ui/themes/stoatWebTheme.ts");
+  const want = { none: "0px", xs: "3px", sm: "6px", md: "8px", lg: "10px", li: "12px", xl: "12px", xli: "16px", xxl: "16px", full: "10px", circle: "100%" };
+  for (const [k, v] of Object.entries(want)) assert.match(theme, new RegExp(`\\n    ${k}: "${v}",\\n`), k);
+});
+
+test("connected groups keep one shape with 10px outer ends", { skip }, () => {
+  const button = read("components/ui/components/design/Button.tsx");
+  assert.match(button, /style\.group === "standard" && !style\.groupActive\s+\? "round"\s+: "square"/);
+  for (const size of ["16px", "20px", "28px", "48px", "68px", "18px"]) assert.ok(!button.includes(`"--max-radius": "${size}"`), size);
+  assert.equal(button.split('"--max-radius": "10px"').length - 1, 5);
+  assert.ok(button.includes('"--max-radius": "32%"'));
+});
+
+test("icons default to Material Symbols Rounded, filled", { skip }, () => {
+  const symbol = read("components/ui/components/utils/Symbol.tsx");
+  assert.ok(symbol.includes('material-symbols-${local.type ?? "rounded"}'));
+  assert.ok(symbol.includes('"FILL" ${local.fill !== false ? 1 : 0}'));
+  const base = path.join(branded(), CLIENT);
+  const outlined = ["src", "components"]
+    .flatMap((d) => fs.globSync(`${d}/**/*.{ts,tsx}`, { cwd: base }))
+    .filter((rel) => fs.readFileSync(path.join(base, rel), "utf8").includes("material-symbols-outlined"));
+  assert.deepEqual(outlined, []);
+});
+
+test("avatars, server icons and round icon buttons of 22px or more are soft squares", { skip }, () => {
+  const avatar = read("components/ui/components/design/Avatar.tsx");
+  assert.match(avatar, /props\.shape === "circle" && \(props\.size \?\? 32\) >= 22\s+\? \{ "border-radius": "32%" \}/);
+  const soft = {
+    "components/ui/components/design/IconButton.tsx": 1,
+    "components/ui/components/design/CategoryButton.tsx": 1,
+    "src/interface/navigation/servers/ServerList.tsx": 1,
+    "components/ui/components/features/texteditor/codeMirrorAutoComplete.ts": 1,
+    "components/ui/components/features/voice/VoiceChannelPreview.tsx": 1,
+    "components/ui/components/features/voice/callCard/VoiceCallCardPiP.tsx": 1,
+    "components/ui/components/utils/files/FileInput.tsx": 2,
+    "components/app/interface/settings/server/roles/ServerRoleEditor.tsx": 1,
+    "components/ui/components/utils/ListView2.tsx": 1,
+    "components/app/interface/settings/server/roles/ServerRoleOverview.tsx": 1,
+    "components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx": 1,
+    "components/app/interface/channels/text/Message.tsx": 1,
+    "components/ui/components/design/ImageCropper.tsx": 1,
+    "components/ui/components/design/ColourPicker.tsx": 1,
+  };
+  for (const [rel, n] of Object.entries(soft)) assert.equal(read(rel).split('"32%"').length - 1, n, rel);
+});
