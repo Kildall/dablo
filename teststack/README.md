@@ -299,3 +299,28 @@ one-use invite with the server CLI (`docker exec dablotest_api ./revolt-delta ad
 registers `e2e-admin-<hex>@example.invalid`, and promotes it (`admin user promote <id>`). The password
 is printed only in the `export` line on stdout. **Each run leaves one privileged test account in the
 stack's database copy**; it is deleted together with the stack (`destroy.sh`, plan 6).
+
+### Brand guard (`e2e/specs/brand.spec.ts`)
+
+The by-hand half of the rebrand spec's "The guard" (`docs/superpowers/specs/2026-12-07-dablo-rebrand-design.md`).
+No CI job runs it. Run it **after each upstream refresh and before each rollout of a web image**, with that
+image deployed on the test stack:
+
+```sh
+teststack/deploy.sh --web-tag sha-<full sha> --server-tag <as running> --livekit-tag <as running>
+teststack/e2e/run.sh --project=chromium specs/brand.spec.ts
+```
+
+It fails on any visible "Stoat" (text, `title`, `aria-label`, `alt`, `placeholder`, shadow roots included) or
+any link to a Stoat-run site on login, sign-up, home (`/friends`), a server channel and every user-settings
+page; on a tab title, manifest name or favicon that is not Dablo's (`ICON_SHA256` in `e2e/lib/brand.ts` is the
+hash of `web/packages/client/assets/web/icon.ico`: update it when `brand/mark/build-icons.sh` changes the
+icon); on corners off the spec's table (a filled button, a message avatar, a rail server icon, the status dot,
+the three options of the Light / Dark / System selector chosen and not chosen); on an interface font other
+than IBM Plex Sans or icons other than Material Symbols Rounded filled on a fresh profile; and when a stored
+Inter / round-avatar profile is not moved once (or an Inter chosen afterwards does not stick).
+
+It also saves `brand-login.png`, `brand-chat.png`, `brand-settings.png` (dark, 1280x800, the scene of
+the spec's `preview-spike.spec.ts.txt`) and `brand-menu.png` in `e2e/test-results/`. Compare them by eye
+with `approved-chat.png` and `approved-settings.png` in the spec's assets folder; the last accepted ones are in
+its `final/` subfolder. There is no pixel-diff gate.

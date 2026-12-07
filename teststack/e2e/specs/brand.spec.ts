@@ -1,0 +1,233 @@
+import {
+  accountEntry,
+  createServerWithVoiceChannel,
+  expect,
+  joinServer,
+  newClientPage,
+  test,
+} from "../lib/session";
+import { apiAs, closeAll, newUser, openSettings, shot } from "../lib/social";
+import {
+  ICON_SHA256,
+  UPSTREAM_THEME,
+  avatarRadiusNear,
+  bodyFont,
+  darkScene,
+  expectNoStoat,
+  expectRadii,
+  iconStyle,
+  radii,
+  seedTheme,
+  sha256,
+  stored,
+} from "../lib/brand";
+
+// The brand guard: the spec's "The guard" (docs/superpowers/specs/
+// 2026-12-07-dablo-rebrand-design.md). Run after each upstream refresh and before
+// each rollout. Screenshots brand-login, brand-chat and brand-settings are for
+// comparing by eye with approved-chat.png and approved-settings.png in the spec's
+// assets folder (same scene as the preview script that made them); no pixel diff.
+
+const PLEX = "IBM Plex Sans Variable";
+const FILLED = /"FILL" 1(\D|$)/;
+
+/** Every user-settings page reachable from the sidebar (UserSettings.tsx), minus Log Out. */
+const SETTINGS_PAGES: (string | RegExp)[] = [
+  "My Account",
+  "Profile",
+  "Sessions",
+  "My Bots",
+  "Feedback",
+  /^Voice( & Video)?$/,
+  "Appearance",
+  "Notifications",
+  "Language",
+  "Advanced",
+];
+
+test("login and sign-up: name, mark, links, corners, typeface", async ({ browser, baseURL }, testInfo) => {
+  const anon = await newClientPage(browser, baseURL);
+  try {
+    await darkScene(anon);
+    await anon.goto("/login/auth");
+    const logIn = anon.getByRole("button", { name: "Log in", exact: true });
+    await expect(logIn).toBeVisible({ timeout: 60_000 });
+
+    await expect(anon).toHaveTitle("Dablo");
+    await expectNoStoat(anon, "the login page");
+
+    const manifestHref = await anon.locator('link[rel="manifest"]').getAttribute("href");
+    expect(manifestHref, "manifest link").toBeTruthy();
+    const manifest = (await (await anon.request.get(new URL(manifestHref!, anon.url()).href)).json()) as {
+      name?: string;
+      short_name?: string;
+    };
+    expect(manifest.name).toBe("Dablo");
+    expect(manifest.short_name).toBe("Dablo");
+
+    const iconHref = await anon.locator('link[rel~="icon"]').first().getAttribute("href");
+    expect(iconHref, "favicon link").toBeTruthy();
+    const icon = await anon.request.get(new URL(iconHref!, anon.url()).href);
+    expect(icon.ok(), `favicon ${iconHref}`).toBe(true);
+    expect(sha256(await icon.body()), "favicon bytes equal web/packages/client/assets/web/icon.ico").toBe(ICON_SHA256);
+
+    // A filled button (Button.tsx, size sm, round): the pill becomes 10px.
+    await expectRadii(logIn, ["10px", "10px", "10px", "10px"], "the Log in button");
+    // A fresh profile: IBM Plex Sans and rounded filled icons.
+    expect(await bodyFont(anon)).toBe(PLEX);
+
+    await anon.evaluate(() => document.fonts.ready);
+    await anon.waitForTimeout(4000);
+    await shot(anon, testInfo, "brand-login");
+
+    await anon.goto("/login/create");
+    await expect(anon.getByRole("button", { name: "Create account", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expectNoStoat(anon, "the sign-up page");
+  } finally {
+    await closeAll([anon]);
+  }
+});
+
+test("chat, settings and home: name, links, corners, selectors, icons, typeface", async (
+  { browser, baseURL },
+  testInfo,
+) => {
+  test.setTimeout(600_000);
+  const a = await newUser(browser, baseURL, "ana");
+  const b = await newUser(browser, baseURL, "beto");
+  try {
+    for (const p of [a.page, b.page]) await darkScene(p);
+
+    // The scene of preview-spike.spec.ts.txt: a server with a voice channel, two
+    // members, six messages in the text channel.
+    const server = await createServerWithVoiceChannel(a.page, "casa");
+    await joinServer(b.page, server.inviteCode);
+    const apiA = await apiAs(a.page);
+    const apiB = await apiAs(b.page);
+    const srv = await apiA.get<{ channels: string[] }>(`/servers/${server.serverId}`);
+    const text = srv.channels.find((c) => c !== server.voiceChannelId) ?? srv.channels[0];
+    const lines: [typeof apiA, string][] = [
+      [apiA, "che, alguien para jugar esta noche?"],
+      [apiB, "yo me sumo tipo 22"],
+      [apiB, "aviso que hoy estoy con el micro nuevo"],
+      [apiA, "joya. armo la sala y les paso el link"],
+      [apiA, "**ojo** que el server se reinicia a las 3"],
+      [apiB, "anotado `03:00` :thumbsup:"],
+    ];
+    for (const [api, content] of lines) await api.post(`/channels/${text}/messages`, { content });
+
+    await a.page.goto(`/server/${server.serverId}/channel/${text}`);
+    await a.page.getByText("anotado").first().waitFor({ timeout: 60_000 });
+    await expectNoStoat(a.page, "a server channel");
+
+    // A message avatar (no explicit shape: the avatar-shape setting, default 32).
+    await expect.poll(() => avatarRadiusNear(a.page, "che, alguien para jugar esta noche?")).toBe("32%");
+    // A status dot stays round: the presence dot is an SVG circle
+    // (UserStatus.Graphic), not a box with a radius, so check that it is one.
+    const dot = a.page.locator('svg circle[cx="27"][cy="27"]').first();
+    await expect(dot).toBeVisible();
+    const box = (await dot.boundingBox())!;
+    expect(Math.abs(box.width - box.height), "status dot is round").toBeLessThan(0.5);
+    // A server icon in the rail (Avatar shape="circle", 22px or more) is a soft square.
+    const serverIcon = a.page.locator(`a[href^="/server/${server.serverId}"] svg foreignObject > div`).first();
+    await expectRadii(serverIcon, ["32%", "32%", "32%", "32%"], "the server icon in the rail");
+
+    expect(await bodyFont(a.page)).toBe(PLEX);
+    const gear = await iconStyle(a.page, "settings");
+    expect(gear.family).toBe("Material Symbols Rounded");
+    expect(gear.variation).toMatch(FILLED);
+
+    await a.page.evaluate(() => document.fonts.ready);
+    await a.page.waitForTimeout(1000);
+    await shot(a.page, testInfo, "brand-chat");
+
+    // Context-menu radio glyphs keep "off" as an outline (FILL 0).
+    await a.page.locator(`a[href^="/server/${server.serverId}"]`).first().click({ button: "right" });
+    await a.page.locator("#floating").getByText("Notifications", { exact: true }).hover();
+    const off = await iconStyle(a.page, "radio_button_unchecked");
+    expect(off.family).toBe("Material Symbols Rounded");
+    expect(off.variation).toMatch(/"FILL" 0(\D|$)/);
+    await shot(a.page, testInfo, "brand-menu");
+    await a.page.keyboard.press("Escape");
+
+    // Appearance: the option selector (Light / Dark / System).
+    await openSettings(a.page, a.creds.username);
+    await a.page.getByText("Appearance", { exact: true }).first().click();
+    const light = a.page.getByRole("button", { name: "Light", exact: true });
+    const dark = a.page.getByRole("button", { name: "Dark", exact: true });
+    const system = a.page.getByRole("button", { name: "System", exact: true });
+    await expect(system).toBeVisible();
+    const START = ["10px", "0px", "0px", "10px"];
+    const MIDDLE = ["0px", "0px", "0px", "0px"];
+    const END = ["0px", "10px", "10px", "0px"];
+    // System is chosen on a fresh profile.
+    await expectRadii(light, START, "Light (not chosen)");
+    await expectRadii(dark, MIDDLE, "Dark (not chosen)");
+    await expectRadii(system, END, "System (chosen)");
+    expect(await system.evaluate((el) => getComputedStyle(el.parentElement!).columnGap), "selector gaps").toBe("2px");
+    const bg = (l: typeof light) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await bg(system), "the chosen option differs by colour").not.toBe(await bg(dark));
+
+    await dark.click();
+    await expectRadii(dark, MIDDLE, "Dark (chosen)");
+    await expectRadii(system, END, "System (not chosen)");
+    await light.click();
+    await expectRadii(light, START, "Light (chosen)");
+    await expectRadii(dark, MIDDLE, "Dark (not chosen again)");
+    await system.click();
+    await expectRadii(system, END, "System (chosen again)");
+    expect(await radii(light)).toEqual(START);
+
+    await a.page.evaluate(() => document.fonts.ready);
+    await a.page.waitForTimeout(1000);
+    await shot(a.page, testInfo, "brand-settings");
+
+    // Every user-settings page.
+    for (const name of SETTINGS_PAGES) {
+      await a.page.getByText(name, { exact: true }).first().click();
+      // Pages render without a common marker; give the content a moment.
+      await a.page.waitForTimeout(1500);
+      await expectNoStoat(a.page, `the settings page ${String(name)}`);
+    }
+    await a.page.keyboard.press("Escape");
+
+    // Home (friends is home: src/index.tsx HomeRedirect).
+    await a.page.goto("/app");
+    await expect(a.page).toHaveURL(/\/friends$/);
+    await expect(accountEntry(a.page, a.creds.username)).toBeVisible();
+    await a.page.waitForTimeout(1500);
+    await expectNoStoat(a.page, "home");
+  } finally {
+    await closeAll([a.page, b.page]);
+  }
+});
+
+test("a stored Inter / round-avatar profile is moved once", async ({ browser, baseURL }) => {
+  const u = await newUser(browser, baseURL, "move");
+  try {
+    await seedTheme(u.page, u.id, UPSTREAM_THEME);
+    await u.page.goto("/friends");
+    await expect(accountEntry(u.page, u.creds.username)).toBeVisible({ timeout: 60_000 });
+
+    await expect
+      .poll(() => stored(u.page, u.id, "theme"), { message: "stored theme after the move" })
+      .toMatchObject({ interfaceFont: PLEX, avatarRadius: 32, dabloLookMoved: true });
+    expect(await bodyFont(u.page)).toBe(PLEX);
+
+    // Switching back to Inter is kept across a reload.
+    await openSettings(u.page, u.creds.username);
+    await u.page.getByText("Appearance", { exact: true }).first().click();
+    await u.page.locator("button").filter({ hasText: "Interface Font" }).click();
+    await u.page.locator('mdui-menu-item[value="Inter"]').click();
+    await expect
+      .poll(() => stored(u.page, u.id, "theme"), { message: "Inter reached IndexedDB" })
+      .toMatchObject({ interfaceFont: "Inter" });
+
+    await u.page.reload();
+    await expect(accountEntry(u.page, u.creds.username)).toBeVisible({ timeout: 60_000 });
+    expect(await bodyFont(u.page)).toBe("Inter");
+    expect(await stored(u.page, u.id, "theme")).toMatchObject({ interfaceFont: "Inter", avatarRadius: 32 });
+  } finally {
+    await closeAll([u.page]);
+  }
+});
