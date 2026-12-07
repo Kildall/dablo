@@ -115,11 +115,16 @@ test run passed), LiveKit unchanged at `sha-4d2978d…`. No database migration w
 Built on branch `dablo-rebrand` (design: `docs/superpowers/specs/2026-12-07-dablo-rebrand-design.md`; how it works: `brand/README.md`). Left for the owner:
 
 - **Rollout to live.** The new web image, and the next server image (the four email templates change in the server).
-- **Merge to `main`.** The Squirrel `iconUrl` points at `main` on GitHub, so it resolves only after the merge. The merge also moves `:latest`.
+- **Merge to `main`.** The Squirrel `iconUrl` points at `main` on GitHub, so it resolves only after the merge. The merge also moves `:latest`. `DABLO_DESKTOP_BUILD` is still 1 and tag `v1.6.1` exists, so the `Desktop` run on the merge fails at "Refuse to reuse a version" until it is bumped for the renamed release; that red run is expected. After the merge, remove `dablo-rebrand` from the branch list in `docker-web.yml`.
 - **Desktop release.** The application id is new (`ar.kildall.Dablo`), so users install fresh and log in again. Not tested on Windows or macOS: the installer, the icons in a real `.app` and `.exe`, `dablo://` registration, the Windows notification id. Only the Linux arm64 build was run.
+  - Before publishing it, test updating an OLD installed Windows build from the feed. Squirrel may unpack the `Dablo` package under the old install root, whose stub launches `stoat-desktop.exe`, leaving an app that does not start. If so, users must uninstall first.
+  - The installer's copyright line is upstream's ("Copyright (C) 2025 Revolt Platforms LTD"), kept on purpose (AGPL).
+  - The Linux virtual audio devices are now `dablo-virtual-sink` / `dablo-virtual-source`; the web client accepts the new and the old `stoat-virtual-source`, so old desktop builds keep screen-share audio until reinstalled.
+- **Known, not visible (upstream behaviour):** the client still sends hidden requests to Stoat-run hosts: `geo.revolt.chat` (AgeGate; with `throwOnError`, an outage there could break mature channels), `static.stoat.chat` (Unicode emoji images), `cdn.revoltusercontent.com` (custom-emoji preview in the editor).
+- **Emails:** the production-mode templates (`*.html`, `*.txt`) still name Stoat; only the whitelabel ones, which a non-production instance sends, were cleaned.
+- **Web rollback:** rolling the web image back to a pre-rebrand build drops the one-time-move marker from users' stored theme, so a later re-rollout moves them again and overwrites a deliberate switch back to Inter or round avatars.
+- **Guard weaknesses to tighten later:** fixed 1500 ms sleeps on the settings pages; the status-dot check cannot fail.
 - **Open owner decisions:**
   - the ring on the chosen colour swatch;
-  - the Squirrel copyright text, now "Licensed under the GNU AGPL v3";
-  - the Linux virtual audio devices, still named `stoat-virtual-*` (the web client finds the mic by that name);
-  - items removed in the wording task, easy to restore: the changelog popup and "What's New", `/discover`, the loading-screen troubleshooting button, the spam-error support link, Gifbox "Learn more", the MyBots documentation entry;
-  - inflected "Stoat" forms in some non-English translations.
+  - items removed in the wording task, easy to restore: the changelog popup and "What's New", `/discover` and the server settings Discover entry, the loading-screen troubleshooting button, the spam-error support link, Gifbox "Learn more", the MyBots documentation entry.
+- Inflected "Stoat" and leftover "Revolt" in translations are rewritten to Dablo in `msgstr` only (`name-po-inflected`; the forms are pinned in `brand/test/name.test.mjs`).
