@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 
 import { version } from "../../package.json";
 
-// stoat:// links wait in the main process until the app is ready for them,
+// dablo:// links wait in the main process until the app is ready for them,
 // so a reload before then loses nothing
 let onNavigate: ((path: string) => void) | undefined;
 async function takeNavigation() {

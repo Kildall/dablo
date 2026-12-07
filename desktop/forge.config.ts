@@ -13,9 +13,9 @@ import path from "node:path";
 // import { globSync } from "node:fs";
 
 const STRINGS = {
-  author: "Revolt Platforms LTD",
-  name: "Stoat",
-  execName: "stoat-desktop",
+  author: "Kildall",
+  name: "Dablo",
+  execName: "dablo",
   description: "Open source user-first chat platform.",
 };
 
@@ -28,19 +28,20 @@ const makers: ForgeConfig["makers"] = [
   new MakerSquirrel({
     name: STRINGS.name,
     authors: STRINGS.author,
-    // todo: hoist this
-    iconUrl: `https://stoat.chat/app/assets/icon-DUSNE-Pb.ico`,
+    // Control Panel's icon for the installed app; resolves once this file is on main
+    iconUrl:
+      "https://raw.githubusercontent.com/Kildall/dablo/main/desktop/assets/desktop/icon.ico",
     // todo: loadingGif
     setupIcon: `${ASSET_DIR}/icon.ico`,
     description: STRINGS.description,
     exe: `${STRINGS.execName}.exe`,
     setupExe: `${STRINGS.execName}-setup.exe`,
-    copyright: "Copyright (C) 2025 Revolt Platforms LTD",
+    copyright: "Licensed under the GNU AGPL v3",
   }),
   new MakerZIP({}),
   new MakerFlatpak({
     options: {
-      id: "chat.stoat.StoatDesktop",
+      id: "ar.kildall.Dablo",
       description: STRINGS.description,
       productName: STRINGS.name,
       productDescription: STRINGS.description,
@@ -54,8 +55,8 @@ const makers: ForgeConfig["makers"] = [
         "512x512": `${ASSET_DIR}/hicolor/512x512.png`,
       } as unknown,
       categories: ["Network"],
-      // open stoat:// links
-      mimeType: ["x-scheme-handler/stoat"],
+      // open dablo:// links
+      mimeType: ["x-scheme-handler/dablo"],
       modules: [
         // use the latest zypak -- Electron sandboxing for Flatpak
         {
@@ -105,8 +106,8 @@ const config: ForgeConfig = {
       : {}),
     name: STRINGS.name,
     executableName: STRINGS.execName,
-    // open stoat:// links (on mac)
-    protocols: [{ name: STRINGS.name, schemes: ["stoat"] }],
+    // open dablo:// links (on mac)
+    protocols: [{ name: STRINGS.name, schemes: ["dablo"] }],
     icon: `${ASSET_DIR}/icon`,
     // extraResource: [
     //   // include all the asset files

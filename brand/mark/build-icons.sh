@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Regenerate Dablo's web brand files from the SVGs in brand/mark/.
-#   brand/mark/build-icons.sh [all|wordmark|icons|previews]    (default: all)
+# Regenerate Dablo's web and desktop brand files from the SVGs in brand/mark/.
+#   brand/mark/build-icons.sh [all|wordmark|icons|desktop|previews]    (default: all)
 # wordmark: brand/mark/wordmark.svg from IBM Plex Sans Bold (wordmark.py; the font
 #           is downloaded and checked against FONT_SHA256, never kept)
 # icons:    the six files of web/packages/client/assets/web/ (icon.ico,
 #           android-chrome-192x192.png, android-chrome-512x512.png,
 #           masking-512x512.png, monochrome.svg, wordmark.svg)
+# desktop:  the desktop app's icons in desktop/assets/desktop/ (icon.svg, icon.png,
+#           icon@2x.png, icon@3x.png, iconTemplate.png, icon.ico, icon.icns,
+#           hicolor/16x16.png .. 512x512.png; badges/ is left alone) and their
+#           contact sheet desktop-icons.png in final-mark/ (below)
 # previews: the owner's PNGs in docs/superpowers/specs/2026-12-07-dablo-rebrand-assets/final-mark/
 # The Mac has no image tools: brand/mark/ is rsynced to the Pi, a throwaway
 # alpine:3.22 container (--rm, default bridge, no published ports) runs this
@@ -29,7 +33,7 @@ INK_LIGHT='#1a1a1a' # lettering on the light background, as on the approved page
 LABEL_FONT=/usr/share/fonts/dejavu/DejaVuSans.ttf
 
 usage() {
-  echo "usage: $0 [all|wordmark|icons|previews]" >&2
+  echo "usage: $0 [all|wordmark|icons|desktop|previews]" >&2
   exit 2
 }
 
@@ -93,6 +97,88 @@ for png in pngs:
 with open(out, "wb") as ico:
     ico.write(head + entries + b"".join(pngs))
 PY
+}
+
+# pack_icns <out.icns> <type>=<png>...: an ICNS whose entries are the PNGs as they
+# are (macOS reads PNG data in every type used here)
+pack_icns() {
+  python3 - "$@" <<'PY2'
+import struct, sys
+out, entries = sys.argv[1], [a.split("=", 1) for a in sys.argv[2:]]
+body = b""
+for kind, path in entries:
+    png = open(path, "rb").read()
+    body += kind.encode() + struct.pack(">I", 8 + len(png)) + png
+with open(out, "wb") as icns:
+    icns.write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+PY2
+}
+
+# Desktop icons. Windows and Linux show the tile as it is (full bleed, like the
+# web icons); macOS draws no shape of its own, so its icon is the tile on
+# Apple's 1024 grid (824 px, 100 px margin) to sit with the other Dock icons.
+# The macOS tray takes a template image: the d·b alone, black on transparent,
+# cropped to a 384 square around the letters (tray.ts scales it to 20 px).
+build_desktop_icons() {
+  local out=/w/out/desktop t=/tmp/desk size
+  mkdir -p "$out/hicolor" "$t"
+  cp /w/mark/mark.svg "$out/icon.svg"
+  render /w/mark/mark.svg 192 192 "$out/icon.png"
+  render /w/mark/mark.svg 256 256 "$out/icon@2x.png"
+  render /w/mark/mark.svg 512 512 "$out/icon@3x.png"
+  sed 's/viewBox="0 0 512 512"/viewBox="64 60 384 384"/' /w/mark/mark-mono.svg >"$t/template.svg"
+  render "$t/template.svg" 192 192 "$out/iconTemplate.png" '#000000'
+  render /w/mark/mark-16.svg 16 16 "$out/hicolor/16x16.png"
+  for size in 32 64 128 256 512; do
+    render /w/mark/mark.svg "$size" "$size" "$out/hicolor/${size}x${size}.png"
+  done
+  # Windows: the 16 px frame from the pixel-grid drawing, as in the favicon
+  render /w/mark/mark-16.svg 16 16 "$t/ico16.png"
+  for size in 24 32 48 64 128 256; do
+    render /w/mark/mark.svg "$size" "$size" "$t/ico$size.png"
+  done
+  pack_ico "$out/icon.ico" "$t"/ico{16,24,32,48,64,128,256}.png
+  {
+    echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><g transform="translate(100 100) scale(1.609375)">'
+    grep -E '^ *<(rect|g|path|/g)[ >]' /w/mark/mark.svg
+    echo '</g></svg>'
+  } >"$t/mac.svg"
+  for size in 16 32 64 128 256 512 1024; do
+    render "$t/mac.svg" "$size" "$size" "$t/mac$size.png"
+  done
+  # 16 and 32 px as PNG (icp4, icp5), the rest as iconutil writes them
+  pack_icns "$out/icon.icns" icp4="$t/mac16.png" icp5="$t/mac32.png" \
+    ic07="$t/mac128.png" ic08="$t/mac256.png" ic09="$t/mac512.png" ic10="$t/mac1024.png" \
+    ic11="$t/mac32.png" ic12="$t/mac64.png" ic13="$t/mac256.png" ic14="$t/mac512.png"
+}
+
+# The desktop contact sheet: every generated size at actual size on the dark and
+# the light background, the small frames enlarged, the tray icons as each OS
+# shows them (macOS tints the template: black on a light menu bar, white on a dark one)
+build_desktop_preview() {
+  local out=/w/out/previews d=/w/out/desktop t=/tmp/desk name bg ink tray
+  mkdir -p "$out" "$t"
+  zoom "$d/hicolor/16x16.png" 800% "$t/z16.png"
+  zoom "$t/ico24.png" 500% "$t/z24.png"
+  magick "$t/mac1024.png" -resize 256x256 "$t/mac256r.png"
+  for name in dark light; do
+    if [ $name = dark ]; then bg=$DARK ink='#c9c6d4' tray='#ffffff'; else bg=$LIGHT ink='#55515f' tray='#000000'; fi
+    magick "$d/iconTemplate.png" -resize 20x20 -fill "$tray" -colorize 100 "$t/tray20-$name.png"
+    magick "$d/iconTemplate.png" -resize 64x64 -fill "$tray" -colorize 100 "$t/tray64-$name.png"
+    sheet "$bg" "$ink" "$t/desk-$name.png" 1240 600 \
+      "$d/hicolor/512x512.png" 24 24 -l "Linux hicolor 512 px" 24 572 \
+      "$t/mac256r.png" 560 24 -l "macOS icns: 1024 frame at 256 (Apple grid)" 560 304 \
+      "$d/icon.png" 840 24 -l "icon.png 192 (window; Windows/Linux tray)" 840 240 \
+      "$t/tray20-$name.png" 1060 24 "$t/tray64-$name.png" 1100 24 -l "macOS tray, 20 and 64" 1060 112 \
+      "$d/hicolor/128x128.png" 560 330 "$d/hicolor/64x64.png" 700 330 \
+      "$d/hicolor/32x32.png" 776 330 "$d/hicolor/16x16.png" 820 330 \
+      -l "hicolor 128, 64, 32, 16" 560 480 \
+      "$t/ico48.png" 880 330 "$t/ico32.png" 940 330 "$t/ico24.png" 984 330 "$t/ico16.png" 1020 330 \
+      -l "Windows ico 48, 32, 24, 16" 880 400 \
+      "$t/z16.png" 880 430 -l "16 px frame, 8x" 880 580 \
+      "$t/z24.png" 1030 430 -l "24 px frame, 5x" 1030 580
+  done
+  png "$t/desk-dark.png" "$t/desk-light.png" -append "$out/desktop-icons.png"
 }
 
 # sheet <bg> <label colour> <out.png> <width> <height> [<png> <x> <y>]... [-l <text> <x> <y>]...
@@ -175,8 +261,9 @@ inside() {
   case "$cmd" in
     wordmark) build_wordmark ;;
     icons) build_icons ;;
+    desktop) build_desktop_icons && build_desktop_preview ;;
     previews) build_icons && build_previews ;;
-    all) build_wordmark && build_icons && build_previews ;;
+    all) build_wordmark && build_icons && build_previews && build_desktop_icons && build_desktop_preview ;;
   esac
   chown -R "$HOST_IDS" /w
 }
@@ -190,10 +277,11 @@ fi
 
 [ $# -le 1 ] || usage
 cmd=${1:-all}
-case "$cmd" in all | wordmark | icons | previews) ;; *) usage ;; esac
+case "$cmd" in all | wordmark | icons | desktop | previews) ;; *) usage ;; esac
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 WEB_ASSETS=$ROOT/web/packages/client/assets/web
+DESKTOP_ASSETS=$ROOT/desktop/assets/desktop
 PREVIEWS=$ROOT/docs/superpowers/specs/2026-12-07-dablo-rebrand-assets/final-mark
 name=dablo-mark-$$
 
@@ -213,7 +301,10 @@ case "$cmd" in
   icons | all) rsync -a "$PI:$REMOTE_ROOT/out/web/" "$WEB_ASSETS/" ;;
 esac
 case "$cmd" in
-  previews | all)
+  desktop | all) rsync -a "$PI:$REMOTE_ROOT/out/desktop/" "$DESKTOP_ASSETS/" ;;
+esac
+case "$cmd" in
+  desktop | previews | all)
     mkdir -p "$PREVIEWS"
     rsync -a "$PI:$REMOTE_ROOT/out/previews/" "$PREVIEWS/"
     ;;

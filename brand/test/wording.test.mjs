@@ -162,6 +162,16 @@ test("feedback, source code and login footer point at Dablo's repository", { ski
   assert.ok(file("components/auth/src/AuthPage.tsx").includes(`href="${DABLO}"`));
 });
 
+test("desktop settings: no Discord presence toggle, the other toggles stay", { skip }, () => {
+  const native = sources().find((s) => s.rel === "components/app/interface/settings/user/Native.tsx").text;
+  assert.ok(!native.includes('          "discordRpc",\n'), "the discordRpc CheckboxButton is still there");
+  assert.ok(!native.includes("Discord RPC"));
+  assert.ok(!native.includes("Discord rich presence"));
+  for (const key of ["minimiseToTray", "customFrame", "spellchecker", "hardwareAcceleration"]) {
+    assert.ok(native.includes(`          "${key}",\n`), key);
+  }
+});
+
 test("Stoat-team badges are hidden, other badges stay", { skip }, () => {
   const badges = sources().find((s) => s.rel.endsWith("profiles/ProfileBadges.tsx")).text;
   for (const b of ["Founder", "Developer", "Supporter", "Translator"]) {

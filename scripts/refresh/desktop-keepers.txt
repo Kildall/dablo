@@ -1,5 +1,10 @@
 # Desktop paths that differ from upstream stoatchat/for-desktop (relative to desktop/), sorted. assets/ is not listed.
+ar.kildall.Dablo.desktop
+ar.kildall.Dablo.metainfo.xml
+chat.stoat.StoatDesktop.desktop
+chat.stoat.StoatDesktop.metainfo.xml
 forge.config.ts
+package.json
 src/main.ts
 src/native/autoLaunch.ts
 src/native/badges.ts

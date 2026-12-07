@@ -5,7 +5,7 @@ import { ipcMain } from "electron";
 import { fromActivePage } from "./window";
 
 export const autoLaunch = new AutoLaunch({
-  name: "Stoat",
+  name: "Dablo",
 });
 
 export function initAutoLaunch() {

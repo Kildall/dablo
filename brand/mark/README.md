@@ -10,7 +10,7 @@ The source of Dablo's mark (spec: `docs/superpowers/specs/2026-12-07-dablo-rebra
 | `mark-16.svg` | The mark redrawn on the 16 px grid, used only for the 16×16 favicon frame. |
 | `wordmark.svg` | "Dablo" in IBM Plex Sans Bold, tracking −0.02em, as outlines in `currentColor`. Generated: do not edit. |
 | `wordmark.py` | Writes `wordmark.svg` from the font (fontTools for outlines, HarfBuzz `hb-shape` for positions). |
-| `build-icons.sh` | Regenerates the wordmark, the web brand files and the previews (below). |
+| `build-icons.sh` | Regenerates the wordmark, the web brand files, the desktop icons and the previews (below). |
 
 ## Geometry of `mark.svg`
 
@@ -39,9 +39,10 @@ published ports) with `rsvg-convert`, ImageMagick, `py3-fonttools` and
 ImageMagick 7.1.2-15):
 
 ```bash
-brand/mark/build-icons.sh            # all: wordmark, icons, previews
+brand/mark/build-icons.sh            # all: wordmark, icons, previews, desktop
 brand/mark/build-icons.sh wordmark   # brand/mark/wordmark.svg only
 brand/mark/build-icons.sh icons      # web/packages/client/assets/web/ only
+brand/mark/build-icons.sh desktop    # desktop/assets/desktop/ and desktop-icons.png only
 brand/mark/build-icons.sh previews   # final-mark/ previews only
 ```
 
@@ -61,5 +62,19 @@ brand/mark/build-icons.sh previews   # final-mark/ previews only
     height (18 px title bar); the viewBox is the tight box of the letters.
   - `icon.ico`: 16 (from `mark-16.svg`), 32, 48, 64, 128 and 256 px frames,
     stored as PNG.
-- Previews for the owner: `docs/superpowers/specs/2026-12-07-dablo-rebrand-assets/final-mark/`.
+- Outputs in `desktop/assets/desktop/` (the desktop app's icons; `badges/` there
+  is not touched):
+  - `icon.svg`: a copy of `mark.svg`.
+  - `icon.png` (192: window icon, Windows and Linux tray), `icon@2x.png` (256),
+    `icon@3x.png` (512): `mark.svg`.
+  - `hicolor/16x16.png` (from `mark-16.svg`) to `hicolor/512x512.png`: the
+    Linux icons (flatpak maker).
+  - `icon.ico` (executable and Squirrel installer): 16 (from `mark-16.svg`),
+    24, 32, 48, 64, 128 and 256 px frames, stored as PNG.
+  - `icon.icns` (macOS): the tile on Apple's 1024 grid (824 px tile, 100 px
+    margin), 16 to 1024 px, stored as PNG.
+  - `iconTemplate.png` (macOS tray, a template image): the d·b alone in black on
+    transparent, cropped to a 384 square around the letters, 192 px.
+- Previews for the owner: `docs/superpowers/specs/2026-12-07-dablo-rebrand-assets/final-mark/`
+  (`desktop-icons.png` is the desktop icons' contact sheet).
 - PNGs carry no timestamps: a rerun with the same inputs gives the same bytes.

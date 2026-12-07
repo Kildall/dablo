@@ -53,7 +53,7 @@ export function initTray() {
   const trayIcon = createTrayIcon();
   tray = new Tray(trayIcon);
   updateTrayMenu();
-  tray.setToolTip("Stoat for Desktop");
+  tray.setToolTip("Dablo");
   tray.setImage(trayIcon);
   tray.on("click", () => toggleWindow(true));
 }
@@ -63,7 +63,7 @@ export function updateTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: "Stoat for Desktop", type: "normal", enabled: false },
+      { label: "Dablo", type: "normal", enabled: false },
       {
         label: "Version",
         type: "submenu",

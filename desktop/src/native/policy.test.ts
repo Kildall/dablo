@@ -165,7 +165,7 @@ test("a main-frame redirect is a navigation to its target", () => {
   assert.equal(allowRedirect("https://cdn.example/x", false, A), true);
 });
 
-const SELECTOR_URL = "file:///opt/Stoat/resources/selector/index.html";
+const SELECTOR_URL = "file:///opt/Dablo/resources/selector/index.html";
 const fromChat = {
   inMainWindow: true,
   isMainFrame: true,
@@ -268,7 +268,7 @@ test("window.open reaches the system only for web and mail links", () => {
     "javascript:alert(1)",
     "ms-msdt:/id",
     "smb://host/share",
-    "stoat://x",
+    "dablo://x",
     "about:blank",
     "httpx://example.com",
     "http:",

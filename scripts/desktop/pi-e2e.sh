@@ -2,7 +2,7 @@
 # Run the live desktop checks (teststack/desktop-e2e/playwright.live.config.ts) on the
 # Pi against the test stack, inside the stack's `e2e` compose service.
 #   pi-e2e.sh <dir with the unpacked e2e-linux-arm64 build> [playwright args]
-# The build dir is the one holding the `stoat-desktop` executable (Stoat-linux-arm64/).
+# The build dir is the one holding the `dablo` executable (Dablo-linux-arm64/).
 # Syncs teststack/desktop-e2e/ to the Pi, teststack/e2e/lib/ into its .e2e-lib/ and the
 # build into its app/ (rsync over ssh; scp is broken there), runs Playwright under
 # xvfb with the directory mounted at /dwork, then copies test-results/ and
@@ -31,8 +31,8 @@ if [ $# -lt 1 ]; then
 fi
 build="${1%/}"
 shift
-if [ ! -x "$build/stoat-desktop" ]; then
-  echo "no executable stoat-desktop in $build" >&2
+if [ ! -x "$build/dablo" ]; then
+  echo "no executable dablo in $build" >&2
   exit 2
 fi
 
@@ -63,7 +63,7 @@ done < <(compgen -e | grep '^E2E_' || true)
 status=0
 ssh "$PI" "cd $COMPOSE_DIR && docker compose --profile e2e run --rm -T \
   -w /dwork -v $REMOTE:/dwork \
-  -e DESKTOP_APP=/dwork/app/stoat-desktop -e $(printf '%q' "DESKTOP_EXTRA_ARGS=$APP_ARGS") $envs \
+  -e DESKTOP_APP=/dwork/app/dablo -e $(printf '%q' "DESKTOP_EXTRA_ARGS=$APP_ARGS") $envs \
   e2e xvfb-run -a -s $(printf '%q' "$XVFB_SCREEN") npx playwright test -c playwright.live.config.ts $args" || status=$?
 
 for dir in test-results playwright-report; do

@@ -57,21 +57,21 @@ jobs:
             make-args: "--targets @electron-forge/maker-zip"
             artifact-pattern: "desktop/out/make/zip/linux/**/*.zip"
             artifact-name: desktop-linux
-            exe: desktop/out/Stoat-linux-x64/stoat-desktop
-            fuse-app: desktop/out/Stoat-linux-x64/stoat-desktop
+            exe: desktop/out/Dablo-linux-x64/dablo
+            fuse-app: desktop/out/Dablo-linux-x64/dablo
             extra-args: --no-sandbox
           # e2e only: the Pi runs this build in Task 8. Not a release asset
           # (the release job downloads desktop-* only).
           - os: ubuntu-24.04-arm
             e2e_only: true
-            exe: desktop/out/Stoat-linux-arm64/stoat-desktop
+            exe: desktop/out/Dablo-linux-arm64/dablo
             extra-args: --no-sandbox
           - os: macos-latest
             make-args: "--targets @electron-forge/maker-zip"
             artifact-pattern: "desktop/out/make/zip/darwin/**/*.zip"
             artifact-name: desktop-macos
-            exe: desktop/out/Stoat-darwin-arm64/Stoat.app/Contents/MacOS/stoat-desktop
-            fuse-app: desktop/out/Stoat-darwin-arm64/Stoat.app
+            exe: desktop/out/Dablo-darwin-arm64/Dablo.app/Contents/MacOS/dablo
+            fuse-app: desktop/out/Dablo-darwin-arm64/Dablo.app
             extra-args: ""
           - os: windows-latest
             make-args: ""
@@ -79,8 +79,8 @@ jobs:
               desktop/out/make/squirrel.windows/**/*
               desktop/out/make/zip/win32/**/*.zip
             artifact-name: desktop-windows
-            exe: desktop/out/Stoat-win32-x64/stoat-desktop.exe
-            fuse-app: desktop/out/Stoat-win32-x64/stoat-desktop.exe
+            exe: desktop/out/Dablo-win32-x64/dablo.exe
+            fuse-app: desktop/out/Dablo-win32-x64/dablo.exe
             extra-args: ""
 
     runs-on: ${{ matrix.os }}
@@ -125,7 +125,7 @@ jobs:
 
       - name: Packaged output
         shell: bash
-        run: ls -la desktop/out desktop/out/Stoat-*
+        run: ls -la desktop/out desktop/out/Dablo-*
 
       - name: Set up xvfb
         if: runner.os == 'Linux'
@@ -161,7 +161,7 @@ jobs:
 
       - name: Pack arm64 e2e build
         if: matrix.e2e_only
-        run: tar -czf e2e-linux-arm64.tgz -C desktop/out Stoat-linux-arm64
+        run: tar -czf e2e-linux-arm64.tgz -C desktop/out Dablo-linux-arm64
 
       - name: Upload arm64 e2e build
         if: matrix.e2e_only

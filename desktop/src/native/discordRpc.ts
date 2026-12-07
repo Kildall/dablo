@@ -1,44 +1,9 @@
-import { Client } from "discord-rpc";
+// Discord presence is off in Dablo. Upstream's version used upstream's own
+// Discord application and showed the user's Discord contacts an invitation to
+// upstream's service, with a link to its site. The web setting that turns it
+// on is hidden by the brand layer (brand/rules/wording.mjs); config.ts still
+// calls these when the stored setting changes, so they stay, doing nothing.
 
-import { config } from "./config";
+export async function initDiscordRpc() {}
 
-// internal state
-let rpc: Client;
-
-export async function initDiscordRpc() {
-  if (!config.discordRpc) return;
-
-  // clean up existing client if one exists
-  rpc?.removeAllListeners();
-
-  try {
-    rpc = new Client({ transport: "ipc" });
-
-    rpc.on("ready", () =>
-      rpc.setActivity({
-        state: "stoat.chat",
-        details: "Chatting with others",
-        largeImageKey: "qr",
-        largeImageText: "Join Stoat!",
-        buttons: [
-          {
-            label: "Join Stoat",
-            url: "https://stoat.chat/",
-          },
-        ],
-      }),
-    );
-
-    rpc.on("disconnected", reconnect);
-
-    await rpc.login({ clientId: "872068124005007420" });
-  } catch {
-    reconnect();
-  }
-}
-
-const reconnect = () => setTimeout(() => initDiscordRpc(), 1e4);
-
-export async function destroyDiscordRpc() {
-  rpc?.destroy();
-}
+export async function destroyDiscordRpc() {}

@@ -5,9 +5,9 @@
   <!-- Nothing is loaded from anywhere: only the script below (by its hash; a
        changed script needs a new one, which tests/ci/desktop-selector.bats
        prints) and this page's own styles. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D/nxWq1nFENUaAgfgZn1LwODZgM1X+47iXYVWIYyPBU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z+ryOk3/gDMtL2uGgpjodp9Pp5bBuYJImWBuc5evfoM='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stoat — Server Selector</title>
+  <title>Dablo — Server Selector</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -663,7 +663,7 @@
   </div>
 
   <div class="header">
-    <h1>Stoat</h1>
+    <h1>Dablo</h1>
     <p>Server Selector</p>
   </div>
 
@@ -726,7 +726,7 @@
       if (msg.includes("INVALID_URL")) return "Enter a web address such as chat.example.com.";
       if (msg.includes("STORE_UNAVAILABLE")) return "Could not read your saved servers (servers.json). The file was left as it is.";
       if (msg.includes("TIMEOUT")) return "Server took too long to respond. Check the URL and try again.";
-      if (msg.includes("INVALID_RESPONSE")) return "Not a valid Revolt/Stoat server at this address.";
+      if (msg.includes("INVALID_RESPONSE")) return "Not a valid Dablo server at this address.";
       if (msg.includes("DUPLICATE")) return "This server is already in your list.";
       if (msg.includes("NETWORK_ERROR")) return "Could not reach the server. Check your connection and the URL.";
       return msg;

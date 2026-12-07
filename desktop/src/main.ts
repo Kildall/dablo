@@ -76,7 +76,7 @@ const onNotifyUser = (_info: IUpdateInfo) => {
 
 if (acquiredLock) {
   if (process.platform === "linux") {
-    app.setDesktopName("chat.stoat.StoatDesktop");
+    app.setDesktopName("ar.kildall.Dablo");
   } else {
     // start auto update logic; a missing or broken updater (an unpackaged
     // run, a platform without one) must never stop the app from starting
@@ -93,7 +93,7 @@ if (acquiredLock) {
     }
   }
 
-  // facilitate stoat:// links
+  // facilitate dablo:// links
   registerProtocol();
 
   // necessary macOS glue
@@ -115,7 +115,7 @@ if (acquiredLock) {
   app.on("ready", async () => {
     // Windows specific fix for notifications (before the auto-connect hint)
     if (process.platform === "win32") {
-      app.setAppUserModelId("chat.stoat.notifications");
+      app.setAppUserModelId("ar.kildall.Dablo");
     }
 
     // create window and application contexts
@@ -147,7 +147,7 @@ if (acquiredLock) {
     }
   });
 
-  // Focus the window if we try to launch again, following any stoat:// link
+  // Focus the window if we try to launch again, following any dablo:// link
   // it was launched with (Windows and Linux)
   app.on("second-instance", (_event, argv) => {
     const link = findDeepLink(argv);

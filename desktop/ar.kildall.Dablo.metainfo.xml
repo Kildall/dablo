@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop">
+  <id>ar.kildall.Dablo</id>
+  <launchable type="desktop-id">ar.kildall.Dablo.desktop</launchable>
+  <name>Dablo</name>
+  <developer id="ar.kildall">
+    <name>Kildall</name>
+  </developer>
+  <summary>Open source, user-first chat platform</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0</project_license>
+  <icon type="stock">ar.kildall.Dablo</icon>
+  <description>
+    <p>Dablo is an open source, user-first chat platform. Send messages, share
+      images, mention users, and join voice channels — all from a native desktop
+      application.</p>
+  </description>
+  <categories>
+    <category>Network</category>
+    <category>InstantMessaging</category>
+    <category>Chat</category>
+  </categories>
+  <url type="bugtracker">https://github.com/Kildall/dablo/issues</url>
+  <url type="homepage">https://github.com/Kildall/dablo</url>
+  <url type="vcs-browser">https://github.com/Kildall/dablo</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">intense</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+    <content_attribute id="social-contacts">intense</content_attribute>
+  </content_rating>
+  <requires>
+    <display_length compare="ge">940</display_length>
+    <internet>always</internet>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+</component>

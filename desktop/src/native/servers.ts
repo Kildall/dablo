@@ -264,7 +264,7 @@ async function openStart() {
 function showSwitchHint() {
   const keys = process.platform === "darwin" ? "Cmd+Shift+S" : "Ctrl+Shift+S";
   new Notification({
-    title: "Stoat",
+    title: "Dablo",
     body: `Press ${keys} to switch servers. Also in the tray menu.`,
     silent: true,
   }).show();
@@ -274,7 +274,7 @@ function showSwitchHint() {
  * Open a server's chat in its own session
  */
 export function connectTo(server: ServerEntry) {
-  // a stoat:// link nobody followed yet stays with the server it came for
+  // a dablo:// link nobody followed yet stays with the server it came for
   if (current?.id !== server.id) clearPendingDeepLink();
   current = manager.markConnected(server.id);
   showView({

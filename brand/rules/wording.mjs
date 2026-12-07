@@ -593,6 +593,25 @@ const GIFBOX_LEARN_MORE_URL = "https://stoat.gg/meet-gifbox";
   ),
 ];
 
+// Settings, Desktop: Discord presence is off in Dablo's desktop app
+// (desktop/src/native/discordRpc.ts never starts it: it ran under Stoat's Discord
+// application and showed "Join Stoat" with a stoat.chat button), so its toggle
+// ("Rep Dablo using Discord rich presence") goes. The config key stays: the app
+// still syncs it.
+const desktopSettings = [
+  remove(
+    "wording/desktop-discord-rpc",
+    `${C}/components/app/interface/settings/user/Native.tsx`,
+    `        {CheckboxButton(
+          "discordRpc",
+          "groups_2",
+          t\`Discord RPC\`,
+          t\`Rep Dablo using Discord rich presence.\`,
+        )}
+`,
+  ),
+];
+
 export default [
   ...appUpsell,
   ...loginFooter,
@@ -607,4 +626,5 @@ export default [
   ...modals,
   ...support,
   ...gifs,
+  ...desktopSettings,
 ];

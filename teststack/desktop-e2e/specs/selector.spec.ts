@@ -385,7 +385,7 @@ test("navigation is locked", async () => {
   });
 });
 
-test("a stoat:// link is not carried over to another server", async () => {
+test("a dablo:// link is not carried over to another server", async () => {
   test.setTimeout(120_000);
   await withStubs(2, async ([a, b], apps) => {
     type Nav = { native: { onNavigate(cb: (path: string) => void): void }; __nav?: string[] };
@@ -409,7 +409,7 @@ test("a stoat:// link is not carried over to another server", async () => {
     await addServer(sel, a.url);
     let chat = await connect(app, sel, a);
     // arrives while server A is shown; its page has not asked for links yet
-    await sendLink(app, "stoat://channel/for-a");
+    await sendLink(app, "dablo://channel/for-a");
 
     sel = await switchServer(app, chat);
     await addServer(sel, b.url);
@@ -419,7 +419,7 @@ test("a stoat:// link is not carried over to another server", async () => {
     expect(await followed(chat)).toEqual([]);
 
     // a link that arrives for the server on screen is followed there
-    await sendLink(app, "stoat://channel/for-b");
+    await sendLink(app, "dablo://channel/for-b");
     await expect.poll(() => followed(chat)).toEqual(["/channel/for-b"]);
   });
 });
