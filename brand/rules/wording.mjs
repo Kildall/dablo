@@ -174,6 +174,23 @@ const discover = [
   remove("wording/discover-route", INDEX, '      <Route path="/discover/*" component={Discover} />\n'),
 ];
 
+// Server settings: the Discover entry opens an empty page, as its content
+// (shared/Discoverable.tsx) is isStoat-only. Nothing else opens that page; its
+// render case stays, unreachable.
+const serverSettings = [
+  remove(
+    "wording/server-settings-discover",
+    `${C}/components/app/interface/settings/ServerSettings.tsx`,
+    `            {
+              id: "discover",
+              hidden: !(server.ownerId === user()?.id),
+              icon: <Symbol size={20}>public</Symbol>,
+              title: <Trans>Discover</Trans>,
+            },
+`,
+  ),
+];
+
 // Settings, Feedback: the three GitHub links point at Dablo's issues; the Lounge
 // entries go, and with them everything the page used only for them. The shorter
 // link fits on one line, as prettier formats it.
@@ -617,6 +634,7 @@ export default [
   ...loginFooter,
   ...home,
   ...discover,
+  ...serverSettings,
   ...feedback,
   ...settings,
   ...language,

@@ -181,3 +181,12 @@ test("Stoat-team badges are hidden, other badges stay", { skip }, () => {
   // the card must not render empty for someone with only hidden badges
   assert.ok(!badges.includes("<Show when={props.user.badges}>"));
 });
+
+test("server settings: no Discover entry, the other entries stay", { skip }, () => {
+  const settings = sources().find((s) => s.rel === "components/app/interface/settings/ServerSettings.tsx").text;
+  assert.ok(!settings.includes('id: "discover",'), "the Discover entry is still listed");
+  assert.ok(!settings.includes("<Trans>Discover</Trans>"));
+  for (const id of ["overview", "emojis", "roles", "invites", "bans"]) {
+    assert.ok(settings.includes(`id: "${id}",`), id);
+  }
+});
