@@ -62,7 +62,7 @@ Workflows run on pushes to `upstream-refresh` and `refresh/**` (and `main`), fil
 | `Docker: LiveKit` | `docker-livekit.yml` | Builds `livekit/`; only on `upstream-refresh` and `main` |
 | `Desktop: branch build` | `desktop-branch.yml` | Unit tests, packaged e2e, installers as artifacts. No release |
 | `Desktop` | `desktop.yml` | The same build, then a draft GitHub release on `main` |
-| `Repo tests` | `repo-tests.yml` | `bats tests/ci tests/teststack tests/brand tests/dev` |
+| `Repo tests` | `repo-tests.yml` | `bats tests/ci tests/teststack tests/brand tests/dev`; the brand layer's Node tests (`node --test brand/test/*.test.mjs` with `BRAND_WEB_ROOT=web`) |
 
 - **Never run the `Desktop` workflow to get artifacts.** On `main` it creates a draft release. Use `Desktop: branch build`.
 

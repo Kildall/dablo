@@ -1,6 +1,7 @@
 name: Repo tests
 
-# Runs the bats suites that need nothing but yq, envsubst and python.
+# Runs the bats suites that need nothing but yq, envsubst and python, and the
+# brand layer's Node tests (the same command as `scripts/dev/pi-brand.sh test`).
 # tests/ops (live backup script) and tests/refresh (needs the upstream refs
 # fetched into this clone) stay local-only.
 
@@ -43,3 +44,13 @@ jobs:
 
       - name: Run suites
         run: bats tests/ci tests/teststack tests/brand tests/dev
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # Node 24 takes globs, not directories; BRAND_WEB_ROOT points the
+      # real-tree suites at web/
+      - name: Brand layer tests
+        run: BRAND_WEB_ROOT=$PWD/web node --test brand/test/*.test.mjs
