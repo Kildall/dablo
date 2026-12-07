@@ -138,9 +138,40 @@ test("login and sign-up: name, mark, links, corners, typeface", async ({ browser
     // A fresh profile: IBM Plex Sans and rounded filled icons.
     expect(await bodyFont(anon)).toBe(PLEX);
 
+    // The login art (brand/look/login-art.svg, look/login-art-*): a layer filling
+    // the hero, under the wordmark. svgo keeps the viewBox, so it names the art.
+    const hero = anon.locator("main > section").first();
+    const art = hero.locator(':scope > svg[viewBox="0 0 600 820"]');
+    const wordmark = hero.locator(":scope > div > svg");
+    await expect(art).toHaveCount(1);
+    await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute("aria-hidden", "true");
+    const artBox = await art.boundingBox();
+    expect(artBox, "login art box").toBeTruthy();
+    expect(artBox!.width, "login art width at 1280x800").toBeGreaterThanOrEqual(300);
+    expect(artBox!.height, "login art height at 1280x800").toBeGreaterThanOrEqual(300);
+    await expect(wordmark).toBeVisible();
+    const layers = await art.evaluate((svg) => {
+      const brand = svg.parentElement!.querySelector(":scope > div")!;
+      const z = (el: Element) => getComputedStyle(el);
+      return {
+        art: [z(svg).position, z(svg).zIndex, z(svg).pointerEvents],
+        brand: [z(brand).position, z(brand).zIndex],
+      };
+    });
+    expect(layers.art, "art: absolute, z-index 0, no pointer events").toEqual(["absolute", "0", "none"]);
+    expect(layers.brand, "wordmark above the art").toEqual(["relative", "1"]);
+
     await anon.evaluate(() => document.fonts.ready);
     await anon.waitForTimeout(4000);
     await shot(anon, testInfo, "brand-login");
+
+    // A narrow desktop: the hero is still shown (it hides below 900px).
+    await anon.setViewportSize({ width: 1000, height: 800 });
+    await expect(art).toBeVisible();
+    await expect(wordmark).toBeVisible();
+    await anon.waitForTimeout(1000);
+    await shot(anon, testInfo, "brand-login-1000");
 
     await anon.goto("/login/create");
     await expect(anon.getByRole("button", { name: "Create account", exact: true })).toBeVisible({ timeout: 60_000 });

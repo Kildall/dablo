@@ -176,3 +176,26 @@ test("avatars, server icons and round icon buttons of 22px or more are soft squa
   };
   for (const [rel, n] of Object.entries(soft)) assert.equal(read(rel).split('"32%"').length - 1, n, rel);
 });
+
+test("the login art is shipped as is and mounted in the hero, under the wordmark", { skip }, () => {
+  assert.equal(
+    read("components/auth/src/dablo-login-art.svg"),
+    fs.readFileSync(path.join(BRAND, "look/login-art.svg"), "utf8"),
+  );
+  const page = read("components/auth/src/AuthPage.tsx");
+  assert.ok(page.includes('import LoginArt from "./dablo-login-art.svg?component-solid";\n'));
+  const cls = /const loginArt = css\(\{([^}]*)\}\);/.exec(page);
+  assert.ok(cls, "loginArt class");
+  for (const decl of ['position: "absolute"', "inset: 0", 'width: "100%"', 'height: "100%"', "zIndex: 0", 'pointerEvents: "none"']) {
+    assert.ok(cls[1].includes(decl), decl);
+  }
+  const hero = page.slice(page.indexOf("        <Hero>\n"), page.indexOf("        </Hero>\n"));
+  assert.ok(hero, "<Hero> in the JSX");
+  assert.equal(page.split("<LoginArt ").length - 1, 1, "mounted once");
+  const art = hero.indexOf('<LoginArt aria-hidden="true" class={loginArt} />');
+  assert.ok(art > 0, "the art is inside <Hero>");
+  // before the wordmark in the DOM; Brand's zIndex 1 keeps the wordmark above it
+  assert.ok(art < hero.indexOf('<Brand aria-hidden="true">'));
+  assert.match(page, /const Brand = styled\("div", \{\n  base: \{\n    position: "relative",\n    zIndex: 1,\n/);
+  assert.ok(!hero.includes("<AppUpsell"));
+});

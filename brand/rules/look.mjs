@@ -2,7 +2,8 @@
 // here, literal radii in CSS by brand/postcss-radius.cjs), connected button groups
 // follow the selector rule, icons are Material Symbols Rounded filled, IBM Plex
 // Sans and soft-square avatars are the defaults, and stored profiles are moved to
-// them once (brand/look/moveProfile.ts). Runs after name.mjs and wording.mjs.
+// them once (brand/look/moveProfile.ts), and the login page's hero shows
+// brand/look/login-art.svg. Runs after name.mjs and wording.mjs.
 import { substitute, writeFile } from "../engine.mjs";
 
 const C = "packages/client";
@@ -345,4 +346,52 @@ const profile = [
   }),
 ];
 
-export default [...corners, ...selector, ...circles, ...icons, ...profile];
+// Login art: the hero panel's empty space (wording/auth-upsell-mount removed the
+// app upsell) gets brand/look/login-art.svg, a decorative layer behind the
+// wordmark. It sits in <Hero>, not in <Brand>, so Brand's "& svg" rule never
+// reaches it; the svg component spreads its props on <svg>, so class and
+// aria-hidden land on the root element.
+const AUTH_PAGE = `${C}/components/auth/src/AuthPage.tsx`;
+const loginArt = [
+  writeFile({
+    id: "look/login-art-file",
+    file: `${C}/components/auth/src/dablo-login-art.svg`,
+    from: "look/login-art.svg",
+  }),
+  // wording/auth-footer-bluesky-import removed the import before this one.
+  substitute({
+    id: "look/login-art-import",
+    file: AUTH_PAGE,
+    find: 'import GitHub from "./flows/github.svg?component-solid";\n',
+    replace: `import LoginArt from "./dablo-login-art.svg?component-solid";
+import GitHub from "./flows/github.svg?component-solid";
+`,
+  }),
+  substitute({
+    id: "look/login-art-class",
+    file: AUTH_PAGE,
+    find: 'const Brand = styled("div", {\n',
+    replace: `/**
+ * Dablo: the login art fills the hero, under the wordmark
+ */
+const loginArt = css({
+  position: "absolute",
+  inset: 0,
+  width: "100%",
+  height: "100%",
+  zIndex: 0,
+  pointerEvents: "none",
+});
+
+const Brand = styled("div", {
+`,
+  }),
+  substitute({
+    id: "look/login-art-mount",
+    file: AUTH_PAGE,
+    find: '        <Hero>\n          <Brand aria-hidden="true">\n',
+    replace: '        <Hero>\n          <LoginArt aria-hidden="true" class={loginArt} />\n          <Brand aria-hidden="true">\n',
+  }),
+];
+
+export default [...corners, ...selector, ...circles, ...icons, ...profile, ...loginArt];
