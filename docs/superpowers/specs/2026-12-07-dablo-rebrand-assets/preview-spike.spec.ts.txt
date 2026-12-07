@@ -1,0 +1,179 @@
+// THROWAWAY (design spike, not part of the suite): screenshots of the real app
+// with the shape variables overridden, for the Dablo restyle discussion.
+import { createServerWithVoiceChannel, joinServer, newClientPage, test } from "../lib/session";
+import { apiAs, closeAll, newUser, openSettings, shot } from "../lib/social";
+
+type V = { steps: number[]; pill: number; circle: string } | null;
+// steps: new radius for original radii <=4, <=8, <=12, <=16, <=28, larger.
+const VARIANTS: Record<string, V> = {
+  a_today: null,
+  b_soft: { steps: [3, 6, 8, 10, 12, 16], pill: 10, circle: "32%" },
+  c_crisp: { steps: [2, 4, 5, 6, 8, 10], pill: 6, circle: "18%" },
+  d_sharp: { steps: [0, 2, 2, 2, 3, 4], pill: 2, circle: "4%" },
+};
+
+/** Remap every element's corner radii to the variant's scale (preview only). */
+async function restyle(page: import("@playwright/test").Page, v: V, keep = false): Promise<void> {
+  await page.evaluate(({ v, keep }) => {
+    const corners = ["top-left", "top-right", "bottom-right", "bottom-left"];
+    for (const el of keep ? [] : Array.from(document.querySelectorAll<HTMLElement>("[data-rs]"))) {
+      const saved = JSON.parse(el.getAttribute("data-rs")!) as string[];
+      corners.forEach((c, i) => {
+        if (saved[i]) el.style.setProperty(`border-${c}-radius`, saved[i]);
+        else el.style.removeProperty(`border-${c}-radius`);
+      });
+      el.removeAttribute("data-rs");
+    }
+    if (!v) return;
+    const todo: [HTMLElement, string, string][] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
+      if (!(el instanceof HTMLElement) || el.hasAttribute("data-rs")) continue;
+      const cs = getComputedStyle(el);
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (!w || !h) continue;
+      const half = Math.min(w, h) / 2;
+      for (const c of corners) {
+        const raw = cs.getPropertyValue(`border-${c}-radius`).split(" ")[0];
+        const n = parseFloat(raw);
+        if (!n) continue;
+        const pillish = raw.endsWith("%") ? n >= 50 : n >= half - 0.5;
+        let out: string;
+        if (pillish && Math.abs(w - h) < 3) {
+          if (half < 11) continue; // dots, thumbs, badges stay round
+          out = v.circle;
+        } else if (pillish) out = `${Math.min(v.pill, half)}px`;
+        else {
+          const i = [4, 8, 12, 16, 28].findIndex((t) => n <= t);
+          out = `${v.steps[i < 0 ? 5 : i]}px`;
+        }
+        todo.push([el, c, out]);
+      }
+    }
+    for (const [el] of todo)
+      if (!el.hasAttribute("data-rs"))
+        el.setAttribute("data-rs", JSON.stringify(corners.map((c) => el.style.getPropertyValue(`border-${c}-radius`))));
+    for (const [el, c, out] of todo) el.style.setProperty(`border-${c}-radius`, out, "important");
+  }, { v, keep });
+}
+
+const B = VARIANTS.b_soft;
+const ICONS = ["outlined", "rounded", "roundedfill"] as const;
+const FONTS = ["Inter", "Plus Jakarta Sans Variable", "IBM Plex Sans Variable", "Google Sans Flex Variable"];
+const MARKS = ["block", "bar"] as const;
+
+async function extras(page: import("@playwright/test").Page, icons: string, font: string, mark: string, channel: string) {
+  await page.evaluate(
+    ({ icons, font, mark, channel }) => {
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('[class*="material-symbols-"]'))) {
+        if (!el.dataset.oc) {
+          el.dataset.oc = el.className;
+          el.dataset.ov = el.style.fontVariationSettings;
+        }
+        el.className = el.dataset.oc!;
+        el.style.fontVariationSettings = el.dataset.ov!;
+        if (icons !== "outlined") el.className = el.dataset.oc!.replace("material-symbols-outlined", "material-symbols-rounded");
+        if (icons === "roundedfill") el.style.fontVariationSettings = el.dataset.ov!.replace('"FILL" 0', '"FILL" 1');
+      }
+      const body = document.body;
+      if (!body.dataset.of) body.dataset.of = body.style.getPropertyValue("--fonts-primary");
+      body.style.setProperty("--fonts-primary", font === "Inter" ? body.dataset.of! : `"${font}", "Inter", sans-serif`);
+      const link = document.querySelector<HTMLElement>(`a[href$="/channel/${channel}"]`);
+      if (link) {
+        const target = [link, ...Array.from(link.querySelectorAll<HTMLElement>("*"))].find(
+          (e) => e.dataset.mk || getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)",
+        );
+        if (target) {
+          target.dataset.mk = "1";
+          for (const k of ["background", "box-shadow"]) target.style.removeProperty(k);
+          if (mark === "bar") {
+            target.style.setProperty("background", "color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent)", "important");
+            target.style.setProperty("box-shadow", "inset 3px 0 0 var(--md-sys-color-primary)", "important");
+          }
+        }
+      }
+    },
+    { icons, font, mark, channel },
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(350);
+}
+
+test("restyle screenshots", async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(1_200_000);
+  const a = await newUser(browser, baseURL, "ana");
+  const b = await newUser(browser, baseURL, "beto");
+  const anon = await newClientPage(browser, baseURL);
+  try {
+    for (const p of [a.page, b.page, anon]) {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.setViewportSize({ width: 1280, height: 800 });
+    }
+    const server = await createServerWithVoiceChannel(a.page, "casa");
+    await joinServer(b.page, server.inviteCode);
+    const apiA = await apiAs(a.page);
+    const apiB = await apiAs(b.page);
+    const srv = await apiA.get<{ channels: string[] }>(`/servers/${server.serverId}`);
+    const text = srv.channels.find((c) => c !== server.voiceChannelId) ?? srv.channels[0];
+    const lines: [typeof apiA, string][] = [
+      [apiA, "che, alguien para jugar esta noche?"],
+      [apiB, "yo me sumo tipo 22"],
+      [apiB, "aviso que hoy estoy con el micro nuevo"],
+      [apiA, "joya. armo la sala y les paso el link"],
+      [apiA, "**ojo** que el server se reinicia a las 3"],
+      [apiB, "anotado `03:00` :thumbsup:"],
+    ];
+    for (const [api, content] of lines) await api.post(`/channels/${text}/messages`, { content });
+
+    await a.page.goto(`/server/${server.serverId}/channel/${text}`);
+    await a.page.getByText("anotado").first().waitFor({ timeout: 60_000 });
+    await anon.goto("/login/auth");
+    await anon.waitForTimeout(4000);
+
+    // Load the optional typefaces: opening the font picker imports them all.
+    await openSettings(a.page, a.creds.username);
+    await a.page.getByText("Appearance", { exact: true }).first().click();
+    await a.page.getByText("Inter", { exact: true }).first().click();
+    await a.page.waitForTimeout(4000);
+    await a.page.keyboard.press("Escape");
+    await a.page.waitForTimeout(500);
+    console.log("fonts:", await a.page.evaluate((f) => f.map((n) => `${n}=${document.fonts.check(`16px "${n}"`)}`).join(" "), FONTS));
+    console.log("families:", await a.page.evaluate(() => Array.from(new Set(Array.from(document.fonts).map((f) => f.family))).join(" | ")));
+    if (await a.page.getByText("Appearance", { exact: true }).count()) await a.page.keyboard.press("Escape");
+    await a.page.waitForTimeout(600);
+
+    const FONT = "IBM Plex Sans Variable";
+    await restyle(a.page, B, true);
+    await extras(a.page, "roundedfill", FONT, "block", text);
+    await shot(a.page, testInfo, "y-chat");
+    await openSettings(a.page, a.creds.username);
+    await a.page.getByText("Appearance", { exact: true }).first().click();
+    await a.page.waitForTimeout(900);
+    await restyle(a.page, B, true);
+    await extras(a.page, "roundedfill", FONT, "block", text);
+    for (const mode of ["s0", "s1", "s2", "s3"]) {
+      await a.page.evaluate((mode) => {
+        const rows = Array.from(document.querySelectorAll<HTMLElement>("div")).filter(
+          (d) => d.children.length >= 2 && Array.from(d.children).every((c) => c.tagName === "BUTTON" && (c as HTMLElement).offsetWidth > 90),
+        );
+        for (const row of rows) {
+          const kids = Array.from(row.children) as HTMLElement[];
+          if (mode === "s0") continue;
+          row.style.setProperty("gap", mode === "s1" ? "2px" : mode === "s2" ? "0px" : "8px", "important");
+          kids.forEach((k, i) => {
+            const L = mode === "s3" || i === 0 ? "10px" : "0px";
+            const R = mode === "s3" || i === kids.length - 1 ? "10px" : "0px";
+            k.style.setProperty("border-top-left-radius", L, "important");
+            k.style.setProperty("border-bottom-left-radius", L, "important");
+            k.style.setProperty("border-top-right-radius", R, "important");
+            k.style.setProperty("border-bottom-right-radius", R, "important");
+          });
+        }
+        return rows.length;
+      }, mode);
+      await a.page.waitForTimeout(300);
+      await shot(a.page, testInfo, `y-settings-${mode}`);
+    }
+  } finally {
+    await closeAll([a.page, b.page, anon]);
+  }
+});
