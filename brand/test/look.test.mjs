@@ -116,12 +116,37 @@ test("connected groups keep one shape with 10px outer ends", { skip }, () => {
 test("icons default to Material Symbols Rounded, filled", { skip }, () => {
   const symbol = read("components/ui/components/utils/Symbol.tsx");
   assert.ok(symbol.includes('material-symbols-${local.type ?? "rounded"}'));
-  assert.ok(symbol.includes('"FILL" ${local.fill !== false ? 1 : 0}'));
   const base = path.join(branded(), CLIENT);
   const outlined = ["src", "components"]
     .flatMap((d) => fs.globSync(`${d}/**/*.{ts,tsx}`, { cwd: base }))
     .filter((rel) => fs.readFileSync(path.join(base, rel), "utf8").includes("material-symbols-outlined"));
   assert.deepEqual(outlined, []);
+});
+
+// Glyphs whose outline (FILL 0) is the "off" state of a pair: filling them by
+// default would make "off" look like "on".
+const STATE_GLYPH = /^(check_box(_outline_blank)?|indeterminate_check_box|radio_button_(un)?checked|toggle_(on|off))$/;
+
+test("checkbox and radio glyphs stay unfilled unless fill is passed", { skip }, () => {
+  const symbol = read("components/ui/components/utils/Symbol.tsx");
+  assert.ok(symbol.includes('"FILL" ${isFilled(local.fill, props.children) ? 1 : 0}'));
+  const listed = /const STATE_GLYPHS = \[([^\]]*)\];/.exec(symbol);
+  assert.ok(listed, "STATE_GLYPHS list in Symbol.tsx");
+  const glyphs = [...listed[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  for (const g of ["check_box_outline_blank", "check_box", "radio_button_unchecked", "radio_button_checked"]) {
+    assert.ok(glyphs.includes(g), g);
+  }
+  assert.match(symbol, /if \(fill !== undefined\) return fill;\s+return !STATE_GLYPHS\.includes\(glyph as string\);/);
+
+  // every state glyph the client uses is covered
+  const base = path.join(branded(), CLIENT);
+  const used = new Set();
+  for (const rel of ["src", "components"].flatMap((d) => fs.globSync(`${d}/**/*.tsx`, { cwd: base }))) {
+    const text = fs.readFileSync(path.join(base, rel), "utf8");
+    for (const m of text.matchAll(/<Symbol\b[^>]*>\s*([a-z_0-9]+)\s*<\/Symbol>/g)) if (STATE_GLYPH.test(m[1])) used.add(m[1]);
+  }
+  assert.ok(used.size > 0, "the client uses state glyphs");
+  assert.deepEqual([...used].filter((g) => !glyphs.includes(g)), []);
 });
 
 test("avatars, server icons and round icon buttons of 22px or more are soft squares", { skip }, () => {

@@ -171,11 +171,44 @@ const icons = [
     find: 'class={`material-symbols-${local.type ?? "outlined"} ',
     replace: 'class={`material-symbols-${local.type ?? "rounded"} ',
   }),
+  // Checkbox and radio glyphs show "off" by their outline (FILL 0), so they stay
+  // unfilled unless a call site passes fill.
+  substitute({
+    id: "look/symbol-state-glyphs",
+    file: SYMBOL,
+    find: 'export function Symbol(rawProps: Props & HTMLStyledProps<"span">) {\n',
+    replace: `/**
+ * Dablo: glyphs whose outline is the "off" state of a pair
+ */
+const STATE_GLYPHS = [
+  "check_box_outline_blank",
+  "check_box",
+  "indeterminate_check_box",
+  "radio_button_unchecked",
+  "radio_button_checked",
+  "toggle_off",
+  "toggle_on",
+];
+
+/**
+ * Dablo: symbols are filled unless fill is false; state glyphs stay unfilled
+ * so that "off" and "on" differ
+ * @param fill Fill passed by the call site
+ * @param glyph Symbol name
+ */
+function isFilled(fill: boolean | undefined, glyph: unknown) {
+  if (fill !== undefined) return fill;
+  return !STATE_GLYPHS.includes(glyph as string);
+}
+
+export function Symbol(rawProps: Props & HTMLStyledProps<"span">) {
+`,
+  }),
   substitute({
     id: "look/symbol-filled",
     file: SYMBOL,
     find: '"FILL" ${local.fill ? 1 : 0}',
-    replace: '"FILL" ${local.fill !== false ? 1 : 0}',
+    replace: '"FILL" ${isFilled(local.fill, props.children) ? 1 : 0}',
   }),
   substitute({
     id: "look/mention-widget-at-icon",
