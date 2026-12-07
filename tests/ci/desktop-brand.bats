@@ -26,9 +26,11 @@ py() { python3 - "$@"; }
   grep -q '^  author: "Kildall",$' $F
   grep -q '^  name: "Dablo",$' $F
   grep -q '^  execName: "dablo",$' $F
-  run grep -n -E 'Revolt|Stoat|stoat' $F
+  # upstream's copyright notice stays exactly as it is (rebrand spec)
+  run bash -c "grep -E 'Revolt|Stoat|stoat' $F | grep -v -x -F '    copyright: \"Copyright (C) 2025 Revolt Platforms LTD\",'"
   echo "$output"
-  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  grep -q -x -F '    copyright: "Copyright (C) 2025 Revolt Platforms LTD",' $F
 }
 @test "forge: link scheme dablo on every platform" {
   grep -q 'protocols: \[{ name: STRINGS.name, schemes: \["dablo"\] }\]' $F
@@ -95,7 +97,8 @@ py() { python3 - "$@"; }
 ^src/native/serverManager\.ts:[0-9]+:      serverVersion: data\.revolt,$
 ^src/servers\.d\.ts:[0-9]+:  /\*\* App URL from RevoltConfig\.app or baseUrl \*/$
 ^src/native/badges\.ts:[0-9]+: *// Shipped into the asar under \.vite/build/badges by the stoat:copy-badges plugin$
-^package\.json:[0-9]+:  "repository": "stoatchat/desktop",$'
+^package\.json:[0-9]+:  "repository": "stoatchat/desktop",$
+^forge\.config\.ts:[0-9]+:    copyright: "Copyright \(C\) 2025 Revolt Platforms LTD",$'
   run bash -c "cd $D && grep -n -i -E 'stoat|revolt' \
     \$(git ls-files src forge.config.ts package.json index.html 'ar.kildall.Dablo.*' | grep -v -E '\.test\.ts$') \
     | grep -v -E -f <(printf '%s\n' \"\$1\")" _ "$allowed"

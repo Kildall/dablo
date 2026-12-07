@@ -36,7 +36,7 @@ const makers: ForgeConfig["makers"] = [
     description: STRINGS.description,
     exe: `${STRINGS.execName}.exe`,
     setupExe: `${STRINGS.execName}-setup.exe`,
-    copyright: "Licensed under the GNU AGPL v3",
+    copyright: "Copyright (C) 2025 Revolt Platforms LTD",
   }),
   new MakerZIP({}),
   new MakerFlatpak({
