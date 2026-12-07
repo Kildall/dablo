@@ -38,7 +38,7 @@ Upstream splits Stoat across [separate repos](https://github.com/stoatchat/.gith
 - **Registration invites:** sign-up needs an invite code; codes are managed from an Instance Admin page in the web client, an `/admin/invites` API, or a command line tool in the API container.
 - **Voice and video:** reconnecting after a network drop, screen share quality options that can change mid-share, a split view for chat next to a call, a grid that fits every participant, noise suppression served from the instance itself.
 - **Friends:** Add Friend with a live preview of the user, friend request notifications, `/friends` as the home page, Invite to Server from the user menu.
-- **Own name and look:** the web client and desktop app say Dablo, with their own mark, colours and typeface. The web changes are applied at image build time by `brand/`; `web/` stays upstream. Server emails no longer name Stoat.
+- **Own name and look:** the web client and desktop app say Dablo, with their own mark, colours and typeface. The web changes are applied at image build time by `brand/`; `web/` stays upstream. The emails a non-production instance sends (the whitelabel templates) no longer name Stoat.
 - **Desktop:** a server selector (several servers, auto-connect, switching from the tray), a screen share picker, a badge count.
 
 ## Getting started

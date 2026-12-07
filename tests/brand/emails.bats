@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# The four plain-text email templates the server uses when whitelabel is on
-# must not name Stoat, Revolt or stoat.chat, and must keep their placeholders.
+# The four whitelabel email templates (plain text; the server sends them when
+# production is off) must not name Stoat, Revolt or stoat.chat, and must keep
+# their placeholders.
 
 T="$BATS_TEST_DIRNAME/../../server/crates/core/database/templates"
 

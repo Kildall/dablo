@@ -46,7 +46,7 @@ The build fails on purpose: a rule that no longer matches would otherwise leave 
 
 `teststack/e2e/specs/brand.spec.ts` opens the built web image in a browser and fails on any visible "Stoat", any link to a Stoat-run site, a wrong tab title, icon or manifest name, and corners, fonts or icons off the spec. No CI job runs it. Run it after each upstream refresh and before each rollout of a web image. The steps are in the "Brand guard" section of `teststack/README.md`. A pass is every test green. It also saves screenshots to compare by eye.
 
-The emails have their own check: `bats tests/brand/emails.bats` fails if a server email template names Stoat or Revolt.
+The emails have their own check: `bats tests/brand/emails.bats` fails if a whitelabel email template names Stoat or Revolt.
 
 ## Regenerate the icons
 
