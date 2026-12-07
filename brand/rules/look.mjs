@@ -107,6 +107,27 @@ const selector = [
       replace: '"--max-radius": "10px",',
     }),
   ),
+  // A colour swatch (a standard-group button with its own bg) shows its colour
+  // whatever its state, and with soft corners the chosen one's shape barely
+  // differs: it gets a ring.
+  substitute({
+    id: "look/swatch-chosen-ring",
+    file: BUTTON,
+    find: `      style={{
+        "background-color": style.bg,
+      }}
+`,
+    replace: `      style={{
+        "background-color": style.bg,
+        // Dablo: a chosen colour swatch is ringed
+        outline:
+          style.bg && style.groupActive
+            ? "2px solid var(--md-sys-color-on-surface)"
+            : undefined,
+        "outline-offset": style.bg && style.groupActive ? "2px" : undefined,
+      }}
+`,
+  }),
   substitute({
     id: "look/button-max-radius-icon",
     file: BUTTON,

@@ -113,6 +113,12 @@ test("connected groups keep one shape with 10px outer ends", { skip }, () => {
   assert.ok(button.includes('"--max-radius": "32%"'));
 });
 
+test("a chosen colour swatch is ringed", { skip }, () => {
+  const button = read("components/ui/components/design/Button.tsx");
+  assert.match(button, /outline:\s*style\.bg && style\.groupActive\s*\? "2px solid var\(--md-sys-color-on-surface\)"/);
+  assert.match(button, /"outline-offset": style\.bg && style\.groupActive \? "2px" : undefined/);
+});
+
 test("icons default to Material Symbols Rounded, filled", { skip }, () => {
   const symbol = read("components/ui/components/utils/Symbol.tsx");
   assert.ok(symbol.includes('material-symbols-${local.type ?? "rounded"}'));
