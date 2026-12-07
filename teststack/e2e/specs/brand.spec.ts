@@ -19,6 +19,7 @@ import {
   radii,
   seedTheme,
   sha256,
+  stoatLeaks,
   stored,
 } from "../lib/brand";
 
@@ -45,6 +46,57 @@ const SETTINGS_PAGES: (string | RegExp)[] = [
   "Language",
   "Advanced",
 ];
+
+// Negative control: the detector itself, on a blank page with planted leaks, so a
+// broken detector cannot pass as a clean build.
+test("the Stoat detector finds planted leaks and nothing else", async ({ page }) => {
+  await page.route("**/__e2e__/detector", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><title>e2e</title><body>
+        <p>clean text</p>
+        <span>Stoat</span>
+        <div title="stoat">t</div>
+        <img alt="A STOAT" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="4" height="4">
+        <input placeholder="Search Stoat">
+        <button aria-label="Open stoat">b</button>
+        <a href="https://stoat.chat/x">l1</a>
+        <a href="https://stoat.gg/x">l2</a>
+        <a href="https://admin.stoatinternal.com/">l3</a>
+        <a href="https://autumn.revolt.chat/x">l4</a>
+        <a href="https://revoltusercontent.com/x">l5</a>
+        <a href="https://bsky.app/profile/x">l6</a>
+        <a href="https://github.com/stoatchat/for-web">l7</a>
+        <a href="https://ko-fi.com/stoatchat">l8</a>
+        <a href="https://github.com/Kildall/dablo">clean link</a>
+        <span style="display:none">Stoat hidden</span>
+        <div id="host"></div>
+        <script>
+          document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = "<b>Stoat in shadow</b>";
+        </script>
+      </body>`,
+    }),
+  );
+  await page.goto("/__e2e__/detector");
+  const found = await stoatLeaks(page);
+  const expected = [
+    "text <span>: Stoat",
+    'title <div>: stoat',
+    "alt <img>: A STOAT",
+    "placeholder <input>: Search Stoat",
+    "aria-label <button>: Open stoat",
+    "link <a>: https://stoat.chat/x",
+    "link <a>: https://stoat.gg/x",
+    "link <a>: https://admin.stoatinternal.com/",
+    "link <a>: https://autumn.revolt.chat/x",
+    "link <a>: https://revoltusercontent.com/x",
+    "link <a>: https://bsky.app/profile/x",
+    "link <a>: https://github.com/stoatchat/for-web",
+    "link <a>: https://ko-fi.com/stoatchat",
+    "text <b>: Stoat in shadow",
+  ];
+  expect([...found].sort()).toEqual([...expected].sort());
+});
 
 test("login and sign-up: name, mark, links, corners, typeface", async ({ browser, baseURL }, testInfo) => {
   const anon = await newClientPage(browser, baseURL);

@@ -311,8 +311,9 @@ teststack/deploy.sh --web-tag sha-<full sha> --server-tag <as running> --livekit
 teststack/e2e/run.sh --project=chromium specs/brand.spec.ts
 ```
 
+A first test plants leaks on a blank page and checks the detector finds exactly those (negative control).
 It fails on any visible "Stoat" (text, `title`, `aria-label`, `alt`, `placeholder`, shadow roots included) or
-any link to a Stoat-run site on login, sign-up, home (`/friends`), a server channel and every user-settings
+any link to a Stoat-run site (a host containing `stoat` or `revolt`, Bluesky, Stoat's GitHub and Ko-fi) on login, sign-up, home (`/friends`), a server channel and every user-settings
 page; on a tab title, manifest name or favicon that is not Dablo's (`ICON_SHA256` in `e2e/lib/brand.ts` is the
 hash of `web/packages/client/assets/web/icon.ico`: update it when `brand/mark/build-icons.sh` changes the
 icon); on corners off the spec's table (a filled button, a message avatar, a rail server icon, the status dot,

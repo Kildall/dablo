@@ -36,8 +36,11 @@ export function sha256(bytes: Buffer): string {
 export async function stoatLeaks(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const word = /stoat/i;
-    // Stoat-run hosts (and their subdomains), and Stoat's accounts on shared hosts.
-    const hosts = ["stoat.chat", "revolt.chat", "revolt.wtf", "revoltusercontent.com", "bsky.app"];
+    // Stoat-run sites: any host naming stoat or revolt (stoat.chat, stoat.gg,
+    // stoatinternal.com, revolt.chat, revolt.wtf, revoltusercontent.com, ...), Stoat's
+    // Bluesky, and Stoat's accounts on shared hosts.
+    const hostWord = /stoat|revolt/;
+    const hosts = ["bsky.app"];
     const accounts = ["github.com/stoatchat", "github.com/revoltchat", "ko-fi.com/stoatchat"];
     const attributes = ["title", "aria-label", "alt", "placeholder"];
     const skip = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TITLE"]);
@@ -58,6 +61,7 @@ export async function stoatLeaks(page: Page): Promise<string[]> {
         return false;
       }
       const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      if (hostWord.test(host)) return true;
       if (hosts.some((h) => host === h || host.endsWith(`.${h}`))) return true;
       const path = `${host}${url.pathname.toLowerCase()}`;
       return accounts.some((a) => path === a || path.startsWith(`${a}/`));
