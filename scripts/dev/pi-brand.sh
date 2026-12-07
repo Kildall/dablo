@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run the brand layer's Node tasks on the Pi, because the Mac has no Node.
-#   scripts/dev/pi-brand.sh <test|check>
+#   scripts/dev/pi-brand.sh <test|check|extract>
 # test:  node --test brand/test/*.test.mjs (Node 24 takes globs, not directories)
 # check: node brand/apply.mjs <scratch copy of web/> --check
+# extract: pnpm install on a scratch copy, run `lingui extract` before and after the
+#          rules, and print the catalog counts (needs network; takes minutes)
 # brand/ and web/ are rsynced to the Pi, then a throwaway node:24-alpine
 # container (--rm, default bridge, no published ports) runs the task.
 # shellcheck disable=SC2029  # expanding variables on the client side is intended
@@ -15,7 +17,7 @@ IMAGE=node:24-alpine
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 
 usage() {
-  echo "usage: $0 <test|check>" >&2
+  echo "usage: $0 <test|check|extract>" >&2
   exit 2
 }
 
@@ -28,6 +30,7 @@ case "$cmd" in
     # apply.mjs --check never writes, but work on a copy so a bug cannot touch the synced web/
     task='rm -rf /tmp/webcopy && cp -r web /tmp/webcopy && node brand/apply.mjs /tmp/webcopy --check'
     ;;
+  extract) task='sh /w/brand/dev/extract-check.sh' ;;
   *) usage ;;
 esac
 

@@ -56,3 +56,9 @@ STUB
   ! grep -q '/opt/compose' "$BATS_TMPDIR/calls"
   ! grep -q '/opt/stacks' "$BATS_TMPDIR/calls"
 }
+@test "extract runs the lingui before/after comparison in the pinned container" {
+  run "$SCRIPT" extract
+  [ "$status" -eq 0 ]
+  grep -q 'node:24-alpine' "$BATS_TMPDIR/calls"
+  grep -q 'brand/dev/extract-check.sh' "$BATS_TMPDIR/calls"
+}
