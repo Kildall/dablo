@@ -3,7 +3,10 @@ import {
   createServerWithVoiceChannel,
   expect,
   joinServer,
+  login,
   newClientPage,
+  prepareContext,
+  preparePage,
   test,
 } from "../lib/session";
 import { apiAs, closeAll, newUser, openSettings, shot } from "../lib/social";
@@ -144,6 +147,36 @@ test("login and sign-up: name, mark, links, corners, typeface", async ({ browser
     await expectNoStoat(anon, "the sign-up page");
   } finally {
     await closeAll([anon]);
+  }
+});
+
+// A translation that inflects the name (brand/rules/name.mjs, name-po-inflected):
+// Finnish, chosen by the browser's language. "Ehdota uusia toimintoja Stoatiin" on
+// the Feedback page must read "Dabloiin".
+test("a translation (Finnish): login and Feedback page name no Stoat", async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const u = await newUser(browser, baseURL, "kaisa");
+  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, serviceWorkers: "block", locale: "fi-FI" });
+  await prepareContext(context);
+  const fi = await context.newPage();
+  await preparePage(fi);
+  try {
+    await fi.goto("/login/auth");
+    const password = fi.locator('mdui-text-field[name="password"]');
+    await expect(password).toBeVisible({ timeout: 60_000 });
+    // the Finnish catalog is active
+    await expect
+      .poll(() => password.evaluate((el) => (el as HTMLElement & { label?: string }).label))
+      .toBe("Salasana");
+    await expectNoStoat(fi, "the Finnish login page");
+
+    await login(fi, u.creds);
+    await openSettings(fi, u.creds.username);
+    await fi.getByText("Palaute", { exact: true }).first().click();
+    await expect(fi.getByText(/Ehdota uusia toimintoja Dabloiin/)).toBeVisible();
+    await expectNoStoat(fi, "the Finnish Feedback page");
+  } finally {
+    await closeAll([u.page, fi]);
   }
 });
 
