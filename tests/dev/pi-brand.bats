@@ -62,3 +62,29 @@ STUB
   grep -q 'node:24-alpine' "$BATS_TMPDIR/calls"
   grep -q 'brand/dev/extract-check.sh' "$BATS_TMPDIR/calls"
 }
+@test "test points the real-tree suites at the synced web/" {
+  run "$SCRIPT" test
+  [ "$status" -eq 0 ]
+  grep -q 'BRAND_WEB_ROOT=/w/web' "$BATS_TMPDIR/calls"
+}
+@test "typecheck applies the rules and runs tsc in the pinned container" {
+  run "$SCRIPT" typecheck
+  [ "$status" -eq 0 ]
+  grep -q 'docker run --rm --name dablo-branddev-' "$BATS_TMPDIR/calls"
+  grep -q 'node:24-alpine' "$BATS_TMPDIR/calls"
+  grep -q 'brand/dev/client-check.sh.*typecheck' "$BATS_TMPDIR/calls"
+  grep -q 'dablo-branddev-store:/pnpm-store' "$BATS_TMPDIR/calls"
+  grep -q 'node /w/brand/apply.mjs /tmp/w$' "$BATS_TEST_DIRNAME/../../brand/dev/client-check.sh"
+  grep -q 'exec tsc --noEmit' "$BATS_TEST_DIRNAME/../../brand/dev/client-check.sh"
+}
+@test "lint runs eslint and prettier on the branded copy" {
+  run "$SCRIPT" lint
+  [ "$status" -eq 0 ]
+  grep -q 'brand/dev/client-check.sh.*lint' "$BATS_TMPDIR/calls"
+  grep -q 'eslint --ext .ts,.tsx packages/client' "$BATS_TEST_DIRNAME/../../brand/dev/client-check.sh"
+  grep -q 'prettier --check' "$BATS_TEST_DIRNAME/../../brand/dev/client-check.sh"
+}
+@test "check and test mount no pnpm store" {
+  run "$SCRIPT" check
+  ! grep -q 'pnpm-store' "$BATS_TMPDIR/calls"
+}
