@@ -317,10 +317,12 @@ page; on a tab title, manifest name or favicon that is not Dablo's (`ICON_SHA256
 hash of `web/packages/client/assets/web/icon.ico`: update it when `brand/mark/build-icons.sh` changes the
 icon); on corners off the spec's table (a filled button, a message avatar, a rail server icon, the status dot,
 the three options of the Light / Dark / System selector chosen and not chosen); on an interface font other
-than IBM Plex Sans or icons other than Material Symbols Rounded filled on a fresh profile; and when a stored
+than IBM Plex Sans or icons other than Material Symbols Rounded filled on a fresh profile; on a filled
+"off" radio glyph in the server context menu; and when a stored
 Inter / round-avatar profile is not moved once (or an Inter chosen afterwards does not stick).
 
 It also saves `brand-login.png`, `brand-chat.png`, `brand-settings.png` (dark, 1280x800, the scene of
-the spec's `preview-spike.spec.ts.txt`) and `brand-menu.png` in `e2e/test-results/`. Compare them by eye
+the spec's `preview-spike.spec.ts.txt`) in `e2e/test-results/`, and for a wider look `brand-menu`,
+`brand-settings-lower`, `brand-dialog`, `brand-home` and one `brand-settings-page-<n>` per settings page. Compare them by eye
 with `approved-chat.png` and `approved-settings.png` in the spec's assets folder; the last accepted ones are in
 its `final/` subfolder. There is no pixel-diff gate.

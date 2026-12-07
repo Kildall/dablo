@@ -33,7 +33,8 @@ const FILLED = /"FILL" 1(\D|$)/;
 
 /** Every user-settings page reachable from the sidebar (UserSettings.tsx), minus Log Out. */
 const SETTINGS_PAGES: (string | RegExp)[] = [
-  "My Account",
+  // The account card's text node sits next to the display name (_AccountCard.tsx).
+  /My Account$/,
   "Profile",
   "Sessions",
   "My Bots",
@@ -143,7 +144,9 @@ test("chat, settings and home: name, links, corners, selectors, icons, typeface"
 
     // Context-menu radio glyphs keep "off" as an outline (FILL 0).
     await a.page.locator(`a[href^="/server/${server.serverId}"]`).first().click({ button: "right" });
-    await a.page.locator("#floating").getByText("Notifications", { exact: true }).hover();
+    // The menu's opening animation covers its items for a moment: hover by force.
+    await a.page.locator("#floating").getByText("Notifications", { exact: true }).hover({ force: true });
+    await expect(a.page.locator("#floating").getByText("All Messages", { exact: true })).toBeVisible();
     const off = await iconStyle(a.page, "radio_button_unchecked");
     expect(off.family).toBe("Material Symbols Rounded");
     expect(off.variation).toMatch(/"FILL" 0(\D|$)/);
@@ -177,17 +180,36 @@ test("chat, settings and home: name, links, corners, selectors, icons, typeface"
     await system.click();
     await expectRadii(system, END, "System (chosen again)");
     expect(await radii(light)).toEqual(START);
+    // Colour swatches (Buttons with their own background): only the chosen one is ringed.
+    const outlines = await a.page
+      .locator('button[style*="background-color"]')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).outlineStyle));
+    expect(outlines.length, "colour swatches").toBe(7);
+    expect(outlines.filter((s) => s === "solid"), "only the chosen swatch is ringed").toHaveLength(1);
 
     await a.page.evaluate(() => document.fonts.ready);
     await a.page.waitForTimeout(1000);
     await shot(a.page, testInfo, "brand-settings");
 
+    // For the eye only: the lower half of Appearance (avatar-shape presets, sliders,
+    // font pickers) and a dialog (the avatar-shape "Custom" modal).
+    await a.page.mouse.move(720, 500);
+    await a.page.mouse.wheel(0, 450);
+    await a.page.waitForTimeout(500);
+    await shot(a.page, testInfo, "brand-settings-lower");
+    await a.page.getByRole("button", { name: "Custom", exact: true }).click();
+    await a.page.waitForTimeout(1000);
+    await shot(a.page, testInfo, "brand-dialog");
+    await a.page.keyboard.press("Escape");
+    await a.page.waitForTimeout(500);
+
     // Every user-settings page.
-    for (const name of SETTINGS_PAGES) {
+    for (const [i, name] of SETTINGS_PAGES.entries()) {
       await a.page.getByText(name, { exact: true }).first().click();
       // Pages render without a common marker; give the content a moment.
       await a.page.waitForTimeout(1500);
       await expectNoStoat(a.page, `the settings page ${String(name)}`);
+      await shot(a.page, testInfo, `brand-settings-page-${i}`);
     }
     await a.page.keyboard.press("Escape");
 
@@ -197,6 +219,7 @@ test("chat, settings and home: name, links, corners, selectors, icons, typeface"
     await expect(accountEntry(a.page, a.creds.username)).toBeVisible();
     await a.page.waitForTimeout(1500);
     await expectNoStoat(a.page, "home");
+    await shot(a.page, testInfo, "brand-home");
   } finally {
     await closeAll([a.page, b.page]);
   }
