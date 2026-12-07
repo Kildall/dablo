@@ -89,8 +89,7 @@ py() { python3 - "$@"; }
 # What a user can see: the app's code, its pages, the packaging config and the
 # Linux metadata. Lines that stay are identifiers, each with its reason.
 @test "no Stoat, Revolt or Stoat-run site in what the desktop app shows" {
-  allowed='^src/constants\.ts:[0-9]+:export const (sink|source)Name = "stoat-virtual-(sink|source)";$
-^src/native/serverManager\.ts:[0-9]+:  revolt: string;$
+  allowed='^src/native/serverManager\.ts:[0-9]+:  revolt: string;$
 ^src/native/serverManager\.ts:[0-9]+:/\*\* Whether a JSON body is a Revolt/Stoat server.s configuration\. \*/$
 ^src/native/serverManager\.ts:[0-9]+:    typeof data\.revolt === "string" &&$
 ^src/native/serverManager\.ts:[0-9]+:    data\.revolt\.length > 0 &&$

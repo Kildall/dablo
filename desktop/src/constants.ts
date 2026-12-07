@@ -1,2 +1,2 @@
-export const sinkName = "stoat-virtual-sink";
-export const sourceName = "stoat-virtual-source";
+export const sinkName = "dablo-virtual-sink";
+export const sourceName = "dablo-virtual-source";

@@ -5,6 +5,7 @@ chat.stoat.StoatDesktop.desktop
 chat.stoat.StoatDesktop.metainfo.xml
 forge.config.ts
 package.json
+src/constants.ts
 src/main.ts
 src/native/autoLaunch.ts
 src/native/badges.ts

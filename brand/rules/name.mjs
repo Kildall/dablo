@@ -37,6 +37,54 @@ const inflectedEntry = (_, msgid, msgstr) =>
   msgid === 'msgid ""\n' ? msgid + msgstr : msgid + msgstr.split("\n").map(inflectedLine).join("\n");
 const srcGlobs = ["src", "components"].flatMap((d) => [`${CLIENT}/${d}/**/*.ts`, `${CLIENT}/${d}/**/*.tsx`]);
 
+// The Linux desktop's virtual microphone (screen-share audio) is now
+// dablo-virtual-source (desktop/src/constants.ts). Builds from before the rename
+// still create stoat-virtual-source, so the client accepts both names.
+const VIRTUAL_MIC = `${CLIENT}/components/rtc/virtualMic.ts`;
+const VOICE_INPUT = `${CLIENT}/components/app/interface/settings/user/voice/VoiceInputOptions.tsx`;
+const virtualSource = [
+  substitute({
+    id: "name-virtual-source-match",
+    file: VIRTUAL_MIC,
+    find: 'export const stoatSinkName = "stoat-virtual-source";\n',
+    replace: `export const stoatSinkName = "stoat-virtual-source";
+
+/** Dablo: the desktop's virtual source, by its new or its old name. */
+export function isVirtualSource(label: string) {
+  const name = label.split(":").pop();
+  return name === "dablo-virtual-source" || name === stoatSinkName;
+}
+`,
+  }),
+  substitute({
+    id: "name-virtual-source-find",
+    file: VIRTUAL_MIC,
+    find: `    const audioDevice = devices.find(
+      ({ label }) => label.split(":").pop() === stoatSinkName,
+    );
+`,
+    replace: "    const audioDevice = devices.find(({ label }) => isVirtualSource(label));\n",
+  }),
+  substitute({
+    id: "name-virtual-source-export",
+    file: `${CLIENT}/components/rtc/index.ts`,
+    find: 'export { stoatSinkName } from "./virtualMic";\n',
+    replace: 'export { isVirtualSource } from "./virtualMic";\n',
+  }),
+  substitute({
+    id: "name-virtual-source-import",
+    file: VOICE_INPUT,
+    find: 'import { stoatSinkName } from "@revolt/rtc";\n',
+    replace: 'import { isVirtualSource } from "@revolt/rtc";\n',
+  }),
+  substitute({
+    id: "name-virtual-source-filter",
+    file: VOICE_INPUT,
+    find: '      .filter((dev) => dev.label.split(":").pop() !== stoatSinkName);\n',
+    replace: "      .filter((dev) => !isVirtualSource(dev.label));\n",
+  }),
+];
+
 export default [
   // English catalog must exist and change: it carries the source strings.
   rename({
@@ -87,4 +135,5 @@ export default [
     find: 'name: "Stoat"',
     replace: 'name: "Dablo"',
   }),
+  ...virtualSource,
 ];

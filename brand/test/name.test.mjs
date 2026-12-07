@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { applyRules } from "../engine.mjs";
 import nameRules from "../rules/name.mjs";
 
@@ -71,10 +72,12 @@ function fixture() {
   return root;
 }
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), "utf8");
+// The virtual-source rules edit files the fixture does not have; they have their own test.
+const fixtureRules = nameRules.filter((r) => !r.id.startsWith("name-virtual-source"));
 
 test("Stoat becomes Dablo in .po msgid and msgstr, all locales", () => {
   const root = fixture();
-  applyRules(root, nameRules);
+  applyRules(root, fixtureRules);
   const en = read(root, `${CAT}/en/messages.po`);
   assert.match(en, /msgid "Dablo works best as an app"\nmsgstr "Dablo works best as an app"/);
   assert.match(en, /"Join Dablo today, "\n"it is free"/);
@@ -84,13 +87,13 @@ test("Stoat becomes Dablo in .po msgid and msgstr, all locales", () => {
 
 test(".po without the word does not throw and is unchanged", () => {
   const root = fixture();
-  applyRules(root, nameRules);
+  applyRules(root, fixtureRules);
   assert.equal(read(root, `${CAT}/fr/messages.po`), FR_PO);
 });
 
 test(".po keeps msgid/msgstr pairing and comment lines", () => {
   const root = fixture();
-  applyRules(root, nameRules);
+  applyRules(root, fixtureRules);
   const en = read(root, `${CAT}/en/messages.po`);
   const count = (s, re) => (s.match(re) ?? []).length;
   for (const f of [EN_PO, en]) {
@@ -102,7 +105,7 @@ test(".po keeps msgid/msgstr pairing and comment lines", () => {
 
 test("tsx text and template literals are renamed", () => {
   const root = fixture();
-  applyRules(root, nameRules);
+  applyRules(root, fixtureRules);
   const tsx = read(root, `${CLIENT}/src/A.tsx`);
   assert.match(tsx, /<Trans>Dablo rocks!<\/Trans>/);
   assert.match(tsx, /t`Dablo will start in the system tray\.`/);
@@ -112,7 +115,7 @@ test("tsx text and template literals are renamed", () => {
 
 test("identifiers, imports, URLs and stoat.js stay byte-identical", () => {
   const root = fixture();
-  applyRules(root, nameRules);
+  applyRules(root, fixtureRules);
   const tsx = read(root, `${CLIENT}/src/A.tsx`);
   for (const keep of [
     'import { createStoatWebVariables } from "./stoatWebTheme";',
@@ -130,7 +133,7 @@ test("identifiers, imports, URLs and stoat.js stay byte-identical", () => {
 
 test("index.html title and manifest names are Dablo", () => {
   const root = fixture();
-  applyRules(root, nameRules);
+  applyRules(root, fixtureRules);
   assert.match(read(root, `${CLIENT}/index.html`), /<title>Dablo<\/title>/);
   const v = read(root, `${CLIENT}/vite.config.ts`);
   assert.match(v, /name: "Dablo",\n\s+short_name: "Dablo",/);
@@ -250,4 +253,38 @@ test("real catalogs: name-po-inflected rewrites exactly the known forms", { skip
     "Stoattia", "Stoatu", "Stoatutvikler",
     "stoat",
   ]);
+});
+
+// The virtual microphone: the branded virtualMic.ts has no imports, so Node runs it.
+test("real client: the virtual source is found by its new and its old name", { skip: skipReal }, async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "name-virtmic-"));
+  const files = [
+    `${CLIENT}/components/rtc/virtualMic.ts`,
+    `${CLIENT}/components/rtc/index.ts`,
+    `${CLIENT}/components/app/interface/settings/user/voice/VoiceInputOptions.tsx`,
+  ];
+  for (const f of files) {
+    fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
+    fs.copyFileSync(path.join(WEB, f), path.join(root, f));
+  }
+  applyRules(root, nameRules.filter((r) => r.id.startsWith("name-virtual-source")));
+  const voice = read(root, files[2]);
+  assert.ok(voice.includes('import { isVirtualSource } from "@revolt/rtc";'));
+  assert.ok(voice.includes(".filter((dev) => !isVirtualSource(dev.label));"));
+  assert.ok(!voice.includes("stoatSinkName"));
+  assert.ok(read(root, files[1]).includes('export { isVirtualSource } from "./virtualMic";'));
+  const { isVirtualSource, getVirtmic } = await import(pathToFileURL(path.join(root, files[0])).href);
+  assert.equal(isVirtualSource("dablo-virtual-source"), true);
+  assert.equal(isVirtualSource("Monitor of x:stoat-virtual-source"), true);
+  assert.equal(isVirtualSource("dablo-virtual-sink"), false);
+  assert.equal(isVirtualSource("Built-in Audio"), false);
+  const devices = (labels) => ({ enumerateDevices: async () => labels.map((label, i) => ({ label, deviceId: `d${i}` })) });
+  for (const [labels, id] of [
+    [["mic", "dablo-virtual-source"], "d1"],
+    [["stoat-virtual-source", "mic"], "d0"],
+    [["mic"], undefined],
+  ]) {
+    Object.defineProperty(globalThis, "navigator", { value: { mediaDevices: devices(labels) }, configurable: true });
+    assert.equal(await getVirtmic(), id, labels.join(","));
+  }
 });
