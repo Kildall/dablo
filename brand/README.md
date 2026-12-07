@@ -9,6 +9,7 @@ COPY of `web/` inside the Docker build (`docker/web.Dockerfile`), so the repo's
 - `rules/index.mjs`: the ordered rule list (default export). Rules apply in order; a later rule sees earlier output: `name.mjs`, `wording.mjs`, then `look.mjs`.
 - `rules/look.mjs`: the spec's look (corners, option selectors, icons, defaults). It copies `postcss-radius.cjs` (the corner table for literal radii in the generated CSS, registered after Panda in the copy's `postcss.config.cjs` and required relatively, so it works in any copy) and `look/moveProfile.ts` (the one-time move of stored themes, called from the theme store's `clean()` at hydration) into the client unchanged, so the tested code is the shipped code.
 - `test/`: `node --test` suites.
+- `mark/`: the mark and the "Dablo" lettering, and `build-icons.sh`, which regenerates the web brand files in `web/packages/client/assets/web/` from them (`mark/README.md`). Not a rule: nothing in it runs at build time.
 
 `docker/web.Dockerfile` equals `web/Dockerfile` except for `web/` path prefixes (its build context is the repo root) and the two layer steps; `tests/brand/dockerfile-drift.bats` enforces that. `docker/web.Dockerfile.dockerignore` is the per-Dockerfile ignore file for that context.
 

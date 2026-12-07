@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Dablo mark: d·b, white on #8a25ea, tile corner radius 23% of the side.
+       Geometry (README.md): stroke 44, bowl radius 80 (counter 36), gap between stems 44,
+       stems y 120-378, bowls overshoot the stems' foot by 6. -->
+  <rect width="512" height="512" rx="117.76" fill="#8a25ea"/>
+  <g fill="#fff">
+    <path fill-rule="evenodd" d="M74,304a80,80 0 1 0 160,0a80,80 0 1 0 -160,0zM118,304a36,36 0 1 0 72,0a36,36 0 1 0 -72,0z"/>
+    <rect x="190" y="120" width="44" height="258" rx="6"/>
+    <rect x="278" y="120" width="44" height="258" rx="6"/>
+    <path fill-rule="evenodd" d="M278,304a80,80 0 1 0 160,0a80,80 0 1 0 -160,0zM322,304a36,36 0 1 0 72,0a36,36 0 1 0 -72,0z"/>
+  </g>
+</svg>

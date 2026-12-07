@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Dablo mark drawn on the 16 px grid, for the 16x16 favicon only (README.md):
+       2 px stems and a 2 px gap on whole pixels, 1 px bowls, 2x3 px counters. -->
+  <rect width="16" height="16" rx="3.68" fill="#8a25ea"/>
+  <g fill="#fff">
+    <path fill-rule="evenodd" d="M7,7H3.5A1.5,1.5 0 0 0 2,8.5V10.5A1.5,1.5 0 0 0 3.5,12H7ZM5,8H3.4A.4,.4 0 0 0 3,8.4V10.6A.4,.4 0 0 0 3.4,11H5Z"/>
+    <rect x="5" y="4" width="2" height="8"/>
+    <rect x="9" y="4" width="2" height="8"/>
+    <path fill-rule="evenodd" d="M9,7H12.5A1.5,1.5 0 0 1 14,8.5V10.5A1.5,1.5 0 0 1 12.5,12H9ZM11,8H12.6A.4,.4 0 0 1 13,8.4V10.6A.4,.4 0 0 1 12.6,11H11Z"/>
+  </g>
+</svg>

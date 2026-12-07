@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor">
+  <!-- Dablo mark, one colour: the d·b of mark.svg without the tile, same coordinates. -->
+  <path fill-rule="evenodd" d="M74,304a80,80 0 1 0 160,0a80,80 0 1 0 -160,0zM118,304a36,36 0 1 0 72,0a36,36 0 1 0 -72,0z"/>
+  <rect x="190" y="120" width="44" height="258" rx="6"/>
+  <rect x="278" y="120" width="44" height="258" rx="6"/>
+  <path fill-rule="evenodd" d="M278,304a80,80 0 1 0 160,0a80,80 0 1 0 -160,0zM322,304a36,36 0 1 0 72,0a36,36 0 1 0 -72,0z"/>
+</svg>
