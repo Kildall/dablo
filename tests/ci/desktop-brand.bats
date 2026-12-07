@@ -8,7 +8,7 @@ setup() {
   ICONS=$D/assets/desktop
 }
 
-# python3 -c with the file to read; prints what the snippet prints
+# run the Python snippet on stdin with the given arguments
 py() { python3 - "$@"; }
 
 @test "package.json: name dablo, productName Dablo, author Kildall" {
