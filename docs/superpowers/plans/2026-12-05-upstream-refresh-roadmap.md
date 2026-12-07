@@ -109,3 +109,17 @@ test run passed), LiveKit unchanged at `sha-4d2978d…`. No database migration w
   `10.0.10.10` and `10.0.10.11`, the `pre-refresh` git tag and `:pre-refresh` image tags,
   the `refresh/*` branches and `/Users/pedro/dablo-wt` worktrees.
 - Voice for remote users (TURN) is the separate second project and has not been started.
+
+## Dablo rebrand
+
+Built on branch `dablo-rebrand` (design: `docs/superpowers/specs/2026-12-07-dablo-rebrand-design.md`; how it works: `brand/README.md`). Left for the owner:
+
+- **Rollout to live.** The new web image, and the next server image (the four email templates change in the server).
+- **Merge to `main`.** The Squirrel `iconUrl` points at `main` on GitHub, so it resolves only after the merge. The merge also moves `:latest`.
+- **Desktop release.** The application id is new (`ar.kildall.Dablo`), so users install fresh and log in again. Not tested on Windows or macOS: the installer, the icons in a real `.app` and `.exe`, `dablo://` registration, the Windows notification id. Only the Linux arm64 build was run.
+- **Open owner decisions:**
+  - the ring on the chosen colour swatch;
+  - the Squirrel copyright text, now "Licensed under the GNU AGPL v3";
+  - the Linux virtual audio devices, still named `stoat-virtual-*` (the web client finds the mic by that name);
+  - items removed in the wording task, easy to restore: the changelog popup and "What's New", `/discover`, the loading-screen troubleshooting button, the spam-error support link, Gifbox "Learn more", the MyBots documentation entry;
+  - inflected "Stoat" forms in some non-English translations.

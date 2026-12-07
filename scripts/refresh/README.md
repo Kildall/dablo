@@ -40,6 +40,15 @@ git subtree merge --squash --prefix=server refs/upstream/server/<tag>^{commit}
 Prefixes: `server`, `web`, `desktop`, `livekit`, `web/packages/solid-livekit-components`.
 Then update the matching `*_REF` in `pins.env` and the tree tests.
 
+## After importing upstream
+
+Run these after every import or subtree merge, before pushing:
+
+1. `scripts/dev/pi-brand.sh check`. It applies every brand rule to a scratch copy of `web/`. A pass prints `checked N rule(s)`. A failure names the rule; fix it as described in `brand/README.md`.
+2. `bats tests/brand`. If `dockerfile-drift.bats` fails, upstream changed `web/Dockerfile`: make the same change in `docker/web.Dockerfile` (keep the `web/` prefixes and the two brand layer steps).
+3. Check the four server email templates (`server/crates/core/database/templates/*.whitelabel.txt`). If upstream changed them, take its text and remove the disclaimer sentence and developers link again. `bats tests/brand/emails.bats` and `tests/refresh/tree.bats` cover them.
+4. Before rolling out the new web image, run the brand guard on the test stack (`teststack/README.md`, "Brand guard").
+
 ## web keepers allow-list
 
 `web/` must equal upstream except for submodule plumbing and the dablo features

@@ -22,7 +22,8 @@ setup() { load_pins; }
 ^crates/services/autumn/src/api\.rs$
 ^crates/services/autumn/src/redirect\.rs$
 ^Revolt\.toml$
-^crates/core/config/Revolt\.toml$'
+^crates/core/config/Revolt\.toml$
+^crates/core/database/templates/(verify|reset|deletion|suspension)\.whitelabel\.txt$'
   run git diff --name-only "$SERVER_REF" HEAD:server
   [ "$status" -eq 0 ]
   changed="$output"

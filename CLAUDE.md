@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 ## What this is
 
-dablo is a private, invite-only chat instance built from the open-source Stoat platform (formerly Revolt). This repo is a monorepo: four upstream trees, plus dablo's own features re-added on top as small named commits ("keepers"), plus dablo-only glue (CI, deployment, tests).
+Dablo is a private, invite-only chat instance built from the open-source Stoat platform (formerly Revolt). This repo is a monorepo: four upstream trees, plus dablo's own features re-added on top as small named commits ("keepers"), plus dablo-only glue (CI, deployment, tests).
 
 | Path | What | Source |
 |---|---|---|
@@ -14,7 +14,7 @@ dablo is a private, invite-only chat instance built from the open-source Stoat p
 | `desktop/` | Electron app | `stoatchat/for-desktop` |
 | `livekit/` | LiveKit server (Go), unmodified | `stoatchat/livekit-server` |
 | `android/`, `ios/` | Imported once, never changed, not built | n/a |
-| `docker/` | dablo's server image build (`server.Dockerfile`, `docker-bake.hcl`) and web image build (`web.Dockerfile`, repo-root context) | dablo |
+| `docker/` | dablo's server image build (`server.Dockerfile`, `docker-bake.hcl`) and web image build (`web.Dockerfile`, repo-root context) (`docker/README.md`) | dablo |
 | `brand/` | Build-time brand layer: edits a copy of `web/` inside `docker/web.Dockerfile` (`brand/README.md`) | dablo |
 | `docker-compose.yml`, `config/`, `.env.example` | Self-host of this tree, modelled on `teststack/` | dablo |
 | `teststack/` | The Pi test stack: the tested reference deployment, with its e2e suites | dablo |
@@ -43,6 +43,7 @@ The pinned upstream versions are in `scripts/refresh/pins.env`. How to move to a
 
 - **Server:** registration invites inside upstream's sign-up handler (`crates/core/database/src/models/registration_invites/`, `crates/delta/src/routes/account/create_account/`), `/admin/invites` (`crates/delta/src/routes/admin/`), `GET /users/lookup` (`crates/delta/src/routes/users/lookup_user.rs`), the admin CLI (`crates/delta/src/cli.rs`), absolute autumn redirects (`crates/services/autumn/src/redirect.rs`).
 - **Web:** voice reconnect, screen share quality and picker, split view, fit-all grid, self-hosted RNNoise worklet (`packages/client/public/rnnoise/`), friends features, Invite to Server, the Instance Admin settings page. dablo's additions to the API client are in `packages/client/src/lib/dablo/`.
+- **Brand:** the name Dablo, the look and the icons are applied to a copy of `web/` at image build time by `brand/` (`brand/README.md`); `web/` is never edited for them. Four server email templates lose the Stoat disclaimer (listed in `tests/refresh/tree.bats`). The desktop app is `Dablo`: application id `ar.kildall.Dablo`, executable `dablo`, link scheme `dablo://`.
 - **Desktop:** server selector (`src/selector/`, `src/native/serverManager.ts`, `src/native/serverStore.ts`), screen picker, permission policy, badge and window flash, dablo's update source.
 
 ## Build and test
@@ -57,11 +58,11 @@ Workflows run on pushes to `upstream-refresh` and `refresh/**` (and `main`), fil
 |---|---|---|
 | `Upstream test suites` | `checks.yml` | `server/`: `mise build`, `mise test` with `TEST_DB=REFERENCE` and `TEST_DB=MONGODB`. `web/`: `mise build:check`, `mise lint`, `mise format`, `mise test:unit` |
 | `Docker: Server` | `docker-server.yml` | Builds the server images from `docker/docker-bake.hcl` |
-| `Docker: Web` | `docker-web.yml` | Builds `web/Dockerfile` |
+| `Docker: Web` | `docker-web.yml` | Builds `docker/web.Dockerfile` (repo-root context), which runs the brand layer |
 | `Docker: LiveKit` | `docker-livekit.yml` | Builds `livekit/`; only on `upstream-refresh` and `main` |
 | `Desktop: branch build` | `desktop-branch.yml` | Unit tests, packaged e2e, installers as artifacts. No release |
 | `Desktop` | `desktop.yml` | The same build, then a draft GitHub release on `main` |
-| `Repo tests` | `repo-tests.yml` | `bats tests/ci tests/teststack` |
+| `Repo tests` | `repo-tests.yml` | `bats tests/ci tests/teststack tests/brand tests/dev` |
 
 - **Never run the `Desktop` workflow to get artifacts.** On `main` it creates a draft release. Use `Desktop: branch build`.
 
@@ -72,7 +73,9 @@ export PATH="/opt/homebrew/bin:$PATH"
 bats -r tests            # from the repo root; plain `bats tests/` runs nothing
 ```
 
-`tests/refresh` needs the upstream refs fetched into the clone (see `scripts/refresh/README.md`), and `tests/ops` needs macOS, so CI runs only `tests/ci` and `tests/teststack`.
+`tests/refresh` needs the upstream refs fetched into the clone (see `scripts/refresh/README.md`), and `tests/ops` needs macOS, so CI runs only `tests/ci`, `tests/teststack`, `tests/brand` and `tests/dev`.
+
+Brand layer tasks (Node, so on the Pi): `scripts/dev/pi-brand.sh <test|check|extract|typecheck|lint|unit>`. Run `check` after every upstream import; see `brand/README.md`. Icons: `brand/mark/build-icons.sh` (web and desktop).
 
 Web tasks without a local toolchain: `scripts/dev/pi-web.sh <install|unit|typecheck|lint|fmt|lock>` syncs `web/` to the Pi and runs the task in a throwaway Node container.
 

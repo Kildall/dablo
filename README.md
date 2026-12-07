@@ -26,7 +26,8 @@ Upstream splits Stoat across [separate repos](https://github.com/stoatchat/.gith
 | `desktop/` | [stoatchat/for-desktop](https://github.com/stoatchat/for-desktop), plus dablo's desktop changes |
 | `livekit/` | [stoatchat/livekit-server](https://github.com/stoatchat/livekit-server), unmodified |
 | `android/`, `ios/` | Old imports of for-android and for-ios; not updated, not built |
-| `docker/` | The server image build |
+| `docker/` | The server and web image builds (`docker/README.md`) |
+| `brand/` | Build-time brand layer that renames and restyles a copy of `web/` (`brand/README.md`) |
 | `docker-compose.yml`, `config/`, `.env.example` | A self-host of this tree (see below) |
 | `teststack/` | The test deployment the changes are verified on, with its browser and desktop scenarios |
 | `scripts/`, `tests/` | Upstream pins and the lists of files dablo changes, CI helpers, backup scripts, and their tests |
@@ -37,6 +38,7 @@ Upstream splits Stoat across [separate repos](https://github.com/stoatchat/.gith
 - **Registration invites:** sign-up needs an invite code; codes are managed from an Instance Admin page in the web client, an `/admin/invites` API, or a command line tool in the API container.
 - **Voice and video:** reconnecting after a network drop, screen share quality options that can change mid-share, a split view for chat next to a call, a grid that fits every participant, noise suppression served from the instance itself.
 - **Friends:** Add Friend with a live preview of the user, friend request notifications, `/friends` as the home page, Invite to Server from the user menu.
+- **Own name and look:** the web client and desktop app say Dablo, with their own mark, colours and typeface. The web changes are applied at image build time by `brand/`; `web/` stays upstream. Server emails no longer name Stoat.
 - **Desktop:** a server selector (several servers, auto-connect, switching from the tray), a screen share picker, a badge count.
 
 ## Getting started
