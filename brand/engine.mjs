@@ -15,6 +15,8 @@ export class RuleError extends Error {
 }
 
 export function substitute({ id, file, find, replace, count = 1 }) {
+  // a rule that changes nothing would pass silently forever
+  if (find === replace) throw new RuleError(id, `find equals replace (a no-op rule) in ${file}`);
   return { kind: "substitute", id, file, find, replace, count };
 }
 

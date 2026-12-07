@@ -55,6 +55,13 @@ test("substitute count 2 accepts exactly 2", () => {
   );
 });
 
+test("substitute throws naming the id when find equals replace", () => {
+  assert.throws(
+    () => substitute({ id: "noop-id", file: "a.txt", find: "same", replace: "same" }),
+    (e) => e instanceof RuleError && e.message.includes("noop-id"),
+  );
+});
+
 test("substitute treats find literally and replace without $ patterns", () => {
   const root = tmpWeb({ "a.txt": "a.b $& c" });
   applyRules(root, [substitute({ id: "lit", file: "a.txt", find: "a.b", replace: "$&$&" })]);
