@@ -42,4 +42,4 @@ jobs:
           yq --version
 
       - name: Run suites
-        run: bats tests/ci tests/teststack
+        run: bats tests/ci tests/teststack tests/brand tests/dev

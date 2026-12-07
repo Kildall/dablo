@@ -1,0 +1,21 @@
+# Build context is the repo root. Mirrors web/.dockerignore (paths gain a web/
+# prefix) and drops the trees this build never reads.
+server
+desktop
+livekit
+android
+ios
+teststack
+.git
+web/node_modules
+web/.git
+web/*.md
+!web/README.md
+web/packages/client/dist
+web/packages/client/dist_injected
+web/packages/client/playwright-report
+web/packages/client/test-results
+web/.mise
+web/.vscode
+web/.github
+web/docs

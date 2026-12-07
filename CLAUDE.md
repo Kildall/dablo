@@ -14,7 +14,8 @@ dablo is a private, invite-only chat instance built from the open-source Stoat p
 | `desktop/` | Electron app | `stoatchat/for-desktop` |
 | `livekit/` | LiveKit server (Go), unmodified | `stoatchat/livekit-server` |
 | `android/`, `ios/` | Imported once, never changed, not built | n/a |
-| `docker/` | dablo's server image build (`server.Dockerfile`, `docker-bake.hcl`) | dablo |
+| `docker/` | dablo's server image build (`server.Dockerfile`, `docker-bake.hcl`) and web image build (`web.Dockerfile`, repo-root context) | dablo |
+| `brand/` | Build-time brand layer: edits a copy of `web/` inside `docker/web.Dockerfile` (`brand/README.md`) | dablo |
 | `docker-compose.yml`, `config/`, `.env.example` | Self-host of this tree, modelled on `teststack/` | dablo |
 | `teststack/` | The Pi test stack: the tested reference deployment, with its e2e suites | dablo |
 | `scripts/` | `refresh/` (upstream pins and keeper lists), `ci/`, `desktop/`, `dev/`, `ops/` | dablo |
