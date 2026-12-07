@@ -19,6 +19,22 @@ const sourceLine = (line) => (MODULE_SPECIFIER.test(line) ? line : renameLine(li
 const poLine = (line) => (line.startsWith("#") ? line : renameLine(line));
 
 const LINE = /^[^\n]+$/gm;
+
+// Translations inflect the name or keep the old one: Finnish "Stoatista", Czech
+// "Stoatu" and "na stoat", Norwegian "Stoatutvikler", Hungarian "Revoltot",
+// Thai "Revolt". In msgstr entries only (msgid must follow the source), the stem
+// becomes "Dablo" and the suffix stays. Left alone: the header entry (msgid ""
+// directly followed by msgstr), URL and e-mail tokens, a stem inside a word,
+// after "/", ".", "@", "+", "_", "{" or "$" (placeholders), or followed by ".js" or "chat", and any token
+// that looks like a host or file name (a "." followed by a letter).
+const MSGSTR_ENTRY = /^(msgid[^\n]*(?:\n"[^\n]*)*\n)(msgstr[^\n]*(?:\n"[^\n]*)*)/gm;
+const NAME_STEM =
+  /(?<![\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}\p{N}_\/.@+{$])(?:[Ss]toat|Revolt)(?!chat)(?![\p{L}\p{N}_-]*\.\p{L})/gu;
+const SKIP_TOKEN = /:\/\/|@/;
+const inflectedLine = (line) =>
+  line.replace(/\S+/g, (tok) => (SKIP_TOKEN.test(tok) ? tok : tok.replace(NAME_STEM, "Dablo")));
+const inflectedEntry = (_, msgid, msgstr) =>
+  msgid === 'msgid ""\n' ? msgid + msgstr : msgid + msgstr.split("\n").map(inflectedLine).join("\n");
 const srcGlobs = ["src", "components"].flatMap((d) => [`${CLIENT}/${d}/**/*.ts`, `${CLIENT}/${d}/**/*.tsx`]);
 
 export default [
@@ -35,6 +51,15 @@ export default [
     globs: [`${CLIENT}/components/i18n/catalogs/*/messages.po`],
     pattern: LINE,
     replace: poLine,
+    minFiles: 0,
+  }),
+  // After name-po-all: what is left is the name with a suffix, in lower case, or
+  // Revolt. brand/test/name.test.mjs pins the forms it rewrites in the real catalogs.
+  rename({
+    id: "name-po-inflected",
+    globs: [`${CLIENT}/components/i18n/catalogs/*/messages.po`],
+    pattern: MSGSTR_ENTRY,
+    replace: inflectedEntry,
     minFiles: 0,
   }),
   rename({

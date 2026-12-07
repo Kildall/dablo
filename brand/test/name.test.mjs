@@ -136,3 +136,118 @@ test("index.html title and manifest names are Dablo", () => {
   assert.match(v, /name: "Dablo",\n\s+short_name: "Dablo",/);
   assert.ok(v.includes('"@stoat/lib"'));
 });
+
+// Inflected and old names in translations: name-po-inflected, after name-po-all.
+const FI_PO = `msgid ""
+msgstr ""
+"Last-Translator: X <x@users.noreply.translate.stoat.chat>\\n"
+"Language-Team: Finnish <https://translate.stoat.chat/projects/revolt/revolt-for-web/fi/>\\n"
+
+msgid "Give feedback on Stoat"
+msgstr "Anna Stoatista palautetta"
+
+msgid "New to Stoat"
+msgstr "Uusi Stoatiin"
+
+msgid ""
+"Suggest new Stoat features on GitHub at "
+"https://github.com/stoatchat/x."
+msgstr ""
+"Ehdota uusia toimintoja Stoatiin "
+"https://github.com/stoatchat/x Stoat.js stoatchat stoat.chat {stoatName}."
+
+msgid "Revolt and Stoat"
+msgstr "Revoltot és na stoat, Stoatutvikler; Antistoat"
+`;
+
+function poFixture(body) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "name-po-"));
+  const rel = `${CAT}/fi/messages.po`;
+  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+  fs.writeFileSync(path.join(root, rel), body);
+  return { root, rel };
+}
+const poRules = nameRules.filter((r) => r.id.startsWith("name-po-") && r.id !== "name-po-en");
+
+test("inflected and old names become Dablo in msgstr, the suffix stays", () => {
+  const { root, rel } = poFixture(FI_PO);
+  applyRules(root, poRules);
+  const fi = read(root, rel);
+  assert.match(fi, /msgstr "Anna Dabloista palautetta"/);
+  assert.match(fi, /msgstr "Uusi Dabloiin"/);
+  assert.match(fi, /"Ehdota uusia toimintoja Dabloiin "/);
+  assert.match(fi, /msgstr "Dabloot és na Dablo, Dabloutvikler; Antistoat"/);
+});
+
+test("inflected names: header, msgid, URLs, e-mail, Stoat.js, stoatchat, placeholders stay", () => {
+  const { root, rel } = poFixture(FI_PO);
+  applyRules(root, poRules);
+  const fi = read(root, rel);
+  const before = FI_PO.split("\n");
+  const after = fi.split("\n");
+  assert.equal(after.length, before.length);
+  // header entry
+  assert.deepEqual(after.slice(0, 4), before.slice(0, 4));
+  // msgid lines and msgid continuation lines: name-po-all renames whole words only
+  assert.ok(fi.includes('msgid "Give feedback on Dablo"'));
+  assert.ok(fi.includes('"https://github.com/stoatchat/x."\nmsgstr ""'));
+  assert.ok(fi.includes('msgid "Revolt and Dablo"'));
+  assert.ok(fi.includes('"https://github.com/stoatchat/x Stoat.js stoatchat stoat.chat {stoatName}."'));
+});
+
+// The real catalogs: every surviving form is known, and none is left in msgstr.
+const WEB = process.env.BRAND_WEB_ROOT;
+const skipReal = !WEB && "BRAND_WEB_ROOT is not set (run via scripts/dev/pi-brand.sh test)";
+
+// msgstr entries without the header, as lines, with URL and e-mail tokens dropped.
+function msgstrText(po) {
+  const out = [];
+  for (const m of po.matchAll(/^(msgid[^\n]*(?:\n"[^\n]*)*\n)(msgstr[^\n]*(?:\n"[^\n]*)*)/gm)) {
+    if (m[1] === 'msgid ""\n') continue;
+    for (const line of m[2].split("\n")) {
+      out.push(line.split(/\s+/).filter((t) => !/:\/\/|@/.test(t)).join(" "));
+    }
+  }
+  return out;
+}
+
+test("real catalogs: no Stoat or Revolt left in any msgstr", { skip: skipReal }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "name-real-"));
+  fs.cpSync(path.join(WEB, CAT), path.join(root, CAT), { recursive: true });
+  applyRules(root, nameRules.filter((r) => r.id.startsWith("name-po-")));
+  const left = [];
+  for (const f of fs.globSync(`${CAT}/*/messages.po`, { cwd: root })) {
+    for (const line of msgstrText(read(root, f))) if (/stoat|revolt/i.test(line)) left.push(`${f}: ${line}`);
+  }
+  assert.deepEqual(left, []);
+});
+
+test("real catalogs: name-po-inflected rewrites exactly the known forms", { skip: skipReal }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "name-reach-"));
+  fs.cpSync(path.join(WEB, CAT), path.join(root, CAT), { recursive: true });
+  const rules = nameRules.filter((r) => r.id.startsWith("name-po-"));
+  const inflected = rules.findIndex((r) => r.id === "name-po-inflected");
+  applyRules(root, rules.slice(0, inflected));
+  const files = fs.globSync(`${CAT}/*/messages.po`, { cwd: root }).sort();
+  const before = new Map(files.map((f) => [f, read(root, f)]));
+  applyRules(root, [rules[inflected]]);
+  const forms = new Set();
+  for (const f of files) {
+    const a = before.get(f).split("\n");
+    const b = read(root, f).split("\n");
+    assert.equal(b.length, a.length, f);
+    a.forEach((line, i) => {
+      if (line === b[i]) return;
+      assert.ok(!line.startsWith("msgid"), `${f}:${i + 1}: a msgid line changed`);
+      const x = line.split(" ");
+      const y = b[i].split(" ");
+      x.forEach((t, j) => t !== y[j] && forms.add(t.replace(/^"|[".,;:!?)]+$/g, "")));
+    });
+  }
+  assert.deepEqual([...forms].sort(), [
+    "Revolt", "Revoltot",
+    "Stoatgrunnlegger", "Stoatia", "Stoatiin", "Stoatille", "Stoatin", "Stoatissa", "Stoatista",
+    "Stoattia", "Stoatu", "Stoatutvikler",
+    "stoat",
+  ]);
+});

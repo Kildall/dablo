@@ -28,14 +28,15 @@ export function sha256(bytes: Buffer): string {
 }
 
 /**
- * Every place the page shows "Stoat" (any case) or links to a Stoat-run site:
+ * Every place the page shows "Stoat" or "Revolt" (any case, also inflected, as
+ * in a translation's "Stoatista") or links to a Stoat-run site:
  * text of visible elements, the title / aria-label / alt / placeholder of
  * visible elements, and every a[href] (visible or not). Open shadow roots (mdui)
  * are searched too. Returns one line per finding; empty means clean.
  */
 export async function stoatLeaks(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const word = /stoat/i;
+    const word = /stoat|revolt/i;
     // Stoat-run sites: any host naming stoat or revolt (stoat.chat, stoat.gg,
     // stoatinternal.com, revolt.chat, revolt.wtf, revoltusercontent.com, ...), Stoat's
     // Bluesky, and Stoat's accounts on shared hosts.
@@ -91,7 +92,7 @@ export async function stoatLeaks(page: Page): Promise<string[]> {
   });
 }
 
-/** Assert the page shows no "Stoat" and no link to a Stoat-run site. */
+/** Assert the page shows no "Stoat" or "Revolt" and no link to a Stoat-run site. */
 export async function expectNoStoat(page: Page, where: string): Promise<void> {
   expect(await stoatLeaks(page), `Stoat on ${where}`).toEqual([]);
 }

@@ -60,6 +60,9 @@ test("the Stoat detector finds planted leaks and nothing else", async ({ page })
         <img alt="A STOAT" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="4" height="4">
         <input placeholder="Search Stoat">
         <button aria-label="Open stoat">b</button>
+        <span>Anna Stoatista palautetta</span>
+        <span>Revoltot</span>
+        <div title="revolt">r</div>
         <a href="https://stoat.chat/x">l1</a>
         <a href="https://stoat.gg/x">l2</a>
         <a href="https://admin.stoatinternal.com/">l3</a>
@@ -85,6 +88,9 @@ test("the Stoat detector finds planted leaks and nothing else", async ({ page })
     "alt <img>: A STOAT",
     "placeholder <input>: Search Stoat",
     "aria-label <button>: Open stoat",
+    "text <span>: Anna Stoatista palautetta",
+    "text <span>: Revoltot",
+    "title <div>: revolt",
     "link <a>: https://stoat.chat/x",
     "link <a>: https://stoat.gg/x",
     "link <a>: https://admin.stoatinternal.com/",
