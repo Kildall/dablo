@@ -337,9 +337,10 @@ test.describe("Chromium", () => {
   test("the camera toggles and the preview shows it", async ({ twoInCall: { a, b, ca, server } }) => {
     await cardButton(a, "Start camera").click();
     await expect(cardButton(a, "Stop camera")).toBeVisible();
-    // The icon is a Material Symbol ligature (ui/utils/Symbol.tsx), VoiceCallCardActions.tsx:140-142.
+    // The icon is a Material Symbol ligature (ui/utils/Symbol.tsx), VoiceCallCardActions.tsx:140-142;
+    // its class names the style (outlined upstream, rounded in Dablo's brand layer).
     await expect(
-      cardButton(a, "Stop camera").locator("span.material-symbols-outlined"),
+      cardButton(a, "Stop camera").locator('span[class*="material-symbols-"]'),
       "camera button icon",
     ).toHaveText("videocam");
 

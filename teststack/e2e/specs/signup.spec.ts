@@ -19,5 +19,6 @@ test("sign-up without a usable invite shows the translated MissingInvite message
   await page.getByText("An invite code is required to sign up.").scrollIntoViewIfNeeded();
 
   await expect(page.getByText("An invite code is required to sign up.")).toBeVisible();
-  await expect(page.getByText("Uncaught Stoat error")).toHaveCount(0);
+  // The brand layer renames the product in this message (components/i18n/errors.tsx).
+  await expect(page.getByText(/Uncaught (Stoat|Dablo) error/)).toHaveCount(0);
 });

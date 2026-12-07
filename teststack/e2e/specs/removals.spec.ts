@@ -42,9 +42,10 @@ test("built bundle has no admin panel, Stripe or Donate links", async ({ request
   }
 });
 
-test("brand wordmark is the full mark", async ({ page }, testInfo) => {
+test("brand wordmark is Dablo's lettering", async ({ page }, testInfo) => {
   await page.goto("/login");
-  await expect(page.locator('svg[viewBox="0 0 510 301"]').first()).toBeVisible();
+  // web/packages/client/assets/web/wordmark.svg (brand/mark/wordmark.svg), not upstream's 500x94 one.
+  await expect(page.locator('svg[viewBox="0 0 2548 752"][aria-label="Dablo"]').first()).toBeVisible();
   await expect(page.locator('svg[viewBox="0 0 500 94"]')).toHaveCount(0);
   await shot(page, testInfo, "login-wordmark");
 });
