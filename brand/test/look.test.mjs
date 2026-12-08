@@ -199,3 +199,27 @@ test("the login art is shipped as is and mounted in the hero, under the wordmark
   assert.match(page, /const Brand = styled\("div", \{\n  base: \{\n    position: "relative",\n    zIndex: 1,\n/);
   assert.ok(!hero.includes("<AppUpsell"));
 });
+
+test("the title bar shows the mark, square and 18px, instead of the lettering", { skip }, () => {
+  const dir = "components/app/interface/desktop";
+  assert.equal(
+    read(`${dir}/dablo-mark.svg`),
+    fs.readFileSync(path.join(BRAND, "mark/mark.svg"), "utf8"),
+  );
+  const bar = read(`${dir}/Titlebar.tsx`);
+  assert.ok(bar.includes('import DabloMark from "./dablo-mark.svg?component-solid";\n'));
+  assert.ok(!bar.includes("wordmark.svg"), "no wordmark import");
+  assert.ok(!/<Wordmark\b/.test(bar), "no wordmark element");
+  assert.equal(bar.split("<DabloMark").length - 1, 1, "mounted once");
+  const el = /<DabloMark\n([\s\S]*?)\/>\{" "\}/.exec(bar);
+  assert.ok(el, "the mark element");
+  for (const attr of ['role="img"', 'aria-label="Dablo"', 'height: "18px"', 'width: "18px"', "flexShrink: 0"]) {
+    assert.ok(el[1].includes(attr), attr);
+  }
+  // inside <Title>, where the lettering was
+  const title = bar.slice(bar.indexOf("            <Title\n"), bar.indexOf("            </Title>\n"));
+  assert.ok(title.includes("<DabloMark"), "the mark is in <Title>");
+  // nothing in the bar flattens the mark's own fills
+  assert.ok(!/fill:\s*"currentColor"/.test(bar));
+  assert.ok(!/"& svg/.test(bar));
+});

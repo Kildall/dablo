@@ -181,6 +181,82 @@ test("login and sign-up: name, mark, links, corners, typeface", async ({ browser
   }
 });
 
+// The title bar (look/titlebar-mark-*): the d·b mark, not the "Dablo" lettering.
+// Titlebar.tsx shows the bar when `window.native` is set and
+// `window.desktopConfig.get().customFrame` is true (the desktop shell's preload);
+// an init script defines just what the login page reads, so the bar renders as in
+// the Windows/Linux desktop app (window buttons included). The login page mounts
+// <Titlebar /> too, so no account is needed.
+test("title bar: the mark, square and 18px, no lettering", async ({ browser, baseURL }, testInfo) => {
+  const anon = await newClientPage(browser, baseURL);
+  try {
+    await anon.addInitScript(() => {
+      const noop = () => {};
+      Object.assign(window, {
+        native: {
+          minimise: noop,
+          maximise: noop,
+          close: noop,
+          versions: { desktop: () => "e2e", electron: () => "", node: () => "", chrome: () => "" },
+        },
+        desktopConfig: {
+          get: () => ({ customFrame: true, windowState: { isMaximised: false } }),
+          set: noop,
+          getAutostart: async () => false,
+          setAutostart: async (v: boolean) => v,
+        },
+      });
+    });
+    await darkScene(anon);
+    await anon.goto("/login/auth");
+    await expect(anon.getByRole("button", { name: "Log in", exact: true })).toBeVisible({ timeout: 60_000 });
+
+    // The login hero's wordmark is aria-hidden, so the only image named Dablo is the mark.
+    const mark = anon.getByRole("img", { name: "Dablo", exact: true });
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute("viewBox", "0 0 512 512");
+    // svg > Title > Base (the 29px bar) > Motion.div (animates its height to 29px)
+    const bar = mark.locator("xpath=ancestor::div[2]");
+    const motion = mark.locator("xpath=ancestor::div[3]");
+    await expect.poll(async () => Math.round((await motion.boundingBox())?.height ?? 0)).toBe(29);
+
+    const m = (await mark.boundingBox())!;
+    const b = (await bar.boundingBox())!;
+    expect(b.y, "the bar is at the top of the window").toBeLessThan(1);
+    expect(Math.abs(b.height - 29), "bar height").toBeLessThan(0.5);
+    expect(Math.abs(m.height - 18), "mark height").toBeLessThan(0.5);
+    expect(Math.abs(m.width - m.height), "mark is square").toBeLessThan(0.5);
+    expect(m.x - b.x, "mark at the start of the bar").toBeLessThan(40);
+    expect(Math.abs(m.y + m.height / 2 - (b.y + b.height / 2)), "mark centred vertically").toBeLessThan(1.5);
+
+    // Its own colours: the purple tile and the white d·b, not one inherited fill.
+    const fills = await mark.evaluate((svg) =>
+      [...new Set([...svg.querySelectorAll("rect, path, circle, ellipse, polygon")].map((el) => getComputedStyle(el).fill))].sort(),
+    );
+    expect(fills, "mark fills").toEqual(["rgb(138, 37, 234)", "rgb(255, 255, 255)"]);
+
+    // No lettering: no wordmark svg (viewBox 0 0 2548 752), no wide svg, no name as text.
+    await expect(bar.locator('svg[viewBox="0 0 2548 752"]')).toHaveCount(0);
+    const wide = await bar.locator("svg").evaluateAll((svgs) =>
+      svgs
+        .map((s) => s.getBoundingClientRect())
+        .filter((r) => r.width > 0 && Math.abs(r.width - r.height) > 0.5).length,
+    );
+    expect(wide, "non-square svgs in the title bar").toBe(0);
+    expect(await bar.innerText()).not.toMatch(/dablo|stoat|revolt/i);
+
+    await anon.evaluate(() => document.fonts.ready);
+    await anon.waitForTimeout(1000);
+    const path = testInfo.outputPath("brand-titlebar.png");
+    const width = anon.viewportSize()?.width ?? 1280;
+    await anon.screenshot({ path, clip: { x: 0, y: 0, width, height: 60 } });
+    await testInfo.attach("brand-titlebar", { path, contentType: "image/png" });
+  } finally {
+    await closeAll([anon]);
+  }
+});
+
 // A translation that inflects the name (brand/rules/name.mjs, name-po-inflected):
 // Finnish, chosen by the browser's language. "Ehdota uusia toimintoja Stoatiin" on
 // the Feedback page must read "Dabloiin".

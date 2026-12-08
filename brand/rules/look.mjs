@@ -3,7 +3,8 @@
 // follow the selector rule, icons are Material Symbols Rounded filled, IBM Plex
 // Sans and soft-square avatars are the defaults, and stored profiles are moved to
 // them once (brand/look/moveProfile.ts), and the login page's hero shows
-// brand/look/login-art.svg. Runs after name.mjs and wording.mjs.
+// brand/look/login-art.svg, and the title bar shows the mark (brand/mark/mark.svg)
+// instead of the lettering. Runs after name.mjs and wording.mjs.
 import { substitute, writeFile } from "../engine.mjs";
 
 const C = "packages/client";
@@ -394,4 +395,54 @@ const Brand = styled("div", {
   }),
 ];
 
-export default [...corners, ...selector, ...circles, ...icons, ...profile, ...loginArt];
+// Title bar mark: the desktop title bar (and the browser's, while disconnected)
+// shows brand/mark/mark.svg, the d·b tile, in place of the "Dablo" lettering. The
+// file is copied unchanged next to Titlebar.tsx. 18px high as the lettering was,
+// and 18px wide so it stays square. Base's \`fill\` is inherited, and the mark's
+// shapes carry their own fill attributes, which win over inherited values, so
+// the tile keeps its purple and white; no extra CSS rule is needed. mark.svg has
+// no accessible name of its own (the wordmark had role and aria-label), so the
+// element gets them; the component spreads its props on <svg>.
+const TITLEBAR = `${C}/components/app/interface/desktop/Titlebar.tsx`;
+const titlebarMark = [
+  writeFile({
+    id: "look/titlebar-mark-file",
+    file: `${C}/components/app/interface/desktop/dablo-mark.svg`,
+    from: "mark/mark.svg",
+  }),
+  // organize-imports order: "./" sorts after "../".
+  substitute({
+    id: "look/titlebar-mark-import",
+    file: TITLEBAR,
+    find: `import Wordmark from "../../../../public/assets/web/wordmark.svg?component-solid";
+import { pendingUpdate } from "../../../../src/serviceWorkerInterface";
+`,
+    replace: `import { pendingUpdate } from "../../../../src/serviceWorkerInterface";
+import DabloMark from "./dablo-mark.svg?component-solid";
+`,
+  }),
+  substitute({
+    id: "look/titlebar-mark-mount",
+    file: TITLEBAR,
+    find: `              <Wordmark
+                class={css({
+                  height: "18px",
+                  marginBlockStart: "1px",
+                })}
+              />{" "}
+`,
+    replace: `              <DabloMark
+                role="img"
+                aria-label="Dablo"
+                class={css({
+                  height: "18px",
+                  width: "18px",
+                  flexShrink: 0,
+                  marginBlockStart: "1px",
+                })}
+              />{" "}
+`,
+  }),
+];
+
+export default [...corners, ...selector, ...circles, ...icons, ...profile, ...loginArt, ...titlebarMark];
