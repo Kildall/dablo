@@ -1,6 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { flashDesktopFrame, setDesktopBadge } from "./nativeBridge";
+import {
+  flashDesktopFrame,
+  pushSupported,
+  setDesktopBadge,
+} from "./nativeBridge";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,4 +30,14 @@ test("flashFrame receives start and stop", () => {
   flashDesktopFrame(true);
   flashDesktopFrame(false);
   expect(flashFrame.mock.calls).toEqual([[true], [false]]);
+});
+
+test("push is supported in a browser", () => {
+  vi.stubGlobal("window", {});
+  expect(pushSupported()).toBe(true);
+});
+
+test("push is not supported inside the desktop shell", () => {
+  vi.stubGlobal("window", { native: {} });
+  expect(pushSupported()).toBe(false);
 });

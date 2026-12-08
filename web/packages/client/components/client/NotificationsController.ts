@@ -7,6 +7,7 @@ import { useState } from "@revolt/state";
 import { useSnackbar } from "@revolt/ui";
 
 import { IS_DEV, useClient } from ".";
+import { pushSupported } from "./nativeBridge";
 import pushWorker from "/src/pushWorker?worker&url";
 
 const pwDir = pushWorker.slice(0, pushWorker.lastIndexOf("/") + 1);
@@ -80,6 +81,7 @@ export function useNotifications() {
         await enablePushSubscription();
       }
     } else if (
+      pushSupported() &&
       settings.pushNotificationsState === "allowed" &&
       !(await getPushWorker(getClient()))
     ) {
@@ -103,7 +105,8 @@ export function useNotifications() {
       const path = paths[i];
       if (
         path.startsWith(pwDir) &&
-        !keep.includes(path) &&
+        //No push in the desktop app: drop any worker an earlier launch left
+        (!pushSupported() || !keep.includes(path)) &&
         (await worker.unregister())
       ) {
         console.warn(`[push] Unregistered dead worker at ${path}`);
@@ -124,6 +127,7 @@ export function useNotifications() {
   };
 
   const enablePushSubscription = async (repair = false) => {
+    if (!pushSupported()) return;
     settings.pushNotificationsState = "allowed";
     try {
       await setUpServiceWorkerSubscription(getClient());

@@ -20,3 +20,12 @@ export function setDesktopBadge(count: number): void {
 export function flashDesktopFrame(flash: boolean): void {
   native()?.flashFrame?.(flash);
 }
+
+/**
+ * Whether this client can register for web push. The desktop app has no push
+ * service (Electron rejects every `pushManager.subscribe`), so it relies on
+ * desktop notifications only.
+ */
+export function pushSupported(): boolean {
+  return !native();
+}

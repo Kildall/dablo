@@ -29,6 +29,7 @@ packages/client/components/auth/src/flows/Form.tsx
 packages/client/components/auth/src/flows/signupAutoLogin.test.ts
 packages/client/components/auth/src/flows/signupAutoLogin.ts
 packages/client/components/client/FriendNotificationsWorker.tsx
+packages/client/components/client/NotificationsController.ts
 packages/client/components/client/Sounds.tsx
 packages/client/components/client/friendNotifications.test.ts
 packages/client/components/client/friendNotifications.ts
